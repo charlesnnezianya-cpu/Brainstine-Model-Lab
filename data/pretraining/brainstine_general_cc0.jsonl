@@ -130,3 +130,95 @@
 {"domain": "study_skills", "license": "CC0-1.0", "text": "Teaching a newly learned concept to a peer—or drafting a plain-language explanation from scratch—rapidly exposes hidden assumptions and fuzzy vocabulary. Simplifying ideas faithfully without distorting core causal relationships marks deep conceptual understanding."}
 {"domain": "computing_concepts", "license": "CC0-1.0", "text": "Automated unit testing verifies individual software components cleanly under controlled inputs so later improvements do not silently break settled behavior. Separating pure computation from external network or storage calls keeps tests deterministic, fast, and easy to diagnose."}
 {"domain": "computing_concepts", "license": "CC0-1.0", "text": "Checksums compute compact cryptographic fingerprints over files to detect accidental bit corruption or silent truncation during transmission or storage. Comparing a downloaded file's SHA-256 hash against its published digest confirms byte-for-byte integrity immediately."}
+{"domain": "mathematics", "license": "CC0-1.0", "text": "Prime numbers greater than one have exactly two positive divisors: one and themselves. Every composite integer factors uniquely into prime powers up to factor ordering."}
+{"domain": "mathematics", "license": "CC0-1.0", "text": "Compound interest grows both the original principal and previously accumulated interest each compounding period, producing exponential growth over long horizons."}
+{"domain": "mathematics", "license": "CC0-1.0", "text": "Linear slope measures vertical change divided by horizontal change between two distinct points on a coordinate plane, staying constant everywhere along a straight line."}
+{"domain": "mathematics", "license": "CC0-1.0", "text": "A circle's circumference equals pi times its diameter, while its area equals pi times the radius squared."}
+{"domain": "mathematics", "license": "CC0-1.0", "text": "Modular arithmetic wraps integers around a fixed modulus, making remainder cycles useful for clocks, calendars, and checksum algorithms."}
+{"domain": "mathematics", "license": "CC0-1.0", "text": "Geometric sequences multiply consecutive terms by a constant common ratio rather than adding a constant step."}
+{"domain": "mathematics", "license": "CC0-1.0", "text": "Symmetry operations such as reflection and rotation map a geometric figure cleanly back onto itself without altering edge lengths."}
+{"domain": "physics", "license": "CC0-1.0", "text": "Conservation of linear momentum states that the total momentum of an isolated system remains constant before and after collisions when no external impulse acts."}
+{"domain": "physics", "license": "CC0-1.0", "text": "Buoyant force pushes upward on submerged objects with magnitude equal to the weight of the displaced fluid volume."}
+{"domain": "physics", "license": "CC0-1.0", "text": "Ohm's law relates steady electrical voltage, current, and resistance in metallic conductors: current increases linearly with voltage for fixed resistance."}
+{"domain": "physics", "license": "CC0-1.0", "text": "Doppler shifts alter observed wave frequency whenever a wave source and an observer move closer together or farther apart."}
+{"domain": "physics", "license": "CC0-1.0", "text": "Centripetal acceleration points radially inward toward a circular path's center to continuously bend an object's velocity vector."}
+{"domain": "physics", "license": "CC0-1.0", "text": "Heat conduction transfers kinetic energy atom by atom across solid temperature gradients without macroscopic material flow."}
+{"domain": "physics", "license": "CC0-1.0", "text": "Resonance amplifies oscillation amplitude when periodic external driving matches a structure's natural vibration frequency."}
+{"domain": "chemistry", "license": "CC0-1.0", "text": "Covalent bonds form when neighboring nonmetal atoms share electron pairs to attain lower-energy outer valence shells."}
+{"domain": "chemistry", "license": "CC0-1.0", "text": "Ionic compounds assemble into repeating three-dimensional electrostatic crystal lattices between positively charged cations and negatively charged anions."}
+{"domain": "chemistry", "license": "CC0-1.0", "text": "Acids donate hydrogen ions in aqueous solution whereas bases accept protons, with the logarithmic pH scale quantifying acidity around neutral seven."}
+{"domain": "chemistry", "license": "CC0-1.0", "text": "Catalysts speed chemical reactions by providing lower-activation-energy pathways while remaining unconsumed once products form."}
+{"domain": "chemistry", "license": "CC0-1.0", "text": "Distillation separates miscible liquids based on differing boiling points by vaporizing the more volatile fraction and condensing it cleanly."}
+{"domain": "chemistry", "license": "CC0-1.0", "text": "Oxidation involves electron loss while reduction involves electron gain, always paired together inside balanced redox reactions."}
+{"domain": "biology", "license": "CC0-1.0", "text": "Cellular respiration extracts chemical energy from glucose across glycolysis, the citric acid cycle, and oxidative phosphorylation to synthesize ATP."}
+{"domain": "biology", "license": "CC0-1.0", "text": "Mitosis divides replicated somatic chromosomes equally into two genetically matching daughter nuclei for tissue growth and repair."}
+{"domain": "biology", "license": "CC0-1.0", "text": "Osmosis moves solvent water molecules across a semipermeable membrane from lower solute concentration toward higher solute concentration."}
+{"domain": "biology", "license": "CC0-1.0", "text": "Homeostasis maintains stable internal temperature, hydration, and blood glucose through negative-feedback loops across organs."}
+{"domain": "biology", "license": "CC0-1.0", "text": "Xylem vessels transport water and dissolved minerals upward from plant roots through transpiration pull, while phloem distributes sugars throughout stems and leaves."}
+{"domain": "biology", "license": "CC0-1.0", "text": "Adaptive immunity stores memory lymphocytes after infection or vaccination, enabling faster antibody responses upon repeat exposure."}
+{"domain": "earth_science", "license": "CC0-1.0", "text": "Tectonic plates drift slowly atop convecting mantle rock, forming mountain belts, mid-ocean ridges, and volcanic trenches along plate margins."}
+{"domain": "earth_science", "license": "CC0-1.0", "text": "Sedimentary rocks preserve layered records of ancient shorelines, river deltas, and fossilized organisms buried under gradual compaction."}
+{"domain": "earth_science", "license": "CC0-1.0", "text": "Watershed basins funnel precipitation and snowmelt across ridges into tributaries feeding major river networks."}
+{"domain": "earth_science", "license": "CC0-1.0", "text": "Glacial moraines mark ridges of unsorted gravel and boulders deposited where melting ice sheets paused during retreat."}
+{"domain": "astronomy", "license": "CC0-1.0", "text": "Lunar phases reflect changing sunlight angles seen from Earth as the Moon completes each orbital circuit, not Earth's shadow."}
+{"domain": "astronomy", "license": "CC0-1.0", "text": "Elliptical planetary orbits sweep equal areas in equal intervals of time, causing planets to move fastest near perihelion."}
+{"domain": "astronomy", "license": "CC0-1.0", "text": "Main-sequence stars balance inward gravitational collapse against outward thermal pressure generated by hydrogen fusion inside their cores."}
+{"domain": "astronomy", "license": "CC0-1.0", "text": "Comets develop glowing comas and tails pointing away from the Sun as solar radiation vaporizes volatile surface ices near perihelion."}
+{"domain": "economics", "license": "CC0-1.0", "text": "Opportunity cost measures the highest-valued alternative foregone whenever limited money, land, or hours are committed to one option."}
+{"domain": "economics", "license": "CC0-1.0", "text": "Comparative advantage allows two trading regions to increase combined output when each specializes in goods carrying lower relative opportunity cost."}
+{"domain": "economics", "license": "CC0-1.0", "text": "Diminishing marginal returns appear when adding extra variable inputs to fixed capital eventually raises output by smaller increments."}
+{"domain": "economics", "license": "CC0-1.0", "text": "Price elasticity gauges how sensitively consumer quantity demanded or producer supply responds to percentage price shifts."}
+{"domain": "history_civics", "license": "CC0-1.0", "text": "Primary historical documents such as diaries, ship manifests, and municipal charters offer direct period evidence when evaluated alongside author perspective."}
+{"domain": "history_civics", "license": "CC0-1.0", "text": "Irrigation canals along fertile river valleys supported reliable grain surpluses, shared calendars, and early urban trade networks."}
+{"domain": "history_civics", "license": "CC0-1.0", "text": "Constitutional separation of powers divides legislative rule-making, executive enforcement, and judicial review to restrain concentrated authority."}
+{"domain": "history_civics", "license": "CC0-1.0", "text": "Movable-type printing sharply lowered book reproduction costs, accelerating vernacular literacy and cross-regional scientific correspondence."}
+{"domain": "geography", "license": "CC0-1.0", "text": "Rain shadows form when moist ocean winds climb coastal mountains, cool and drop precipitation windward, and descend dry leeward slopes."}
+{"domain": "geography", "license": "CC0-1.0", "text": "Latitude strongly influences average solar angle and seasonal day-length swings from equatorial rainforests to polar tundra."}
+{"domain": "geography", "license": "CC0-1.0", "text": "River meanders deepen outer cut banks via faster flow while depositing sandbars along slower inner point bars."}
+{"domain": "geography", "license": "CC0-1.0", "text": "Topographic contour lines connect points of equal elevation, spacing closely across steep cliffs and widely across gentle floodplains."}
+{"domain": "language_writing", "license": "CC0-1.0", "text": "Topic sentences anchor each paragraph by previewing its central claim before supporting evidence and examples follow."}
+{"domain": "language_writing", "license": "CC0-1.0", "text": "Parallel grammatical structure keeps listed actions or comparisons balanced in tense and form for effortless reading."}
+{"domain": "language_writing", "license": "CC0-1.0", "text": "Precise concrete nouns and active verbs cut wordy phrasing without sacrificing nuance or factual accuracy."}
+{"domain": "language_writing", "license": "CC0-1.0", "text": "Transition words such as conversely, consequently, and meanwhile signal logical shifts between sequential prose claims."}
+{"domain": "logic_reasoning", "license": "CC0-1.0", "text": "Correlation between two measured variables never by itself proves one causes the other without checking confounders or intervention design."}
+{"domain": "logic_reasoning", "license": "CC0-1.0", "text": "Counterexamples refute universal generalizations immediately: one verified exception suffices to falsify an all-encompassing rule."}
+{"domain": "logic_reasoning", "license": "CC0-1.0", "text": "A valid deductive argument guarantees its conclusion if all premises are true, whereas a sound argument adds true premises."}
+{"domain": "logic_reasoning", "license": "CC0-1.0", "text": "Survivorship bias skews conclusions whenever analysts inspect only surviving successes while omitting failed cases that dropped out."}
+{"domain": "psychology_learning", "license": "CC0-1.0", "text": "Sleep consolidates newly encoded declarative memories by replaying daytime hippocampal patterns into durable neocortical networks."}
+{"domain": "psychology_learning", "license": "CC0-1.0", "text": "Interleaving practice problems across mixed topics teaches learners how to select methods, not merely repeat one formula mechanically."}
+{"domain": "psychology_learning", "license": "CC0-1.0", "text": "Working memory holds only a small bundle of active items temporarily, making chunking and external checklists vital on complex tasks."}
+{"domain": "statistics_probability", "license": "CC0-1.0", "text": "Standard deviation summarizes typical spread around an arithmetic mean in original measurement units."}
+{"domain": "statistics_probability", "license": "CC0-1.0", "text": "Conditional probability updates event odds given known background evidence via Bayes' theorem, accounting carefully for prior rates."}
+{"domain": "statistics_probability", "license": "CC0-1.0", "text": "Stratified sampling draws proportional subsamples from key population strata so small groups remain accurately represented."}
+{"domain": "study_skills", "license": "CC0-1.0", "text": "Worked-example analysis helps novices recognize structural problem steps before transitioning to unguided practice sets."}
+{"domain": "study_skills", "license": "CC0-1.0", "text": "Writing a short post-error note explaining why a mistake occurred reduces repeated errors faster than re-reading solutions."}
+{"domain": "study_skills", "license": "CC0-1.0", "text": "Concept mapping links causes, prerequisites, and contrasts visually across chapters to strengthen synthesis before cumulative exams."}
+{"domain": "nutrition_health", "license": "CC0-1.0", "text": "Soluble dietary fiber slows carbohydrate absorption, feeds beneficial gut microbes, and supports steady blood glucose levels."}
+{"domain": "nutrition_health", "license": "CC0-1.0", "text": "Regular aerobic movement improves capillary density, resting stroke volume, and musculoskeletal insulin sensitivity across age groups."}
+{"domain": "nutrition_health", "license": "CC0-1.0", "text": "Adequate hydration preserves blood plasma volume, thermoregulation during exertion, and renal waste clearance."}
+{"domain": "agriculture_ecology", "license": "CC0-1.0", "text": "Crop rotation alternates nitrogen-fixing legumes with heavy-feeding grains to restore soil fertility and interrupt pest life cycles."}
+{"domain": "agriculture_ecology", "license": "CC0-1.0", "text": "Riparian buffer strips along stream banks filter agricultural runoff sediments and shade aquatic habitats for spawning fish."}
+{"domain": "agriculture_ecology", "license": "CC0-1.0", "text": "Keystone predators stabilize food-web diversity by preventing any single herbivore species from overgrazing native vegetation."}
+{"domain": "music_acoustics", "license": "CC0-1.0", "text": "Standing acoustic waves in open and closed organ pipes generate distinct harmonic series determined by boundary pressure nodes."}
+{"domain": "music_acoustics", "license": "CC0-1.0", "text": "Equal temperament divides each octave into twelve uniform semitone ratios so keyboard instruments play consistently in every key."}
+{"domain": "architecture_engineering", "license": "CC0-1.0", "text": "Cantilever beams resist downward loads through upper tension fibers and lower compression fibers anchored rigidly at one support."}
+{"domain": "architecture_engineering", "license": "CC0-1.0", "text": "Thermal expansion joints preserve highway bridge decks by letting concrete and steel lengthen cleanly during summer heat."}
+{"domain": "medicine_history", "license": "CC0-1.0", "text": "Clinical randomized trials compare treated groups against matched controls to separate true therapeutic effects from spontaneous recovery."}
+{"domain": "medicine_history", "license": "CC0-1.0", "text": "Variolation and later cowpox vaccination pioneered systematic preventive immunization long before viruses were directly imaged."}
+{"domain": "philosophy_ethics", "license": "CC0-1.0", "text": "Charitable interpretation evaluates an opponent's strongest plausible formulation before offering rebuttal or counterevidence."}
+{"domain": "philosophy_ethics", "license": "CC0-1.0", "text": "Epistemic humility separates well-tested consensus evidence from speculative hypotheses awaiting replication."}
+{"domain": "everyday_communication", "license": "CC0-1.0", "text": "Summarizing a teammate's request in your own words before proposing action prevents costly misunderstandings across distributed teams."}
+{"domain": "everyday_communication", "license": "CC0-1.0", "text": "Clear meeting notes state decisions made, named owners, and target dates in brief scannable lines."}
+{"domain": "everyday_reasoning", "license": "CC0-1.0", "text": "Checking travel buffer times against traffic bottlenecks reduces schedule cascades when several errands share one afternoon."}
+{"domain": "everyday_reasoning", "license": "CC0-1.0", "text": "Comparing unit cost per kilogram or liter eliminates packaging illusions when choosing bulk pantry staples."}
+{"domain": "literature_rhetoric", "license": "CC0-1.0", "text": "Foreshadowing plants subtle narrative details early in a chapter so later turning points feel earned rather than arbitrary."}
+{"domain": "literature_rhetoric", "license": "CC0-1.0", "text": "Metaphor clarifies unfamiliar abstract processes by mapping relational structure onto concrete everyday sensory scenes."}
+{"domain": "computing_concepts", "license": "CC0-1.0", "text": "Binary search halves a sorted lookup interval each step, locating items among millions in roughly twenty comparisons."}
+{"domain": "computing_concepts", "license": "CC0-1.0", "text": "Hash tables distribute keys across buckets to support rapid average-time membership lookups alongside collision handling."}
+{"domain": "computing_concepts", "license": "CC0-1.0", "text": "Queue buffers process arriving tasks in first-in, first-out order to smooth temporary load spikes fairly."}
+{"domain": "art_design", "license": "CC0-1.0", "text": "Value contrast separates light foreground subjects cleanly from midtone backgrounds even before color hues are considered."}
+{"domain": "art_design", "license": "CC0-1.0", "text": "Atmospheric perspective cools hues and softens distant horizon edges to convey landscape depth naturally."}
+{"domain": "civics_law", "license": "CC0-1.0", "text": "Public notice and open comment periods invite residents to inspect municipal rule drafts before final council votes."}
+{"domain": "civics_law", "license": "CC0-1.0", "text": "Due process safeguards require clear charges, impartial hearings, and transparent evidence before binding sanctions take effect."}
+{"domain": "climatology", "license": "CC0-1.0", "text": "High ocean heat capacity buffers coastal seasonal swings, keeping maritime islands cooler in July and milder in January."}
+{"domain": "climatology", "license": "CC0-1.0", "text": "Albedo measures surface solar reflectivity: bright polar snow reflects incoming light back to space whereas dark open water absorbs heat."}

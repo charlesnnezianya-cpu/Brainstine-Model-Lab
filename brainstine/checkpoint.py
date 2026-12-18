@@ -190,9 +190,19 @@ def save_checkpoint(
     if torch.cuda.is_available():
         rng_state["torch_cuda"] = [state.cpu() for state in torch.cuda.get_rng_state_all()]
 
+    arch_spec = {
+        "family": "decoder_only_causal_transformer",
+        "normalization": "pre_norm_layernorm",
+        "pos_encoding": model.config.pos_encoding,
+        "attention": "multi_head_causal_self_attention",
+        "ffn_activation": "gelu",
+        "tie_weights": bool(model.config.tie_weights),
+    }
+
     payload: Dict[str, Any] = {
         "format_version": CHECKPOINT_FORMAT_VERSION,
         "architecture": "brainstine_decoder_lm",
+        "architecture_spec": arch_spec,
         "saved_at_utc": saved_at_utc,
         "step": int(step),
         "micro_step": int(step if micro_step is None else micro_step),
@@ -220,6 +230,7 @@ def save_checkpoint(
     sidecar = {
         "format_version": CHECKPOINT_FORMAT_VERSION,
         "architecture": "brainstine_decoder_lm",
+        "architecture_spec": arch_spec,
         "saved_at_utc": saved_at_utc,
         "step": int(step),
         "micro_step": int(step if micro_step is None else micro_step),
@@ -264,6 +275,21 @@ def validate_checkpoint_compatibility(
     arch = checkpoint.get("architecture", "brainstine_decoder_lm")
     if arch != "brainstine_decoder_lm":
         raise CheckpointCompatibilityError(f"Unsupported checkpoint architecture: {arch!r}.")
+
+    arch_spec = checkpoint.get("architecture_spec")
+    if isinstance(arch_spec, dict):
+        if arch_spec.get("normalization") not in (None, "pre_norm_layernorm"):
+            raise CheckpointCompatibilityError(
+                f"Incompatible checkpoint normalization {arch_spec.get('normalization')!r}; expected 'pre_norm_layernorm'."
+            )
+        if arch_spec.get("ffn_activation") not in (None, "gelu"):
+            raise CheckpointCompatibilityError(
+                f"Incompatible checkpoint FFN activation {arch_spec.get('ffn_activation')!r}; expected 'gelu'."
+            )
+        if arch_spec.get("attention") not in (None, "multi_head_causal_self_attention"):
+            raise CheckpointCompatibilityError(
+                f"Incompatible checkpoint attention {arch_spec.get('attention')!r}; expected 'multi_head_causal_self_attention'."
+            )
 
     try:
         ckpt_config = BrainstineConfig.from_dict(checkpoint["model_config"])

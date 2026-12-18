@@ -768,7 +768,9 @@ def generate_instruction_reply(
     max_new_tokens: int = 64,
     temperature: float = 0.0,
     top_k: Optional[int] = None,
+    top_p: Optional[float] = None,
     do_sample: bool = False,
+    generator: Optional[torch.Generator] = None,
 ) -> Dict[str, Any]:
     """Run autoregressive assistant generation for a single- or multi-turn prompt."""
     prompt_str = format_conversation_inference_prompt(messages, context=context)
@@ -795,9 +797,11 @@ def generate_instruction_reply(
                 max_new_tokens=1,
                 temperature=temperature,
                 top_k=top_k,
+                top_p=top_p,
                 do_sample=do_sample,
                 eos_token_id=tokenizer.eos_token_id,
                 stop_on_eos=True,
+                generator=generator,
             )
             next_id = int(out[-1].item())
             new_ids.append(next_id)

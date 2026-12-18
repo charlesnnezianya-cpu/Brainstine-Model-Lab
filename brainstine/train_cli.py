@@ -16,6 +16,14 @@ from typing import Optional, Sequence
 from .checkpoint import verify_checkpoint_integrity
 from .config import BrainstineConfig, TrainingConfig
 from .engine import check_split_leakage, run_training_pipeline
+from .evaluation import (
+    build_dataset_coverage_report,
+    compare_base_vs_instruction,
+    default_generation_settings,
+    recommend_improvements,
+    render_phase7_report_markdown,
+    run_improvement_experiments,
+)
 from .instruction import (
     ConversationTurn,
     deduplicate_conversation_examples,
@@ -306,10 +314,112 @@ def _cmd_sft_generate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_p7_coverage(args: argparse.Namespace) -> int:
+    train_raw, train_stats = load_conversation_dataset(args.train_dataset, strict=True)
+    val_raw, val_stats = load_conversation_dataset(args.val_dataset, strict=True)
+    train_ex, _ = deduplicate_conversation_examples(train_raw)
+    val_ex, _ = deduplicate_conversation_examples(val_raw)
+    tok = BrainstineTokenizer.load(args.tokenizer) if args.tokenizer else None
+    report = build_dataset_coverage_report(
+        train_examples=train_ex,
+        val_examples=val_ex,
+        tokenizer=tok,
+        pretraining_jsonl=args.pretraining_jsonl,
+        train_load_stats=train_stats,
+        val_load_stats=val_stats,
+        max_seq_len=args.max_seq_len,
+    )
+    rendered = json.dumps(report, indent=2)
+    if args.output_json:
+        out_path = Path(args.output_json)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(rendered + "\n", encoding="utf-8")
+    print(rendered)
+    return 0
+
+
+def _cmd_p7_compare(args: argparse.Namespace) -> int:
+    tok = BrainstineTokenizer.load(args.tokenizer)
+    val_raw, _ = load_conversation_dataset(args.val_dataset, strict=True)
+    val_ex, _ = deduplicate_conversation_examples(val_raw)
+    train_ex = None
+    if args.train_dataset:
+        train_raw, _ = load_conversation_dataset(args.train_dataset, strict=True)
+        train_ex, _ = deduplicate_conversation_examples(train_raw)
+    report = compare_base_vs_instruction(
+        base_checkpoint=args.base_checkpoint,
+        sft_checkpoint=args.sft_checkpoint,
+        tokenizer=tok,
+        eval_examples=val_ex,
+        train_examples=train_ex,
+        settings=default_generation_settings(max_new_tokens=args.max_new_tokens),
+        batch_size=args.batch_size,
+        max_seq_len=args.max_seq_len,
+        device=args.device,
+    )
+    rendered = json.dumps(report, indent=2)
+    if args.output_json:
+        out_path = Path(args.output_json)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(rendered + "\n", encoding="utf-8")
+    print(rendered)
+    return 0
+
+
+def _cmd_p7_improve(args: argparse.Namespace) -> int:
+    from datetime import datetime, timezone
+
+    tok = BrainstineTokenizer.load(args.tokenizer)
+    train_raw, train_stats = load_conversation_dataset(args.train_dataset, strict=True)
+    val_raw, val_stats = load_conversation_dataset(args.val_dataset, strict=True)
+    train_ex, _ = deduplicate_conversation_examples(train_raw)
+    val_ex, _ = deduplicate_conversation_examples(val_raw)
+
+    work_dir = Path(args.work_dir)
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    coverage = build_dataset_coverage_report(
+        train_examples=train_ex,
+        val_examples=val_ex,
+        tokenizer=tok,
+        pretraining_jsonl=args.pretraining_jsonl,
+        train_load_stats=train_stats,
+        val_load_stats=val_stats,
+    )
+    imp = run_improvement_experiments(
+        work_dir=work_dir,
+        base_checkpoint=args.base_checkpoint,
+        baseline_sft_checkpoint=args.sft_checkpoint,
+        tokenizer=tok,
+        train_examples=train_ex,
+        val_examples=val_ex,
+        settings=default_generation_settings(max_new_tokens=args.max_new_tokens),
+        device=args.device,
+    )
+    recs = recommend_improvements(imp["baseline_comparison"], coverage=coverage)
+    report = {
+        "phase": "phase_7_evaluation_and_improvement",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "hardware": get_device_info(args.device),
+        "dataset_coverage": coverage,
+        "improvement_run": imp,
+        "recommendations": recs,
+    }
+    json_path = Path(args.output_json) if args.output_json else (work_dir / "phase7_evaluation_report.json")
+    md_path = Path(args.output_markdown) if args.output_markdown else (work_dir / "phase7_evaluation_report.md")
+    json_path.parent.mkdir(parents=True, exist_ok=True)
+    md_path.parent.mkdir(parents=True, exist_ok=True)
+    rendered = json.dumps(report, indent=2)
+    json_path.write_text(rendered + "\n", encoding="utf-8")
+    md_path.write_text(render_phase7_report_markdown(report), encoding="utf-8")
+    print(rendered)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="brainstine-train",
-        description="Brainstine Model Lab — Phase 4–6 training, pretraining, SFT, and recovery CLI.",
+        description="Brainstine Model Lab — Phase 4–7 training, pretraining, SFT, evaluation, and improvement CLI.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -457,6 +567,48 @@ def build_parser() -> argparse.ArgumentParser:
     p_sgen.add_argument("--temperature", type=float, default=0.0)
     p_sgen.add_argument("--device", default="auto")
     p_sgen.set_defaults(func=_cmd_sft_generate)
+
+    p_p7cov = sub.add_parser("p7-coverage", help="Audit Phase 7 dataset and domain coverage.")
+    p_p7cov.add_argument("--train-dataset", required=True)
+    p_p7cov.add_argument("--val-dataset", required=True)
+    p_p7cov.add_argument("--pretraining-jsonl", default=None)
+    p_p7cov.add_argument("--tokenizer", default=None)
+    p_p7cov.add_argument("--max-seq-len", type=int, default=256)
+    p_p7cov.add_argument("--output-json", default=None)
+    p_p7cov.set_defaults(func=_cmd_p7_coverage)
+
+    p_p7cmp = sub.add_parser(
+        "p7-compare",
+        help="Compare a Phase 5 base checkpoint vs Phase 6 SFT checkpoint across decoding settings.",
+    )
+    p_p7cmp.add_argument("--base-checkpoint", required=True)
+    p_p7cmp.add_argument("--sft-checkpoint", required=True)
+    p_p7cmp.add_argument("--tokenizer", required=True)
+    p_p7cmp.add_argument("--val-dataset", required=True)
+    p_p7cmp.add_argument("--train-dataset", default=None)
+    p_p7cmp.add_argument("--batch-size", type=int, default=2)
+    p_p7cmp.add_argument("--max-seq-len", type=int, default=160)
+    p_p7cmp.add_argument("--max-new-tokens", type=int, default=48)
+    p_p7cmp.add_argument("--device", default="auto")
+    p_p7cmp.add_argument("--output-json", default=None)
+    p_p7cmp.set_defaults(func=_cmd_p7_compare)
+
+    p_p7imp = sub.add_parser(
+        "p7-improve",
+        help="Run controlled Phase 7 improvement experiments, save reports, and preserve the best checkpoint.",
+    )
+    p_p7imp.add_argument("--base-checkpoint", required=True)
+    p_p7imp.add_argument("--sft-checkpoint", required=True)
+    p_p7imp.add_argument("--tokenizer", required=True)
+    p_p7imp.add_argument("--train-dataset", required=True)
+    p_p7imp.add_argument("--val-dataset", required=True)
+    p_p7imp.add_argument("--pretraining-jsonl", default=None)
+    p_p7imp.add_argument("--work-dir", default="./artifacts/phase7_evaluation")
+    p_p7imp.add_argument("--max-new-tokens", type=int, default=48)
+    p_p7imp.add_argument("--device", default="auto")
+    p_p7imp.add_argument("--output-json", default=None)
+    p_p7imp.add_argument("--output-markdown", default=None)
+    p_p7imp.set_defaults(func=_cmd_p7_improve)
 
     return parser
 

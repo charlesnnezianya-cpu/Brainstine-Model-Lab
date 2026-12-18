@@ -1,7 +1,7 @@
 """Autoregressive text generation using Brainstine's own model weights.
 
-Supports greedy decoding, temperature scaling, top-k sampling, EOS stopping,
-and strict context-window cropping. Never calls any external model or API.
+Supports greedy decoding, temperature scaling, top-k sampling, top-p nucleus sampling,
+EOS stopping, and strict context-window cropping. Never calls any external model or API.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ class GenerationConfig:
     max_new_tokens: int = 32
     temperature: float = 1.0
     top_k: Optional[int] = None
+    top_p: Optional[float] = None
     do_sample: bool = True
     eos_token_id: Optional[int] = None
     stop_on_eos: bool = True
@@ -35,6 +36,23 @@ class GenerationConfig:
             raise ValueError(f"temperature must be >= 0.0, got {self.temperature}.")
         if self.top_k is not None and self.top_k <= 0:
             raise ValueError(f"top_k must be positive when provided, got {self.top_k}.")
+        if self.top_p is not None and not (0.0 < self.top_p <= 1.0):
+            raise ValueError(f"top_p must be in (0.0, 1.0] when provided, got {self.top_p}.")
+
+
+def _apply_top_p_filtering(logits: torch.Tensor, top_p: float) -> torch.Tensor:
+    """Zero out tokens outside the smallest nucleus whose cumulative probability >= top_p."""
+    sorted_logits, sorted_indices = torch.sort(logits, descending=True, dim=-1)
+    sorted_probs = F.softmax(sorted_logits, dim=-1)
+    cumulative_probs = torch.cumsum(sorted_probs, dim=-1)
+    sorted_mask = cumulative_probs > float(top_p)
+    # Shift mask right so the token pushing cumulative mass over top_p is kept,
+    # and always retain at least the highest-probability token.
+    sorted_mask[..., 1:] = sorted_mask[..., :-1].clone()
+    sorted_mask[..., 0] = False
+    filtered_sorted_logits = sorted_logits.masked_fill(sorted_mask, float("-inf"))
+    restored = torch.full_like(logits, float("-inf"))
+    return restored.scatter(-1, sorted_indices, filtered_sorted_logits)
 
 
 @torch.no_grad()
@@ -44,6 +62,7 @@ def generate_tokens(
     max_new_tokens: int = 32,
     temperature: float = 1.0,
     top_k: Optional[int] = None,
+    top_p: Optional[float] = None,
     do_sample: bool = True,
     eos_token_id: Optional[int] = None,
     stop_on_eos: bool = True,
@@ -58,6 +77,7 @@ def generate_tokens(
         max_new_tokens=max_new_tokens,
         temperature=temperature,
         top_k=top_k,
+        top_p=top_p,
         do_sample=do_sample,
         eos_token_id=model.config.eos_token_id if eos_token_id is None else eos_token_id,
         stop_on_eos=stop_on_eos,
@@ -107,6 +127,8 @@ def generate_tokens(
                     top_values, _ = torch.topk(scaled_logits, k, dim=-1)
                     cutoff = top_values[:, -1:].expand_as(scaled_logits)
                     scaled_logits = scaled_logits.masked_fill(scaled_logits < cutoff, float("-inf"))
+                if cfg.top_p is not None and cfg.top_p < 1.0:
+                    scaled_logits = _apply_top_p_filtering(scaled_logits, cfg.top_p)
                 probs = F.softmax(scaled_logits, dim=-1)
                 next_tokens = torch.multinomial(probs, num_samples=1, generator=generator)
 
@@ -139,6 +161,7 @@ def generate_text(
     max_new_tokens: int = 32,
     temperature: float = 1.0,
     top_k: Optional[int] = None,
+    top_p: Optional[float] = None,
     do_sample: bool = True,
     add_bos: bool = True,
     stop_on_eos: bool = True,
@@ -158,6 +181,7 @@ def generate_text(
         max_new_tokens=max_new_tokens,
         temperature=temperature,
         top_k=top_k,
+        top_p=top_p,
         do_sample=do_sample,
         eos_token_id=tokenizer.eos_token_id,
         stop_on_eos=stop_on_eos,
