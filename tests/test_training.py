@@ -268,3 +268,46 @@ def test_device_detection_and_selection():
     if not torch.cuda.is_available():
         with pytest.raises(RuntimeError, match="CUDA"):
             select_device("cuda")
+
+
+def test_run_training_loop_flushes_incomplete_final_group_and_calls_on_eval():
+    torch.manual_seed(41)
+    cfg = BrainstineConfig.tiny_debug(vocab_size=32)
+    model = BrainstineLM(cfg)
+    optimizer = create_optimizer(model, learning_rate=1e-3)
+    tcfg = TrainingConfig(
+        batch_size=1,
+        seq_len=8,
+        learning_rate=1e-3,
+        min_learning_rate=1e-4,
+        warmup_steps=1,
+        grad_accum_steps=3,
+        max_steps=5,
+        eval_interval=1,
+        checkpoint_interval=10,
+    )
+    batch = prepare_causal_lm_batch([[2, 4, 5, 6, 3]], pad_token_id=0)
+    # 5 total micro-batches with grad_accum_steps=3 => 2 optimizer steps (groups of 3 and 2!).
+    feed = [batch, batch, batch, batch, batch]
+
+    eval_records = []
+    ckpt_steps = []
+    history = run_training_loop(
+        model=model,
+        optimizer=optimizer,
+        batch_provider=lambda idx: feed[idx - 1] if idx <= len(feed) else None,
+        config=tcfg,
+        eval_batches=[batch],
+        on_eval=lambda step, m: eval_records.append((step, m.loss)),
+        on_checkpoint=lambda step, _m: ckpt_steps.append(step),
+        isolate_documents=True,
+    )
+
+    assert len(history) == 2
+    assert history[0].num_micro_batches == 3
+    assert history[1].num_micro_batches == 2
+    assert len(eval_records) == 2
+    assert [step for step, _ in eval_records] == [1, 2]
+    assert eval_records[1][1] < eval_records[0][1]
+    assert ckpt_steps == [2]
+

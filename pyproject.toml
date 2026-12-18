@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainstine-model-lab"
-version = "0.2.1"
-description = "Brainstine independent decoder-only Transformer language model (Phase 2 architecture, tokenizer, training, checkpoints, and generation)."
-readme = "docs/PHASE_2_ARCHITECTURE.md"
+version = "0.3.0"
+description = "Brainstine independent decoder-only Transformer language model (Phase 3 architecture, tokenizer, dataset pipeline, training, and checkpoints)."
+readme = "docs/PHASE_3_DATASET_PIPELINE.md"
 requires-python = ">=3.10"
 dependencies = [
     "torch>=2.1.0",
@@ -16,6 +16,9 @@ dependencies = [
 dev = [
     "pytest>=7.0.0",
 ]
+
+[project.scripts]
+brainstine-data = "brainstine.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

@@ -57,6 +57,22 @@ class SinusoidalPositionalEncoding(nn.Module):
         return self.pe[:, :seq_len, :].to(device=device)
 
 
+def build_document_ids(input_ids: torch.Tensor, eos_token_id: int) -> torch.Tensor:
+    """Assign incrementing document IDs per sequence separated by ``eos_token_id``.
+
+    An ``eos_token_id`` belongs to the document it terminates; the token
+    immediately following it starts a new document ID.
+    """
+    if input_ids.ndim != 2:
+        raise ValueError(
+            f"input_ids must be 2D (batch, seq_len), got shape {tuple(input_ids.shape)}."
+        )
+    if input_ids.shape[1] == 0:
+        return torch.zeros_like(input_ids, dtype=torch.long)
+    is_prev_eos = F.pad(input_ids[:, :-1] == eos_token_id, (1, 0), value=False)
+    return torch.cumsum(is_prev_eos.long(), dim=1)
+
+
 class CausalSelfAttention(nn.Module):
     """Multi-head causal self-attention with explicit lower-triangular masking."""
 
@@ -88,6 +104,7 @@ class CausalSelfAttention(nn.Module):
         self,
         x: torch.Tensor,
         attention_mask: Optional[torch.Tensor] = None,
+        document_ids: Optional[torch.Tensor] = None,
         return_attention: bool = False,
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
         batch_size, seq_len, channels = x.shape
@@ -109,6 +126,16 @@ class CausalSelfAttention(nn.Module):
 
         # Causal mask: True = allowed to attend, False = future token (masked out).
         allowed = self.causal_mask[:, :, :seq_len, :seq_len]
+        if document_ids is not None:
+            if document_ids.shape != (batch_size, seq_len):
+                raise ValueError(
+                    f"document_ids must have shape {(batch_size, seq_len)}, "
+                    f"got {tuple(document_ids.shape)}."
+                )
+            doc_ids = document_ids.to(device=x.device)
+            same_doc = doc_ids.unsqueeze(2) == doc_ids.unsqueeze(1)  # (B, T, T)
+            allowed = allowed & same_doc.unsqueeze(1)
+
         if attention_mask is not None:
             if attention_mask.shape != (batch_size, seq_len):
                 raise ValueError(
@@ -178,11 +205,13 @@ class TransformerBlock(nn.Module):
         self,
         x: torch.Tensor,
         attention_mask: Optional[torch.Tensor] = None,
+        document_ids: Optional[torch.Tensor] = None,
         return_attention: bool = False,
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
         attn_out, attn_weights = self.attn(
             self.ln1(x),
             attention_mask=attention_mask,
+            document_ids=document_ids,
             return_attention=return_attention,
         )
         x = x + attn_out
@@ -272,6 +301,8 @@ class BrainstineLM(nn.Module):
         input_ids: torch.Tensor,
         targets: Optional[torch.Tensor] = None,
         attention_mask: Optional[torch.Tensor] = None,
+        document_ids: Optional[torch.Tensor] = None,
+        isolate_documents: bool = False,
         ignore_index: Optional[int] = None,
         shift_targets: bool = False,
         return_attentions: bool = False,
@@ -289,6 +320,10 @@ class BrainstineLM(nn.Module):
                   ``targets[:, 1:]``.
             attention_mask: Optional mask of shape ``(batch, seq_len)`` with 1 for
                 real tokens and 0 for padded tokens.
+            document_ids: Optional integer tensor ``(batch, seq_len)`` restricting
+                attention so tokens only attend within the same document ID.
+            isolate_documents: If True and ``document_ids`` is not supplied,
+                automatically derive document boundaries from ``config.eos_token_id``.
             ignore_index: Target ID ignored by cross-entropy loss. Defaults to
                 ``self.config.pad_token_id``. Pass ``-100`` or any explicit ID to
                 override.
@@ -321,6 +356,10 @@ class BrainstineLM(nn.Module):
                 f"got min={min_id}, max={max_id}."
             )
 
+        effective_doc_ids = document_ids
+        if effective_doc_ids is None and isolate_documents:
+            effective_doc_ids = build_document_ids(ids, eos_token_id=self.config.eos_token_id)
+
         x = self.token_emb(ids) + self.pos_emb(seq_len, device=ids.device).to(
             dtype=self.token_emb.weight.dtype
         )
@@ -331,6 +370,7 @@ class BrainstineLM(nn.Module):
             x, attn_weights = block(
                 x,
                 attention_mask=attention_mask,
+                document_ids=effective_doc_ids,
                 return_attention=return_attention_flag(return_attentions),
             )
             if attentions is not None and attn_weights is not None:

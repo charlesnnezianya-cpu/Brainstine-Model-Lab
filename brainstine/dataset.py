@@ -17,13 +17,15 @@ from __future__ import annotations
 
 from array import array
 from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
 import json
 import mmap
 from pathlib import Path
 import random
 import struct
 import sys
-from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
 
 import torch
 
@@ -54,6 +56,19 @@ class ShardMetadata:
     itemsize: int
     num_tokens: int
     vocab_size: int
+    sha256: Optional[str] = None
+
+
+def compute_file_sha256(path: Union[str, Path], chunk_size: int = 1024 * 1024) -> str:
+    """Stream-compute SHA-256 hex digest for a file without loading it into RAM."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        while True:
+            block = handle.read(chunk_size)
+            if not block:
+                break
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _select_dtype_code(vocab_size: int, dtype: Optional[str] = None) -> Tuple[int, str]:
@@ -127,6 +142,7 @@ def write_token_shard(
         itemsize=buf.itemsize,
         num_tokens=len(buf),
         vocab_size=vocab_size,
+        sha256=compute_file_sha256(target),
     )
 
 
@@ -442,60 +458,47 @@ def _write_split_shards(
                 "filename": filename,
                 "num_tokens": meta.num_tokens,
                 "dtype_code": meta.dtype_code,
+                "sha256": meta.sha256,
             }
         )
         shard_num += 1
     return entries
 
 
-def prepare_sharded_dataset(
-    texts: Iterable[str],
+def _write_json_atomic(path: Path, payload: Dict[str, Any]) -> Path:
+    tmp_path = path.with_name(f".{path.name}.tmp")
+    tmp_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    tmp_path.replace(path)
+    return path
+
+
+def prepare_sharded_dataset_from_splits(
+    train_texts: Iterable[str],
+    val_texts: Iterable[str],
     tokenizer: BrainstineTokenizer,
     output_dir: Union[str, Path],
     tokens_per_shard: int = 100_000,
-    val_fraction: float = 0.1,
     add_bos: bool = True,
     add_eos: bool = True,
-    shuffle_docs: bool = True,
-    seed: int = 42,
+    dataset_metadata: Optional[Dict[str, Any]] = None,
 ) -> Path:
-    """Tokenize documents and write sharded train/val binary files + manifest.json."""
+    """Encode pre-split train/val documents into binary shards + combined & split manifests."""
     if tokens_per_shard <= 0:
         raise DatasetError(f"tokens_per_shard must be positive, got {tokens_per_shard}.")
-    if not (0.0 < val_fraction < 1.0):
-        raise DatasetError(f"val_fraction must be strictly between 0 and 1, got {val_fraction}.")
 
-    docs = [text for text in texts if isinstance(text, str) and text]
-    if not docs:
-        raise DatasetError("Cannot prepare dataset: no non-empty text documents provided.")
+    train_tokens: List[int] = []
+    train_doc_count = 0
+    for doc in train_texts:
+        if isinstance(doc, str) and doc:
+            train_tokens.extend(tokenizer.encode(doc, add_bos=add_bos, add_eos=add_eos))
+            train_doc_count += 1
 
-    if shuffle_docs and len(docs) > 1:
-        rng = random.Random(seed)
-        rng.shuffle(docs)
-
-    all_tokens_by_doc = [
-        tokenizer.encode(doc, add_bos=add_bos, add_eos=add_eos) for doc in docs
-    ]
-
-    if len(all_tokens_by_doc) >= 2:
-        val_doc_count = max(1, int(round(len(all_tokens_by_doc) * val_fraction)))
-        if val_doc_count >= len(all_tokens_by_doc):
-            val_doc_count = 1
-        train_docs = all_tokens_by_doc[:-val_doc_count]
-        val_docs = all_tokens_by_doc[-val_doc_count:]
-        train_tokens = [tok for doc in train_docs for tok in doc]
-        val_tokens = [tok for doc in val_docs for tok in doc]
-    else:
-        # Single document: split deterministically by token count so both splits exist.
-        flat = all_tokens_by_doc[0]
-        if len(flat) < 4:
-            raise DatasetError(
-                f"Single document encoded to only {len(flat)} tokens; need at least 4 to split train/val."
-            )
-        split_idx = max(2, int(round(len(flat) * (1.0 - val_fraction))))
-        split_idx = min(split_idx, len(flat) - 2)
-        train_tokens = flat[:split_idx]
-        val_tokens = flat[split_idx:]
+    val_tokens: List[int] = []
+    val_doc_count = 0
+    for doc in val_texts:
+        if isinstance(doc, str) and doc:
+            val_tokens.extend(tokenizer.encode(doc, add_bos=add_bos, add_eos=add_eos))
+            val_doc_count += 1
 
     if len(train_tokens) < 2 or len(val_tokens) < 2:
         raise DatasetError(
@@ -511,24 +514,204 @@ def prepare_sharded_dataset(
         out_dir, "val", val_tokens, tokenizer.vocab_size, tokens_per_shard
     )
 
+    tokenizer_meta = {
+        "vocab_size": tokenizer.vocab_size,
+        "max_vocab_size": tokenizer.max_vocab_size,
+        "byte_fallback": tokenizer.byte_fallback,
+        "format_version": 2 if tokenizer.byte_fallback else 1,
+        "pad_token_id": tokenizer.pad_token_id,
+        "unk_token_id": tokenizer.unk_token_id,
+        "bos_token_id": tokenizer.bos_token_id,
+        "eos_token_id": tokenizer.eos_token_id,
+    }
+    created_at = datetime.now(timezone.utc).isoformat()
+    common_meta: Dict[str, Any] = {
+        "format_version": MANIFEST_FORMAT_VERSION,
+        "created_at_utc": created_at,
+        "vocab_size": tokenizer.vocab_size,
+        "pad_token_id": tokenizer.pad_token_id,
+        "bos_token_id": tokenizer.bos_token_id,
+        "eos_token_id": tokenizer.eos_token_id,
+        "tokenizer": tokenizer_meta,
+        "dataset": dict(dataset_metadata or {}),
+    }
+
+    manifest = {
+        **common_meta,
+        "total_train_tokens": len(train_tokens),
+        "total_val_tokens": len(val_tokens),
+        "train_documents": train_doc_count,
+        "val_documents": val_doc_count,
+        "splits": {
+            "train": train_entries,
+            "val": val_entries,
+        },
+    }
+    _write_json_atomic(
+        out_dir / "manifest_train.json",
+        {
+            **common_meta,
+            "split": "train",
+            "total_tokens": len(train_tokens),
+            "document_count": train_doc_count,
+            "shards": train_entries,
+        },
+    )
+    _write_json_atomic(
+        out_dir / "manifest_val.json",
+        {
+            **common_meta,
+            "split": "val",
+            "total_tokens": len(val_tokens),
+            "document_count": val_doc_count,
+            "shards": val_entries,
+        },
+    )
+    return _write_json_atomic(out_dir / "manifest.json", manifest)
+
+
+def prepare_sharded_dataset(
+    texts: Iterable[str],
+    tokenizer: BrainstineTokenizer,
+    output_dir: Union[str, Path],
+    tokens_per_shard: int = 100_000,
+    val_fraction: float = 0.1,
+    add_bos: bool = True,
+    add_eos: bool = True,
+    shuffle_docs: bool = True,
+    seed: int = 42,
+    dataset_metadata: Optional[Dict[str, Any]] = None,
+) -> Path:
+    """Tokenize documents and write sharded train/val binary files + combined/split manifests."""
+    if tokens_per_shard <= 0:
+        raise DatasetError(f"tokens_per_shard must be positive, got {tokens_per_shard}.")
+    if not (0.0 < val_fraction < 1.0):
+        raise DatasetError(f"val_fraction must be strictly between 0 and 1, got {val_fraction}.")
+
+    docs = [text for text in texts if isinstance(text, str) and text]
+    if not docs:
+        raise DatasetError("Cannot prepare dataset: no non-empty text documents provided.")
+
+    if shuffle_docs and len(docs) > 1:
+        rng = random.Random(seed)
+        rng.shuffle(docs)
+
+    if len(docs) >= 2:
+        val_doc_count = max(1, int(round(len(docs) * val_fraction)))
+        if val_doc_count >= len(docs):
+            val_doc_count = 1
+        train_docs = docs[:-val_doc_count]
+        val_docs = docs[-val_doc_count:]
+        return prepare_sharded_dataset_from_splits(
+            train_texts=train_docs,
+            val_texts=val_docs,
+            tokenizer=tokenizer,
+            output_dir=output_dir,
+            tokens_per_shard=tokens_per_shard,
+            add_bos=add_bos,
+            add_eos=add_eos,
+            dataset_metadata=dataset_metadata,
+        )
+
+    # Single document fallback: split deterministically by token count.
+    flat = tokenizer.encode(docs[0], add_bos=add_bos, add_eos=add_eos)
+    if len(flat) < 4:
+        raise DatasetError(
+            f"Single document encoded to only {len(flat)} tokens; need at least 4 to split train/val."
+        )
+    split_idx = max(2, int(round(len(flat) * (1.0 - val_fraction))))
+    split_idx = min(split_idx, len(flat) - 2)
+    train_tokens = flat[:split_idx]
+    val_tokens = flat[split_idx:]
+
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    train_entries = _write_split_shards(
+        out_dir, "train", train_tokens, tokenizer.vocab_size, tokens_per_shard
+    )
+    val_entries = _write_split_shards(
+        out_dir, "val", val_tokens, tokenizer.vocab_size, tokens_per_shard
+    )
     manifest = {
         "format_version": MANIFEST_FORMAT_VERSION,
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "vocab_size": tokenizer.vocab_size,
         "pad_token_id": tokenizer.pad_token_id,
         "bos_token_id": tokenizer.bos_token_id,
         "eos_token_id": tokenizer.eos_token_id,
         "total_train_tokens": len(train_tokens),
         "total_val_tokens": len(val_tokens),
-        "splits": {
-            "train": train_entries,
-            "val": val_entries,
-        },
+        "dataset": dict(dataset_metadata or {}),
+        "splits": {"train": train_entries, "val": val_entries},
     }
-    manifest_path = out_dir / "manifest.json"
-    tmp_manifest = out_dir / ".manifest.json.tmp"
-    tmp_manifest.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    tmp_manifest.replace(manifest_path)
-    return manifest_path
+    return _write_json_atomic(out_dir / "manifest.json", manifest)
+
+
+def validate_dataset_dir(
+    dataset_dir: Union[str, Path],
+    expected_vocab_size: Optional[int] = None,
+    verify_checksums: bool = True,
+    verify_token_bounds: bool = True,
+) -> Dict[str, Any]:
+    """Validate manifest, headers, SHA-256 checksums, and token bounds for all splits."""
+    ds_dir = Path(dataset_dir)
+    manifest_path = ds_dir / "manifest.json"
+    if not manifest_path.is_file():
+        raise DatasetError(f"Dataset manifest not found: {manifest_path}")
+
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise DatasetError(f"Corrupt dataset manifest {manifest_path}: {exc}") from exc
+
+    vocab_size = int(manifest.get("vocab_size", 0))
+    if expected_vocab_size is not None and vocab_size != expected_vocab_size:
+        raise DatasetError(
+            f"Manifest vocab_size ({vocab_size}) != expected ({expected_vocab_size})."
+        )
+
+    report: Dict[str, Any] = {
+        "dataset_dir": str(ds_dir),
+        "vocab_size": vocab_size,
+        "splits": {},
+        "valid": True,
+    }
+    for split, entries in manifest.get("splits", {}).items():
+        if not isinstance(entries, list) or not entries:
+            raise DatasetError(f"Split {split!r} has no shard entries.")
+        split_tokens = 0
+        for entry in entries:
+            shard_path = ds_dir / entry["filename"]
+            meta = read_shard_metadata(shard_path)
+            if meta.vocab_size != vocab_size:
+                raise DatasetError(
+                    f"Shard {shard_path} vocab_size={meta.vocab_size} != manifest {vocab_size}."
+                )
+            if meta.num_tokens != int(entry["num_tokens"]):
+                raise DatasetError(
+                    f"Shard {shard_path} num_tokens={meta.num_tokens} != manifest {entry['num_tokens']}."
+                )
+            expected_sha = entry.get("sha256")
+            if verify_checksums and expected_sha:
+                actual_sha = compute_file_sha256(shard_path)
+                if actual_sha != expected_sha:
+                    raise DatasetError(
+                        f"Checksum mismatch for {shard_path}: expected {expected_sha}, got {actual_sha}."
+                    )
+            if verify_token_bounds and meta.num_tokens > 0:
+                mapped = _MappedShard(meta)
+                try:
+                    chunk_size = 65536
+                    for start in range(0, meta.num_tokens, chunk_size):
+                        mapped.read_slice(start, min(meta.num_tokens, start + chunk_size))
+                finally:
+                    mapped.close()
+            split_tokens += meta.num_tokens
+        report["splits"][split] = {
+            "num_shards": len(entries),
+            "num_tokens": split_tokens,
+        }
+    return report
 
 
 def generate_synthetic_dataset(

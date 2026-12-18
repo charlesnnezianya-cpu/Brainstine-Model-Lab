@@ -95,3 +95,37 @@ def test_positional_information_distinguishes_reordered_tokens():
 
     # Last token sees the exact same multiset of prior tokens, so only position differs.
     assert not torch.allclose(logits_a[:, -1, :], logits_b[:, -1, :], atol=1e-4)
+
+
+def test_build_document_ids_assigns_eos_to_ending_document():
+    from brainstine import build_document_ids
+
+    ids = torch.tensor([[2, 10, 11, 3, 2, 20, 3, 2, 30]], dtype=torch.long)
+    doc_ids = build_document_ids(ids, eos_token_id=3)
+    assert doc_ids.tolist() == [[0, 0, 0, 0, 1, 1, 1, 2, 2]]
+
+
+def test_isolate_documents_blocks_cross_document_attention_and_leakage():
+    torch.manual_seed(19)
+    cfg = BrainstineConfig.tiny_debug(vocab_size=64)
+    model = BrainstineLM(cfg)
+    model.eval()
+
+    # Two packed sequences sharing identical Document 2 (positions 4..7) but different Document 1 (positions 0..3).
+    seq_a = torch.tensor([[2, 10, 11, cfg.eos_token_id, 2, 30, 31, 32]], dtype=torch.long)
+    seq_b = torch.tensor([[2, 50, 51, cfg.eos_token_id, 2, 30, 31, 32]], dtype=torch.long)
+
+    with torch.no_grad():
+        # Ordinary causal attention DOES allow Doc 2 to see Doc 1.
+        plain_a = model(seq_a, isolate_documents=False).logits
+        plain_b = model(seq_b, isolate_documents=False).logits
+        assert not torch.allclose(plain_a[:, 4:, :], plain_b[:, 4:, :], atol=1e-4)
+
+        # Document-isolated attention MUST strictly block Doc 1 -> Doc 2 leakage.
+        iso_a = model(seq_a, isolate_documents=True, return_attentions=True)
+        iso_b = model(seq_b, isolate_documents=True)
+        assert torch.allclose(iso_a.logits[:, 4:, :], iso_b.logits[:, 4:, :], atol=1e-6)
+        assert iso_a.attentions is not None
+        for layer_attn in iso_a.attentions:
+            assert torch.all(layer_attn[:, :, 4:, :4] == 0.0)
+

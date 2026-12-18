@@ -338,6 +338,7 @@ def train_accumulation_step(
     micro_batches: Sequence[PreparedBatch],
     max_grad_norm: float = 1.0,
     ignore_index: Optional[int] = None,
+    isolate_documents: bool = False,
     scheduler: Optional[CosineWarmupScheduler] = None,
     scaler: Optional[torch.amp.GradScaler] = None,
 ) -> TrainingStepMetrics:
@@ -388,6 +389,7 @@ def train_accumulation_step(
                 input_ids=input_ids,
                 targets=targets,
                 attention_mask=attention_mask,
+                isolate_documents=isolate_documents,
                 ignore_index=effective_ignore,
                 shift_targets=False,
             )
@@ -529,15 +531,21 @@ def evaluate_batches(
 def run_training_loop(
     model: BrainstineLM,
     optimizer: torch.optim.Optimizer,
-    batch_provider: Callable[[int], PreparedBatch],
+    batch_provider: Callable[[int], Optional[PreparedBatch]],
     config: TrainingConfig,
     start_step: int = 0,
     scheduler: Optional[CosineWarmupScheduler] = None,
     eval_batches: Optional[Sequence[PreparedBatch]] = None,
+    on_eval: Optional[Callable[[int, EvalMetrics], None]] = None,
     on_checkpoint: Optional[Callable[[int, TrainingStepMetrics], None]] = None,
+    isolate_documents: bool = False,
     use_amp_if_cuda: bool = False,
 ) -> List[TrainingStepMetrics]:
-    """Run a configurable, resumable training loop with LR scheduling and grad accumulation."""
+    """Run a configurable, resumable training loop with LR scheduling and grad accumulation.
+
+    If ``batch_provider`` returns ``None``, any accumulated partial micro-batch
+    group is normalized and stepped once before stopping cleanly.
+    """
     device = next(model.parameters()).device
     scaler = (
         torch.amp.GradScaler("cuda", enabled=True)
@@ -549,26 +557,40 @@ def run_training_loop(
 
     for step in range(start_step + 1, config.max_steps + 1):
         micro_batches: List[PreparedBatch] = []
+        exhausted = False
         for _ in range(config.grad_accum_steps):
             micro_counter += 1
-            micro_batches.append(batch_provider(micro_counter))
+            next_batch = batch_provider(micro_counter)
+            if next_batch is None:
+                exhausted = True
+                break
+            micro_batches.append(next_batch)
+
+        if not micro_batches:
+            break
 
         metrics = train_accumulation_step(
             model=model,
             optimizer=optimizer,
             micro_batches=micro_batches,
             max_grad_norm=config.max_grad_norm,
+            isolate_documents=isolate_documents,
             scheduler=scheduler,
             scaler=scaler,
         )
         history.append(metrics)
 
         if eval_batches and config.eval_interval > 0 and step % config.eval_interval == 0:
-            evaluate_batches(model, eval_batches)
+            eval_metrics = evaluate_batches(model, eval_batches)
+            if on_eval is not None:
+                on_eval(step, eval_metrics)
 
         if on_checkpoint is not None:
             is_interval = config.checkpoint_interval > 0 and step % config.checkpoint_interval == 0
-            if is_interval or step == config.max_steps:
+            if is_interval or step == config.max_steps or exhausted:
                 on_checkpoint(step, metrics)
+
+        if exhausted:
+            break
 
     return history
