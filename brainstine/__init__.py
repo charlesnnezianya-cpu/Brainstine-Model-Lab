@@ -4,6 +4,7 @@ from .checkpoint import (
     CHECKPOINT_FORMAT_VERSION,
     SUPPORTED_CHECKPOINT_VERSIONS,
     CheckpointCompatibilityError,
+    build_tokenizer_metadata,
     find_latest_checkpoint,
     list_checkpoints,
     load_checkpoint,
@@ -12,9 +13,11 @@ from .checkpoint import (
     sanitize_checkpoint_name,
     save_checkpoint,
     validate_checkpoint_compatibility,
+    verify_checkpoint_integrity,
 )
 from .config import (
     BrainstineConfig,
+    PrecisionMode,
     TrainingConfig,
     estimate_memory_bytes,
     estimate_parameter_count,
@@ -61,6 +64,12 @@ from .dataset import (
     validate_dataset_dir,
     write_token_shard,
 )
+from .engine import (
+    EpochBatchCursor,
+    TrainingRunResult,
+    check_split_leakage,
+    run_training_pipeline,
+)
 from .generation import GenerationConfig, generate_text, generate_tokens
 from .model import (
     BrainstineLM,
@@ -83,6 +92,7 @@ from .tokenizer import (
     BrainstineTokenizer,
 )
 from .training import (
+    AmpSettings,
     CosineWarmupScheduler,
     EvalMetrics,
     PreparedBatch,
@@ -92,19 +102,22 @@ from .training import (
     evaluate_batches,
     evaluate_step,
     get_device_info,
+    get_memory_stats,
     prepare_causal_lm_batch,
+    resolve_amp_settings,
     run_training_loop,
     select_device,
     train_accumulation_step,
     train_step,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "__version__",
     "ALLOWED_LICENSES",
     "ALLOWED_SOURCE_TYPES",
+    "AmpSettings",
     "BOS_TOKEN",
     "BYTE_TOKENS",
     "BrainstineConfig",
@@ -123,6 +136,7 @@ __all__ = [
     "DeduplicationConfig",
     "DeduplicationStats",
     "EOS_TOKEN",
+    "EpochBatchCursor",
     "EvalMetrics",
     "FeedForward",
     "GenerationConfig",
@@ -134,6 +148,7 @@ __all__ = [
     "MIN_BYTE_FALLBACK_VOCAB_SIZE",
     "ModelOutput",
     "PAD_TOKEN",
+    "PrecisionMode",
     "PreparedBatch",
     "SHARD_FORMAT_VERSION",
     "SHARD_MAGIC",
@@ -143,11 +158,14 @@ __all__ = [
     "ShardedTokenDataset",
     "SinusoidalPositionalEncoding",
     "TrainingConfig",
+    "TrainingRunResult",
     "TrainingStepMetrics",
     "TransformerBlock",
     "UNK_TOKEN",
     "build_document_ids",
     "build_shards_from_doc_jsonl",
+    "build_tokenizer_metadata",
+    "check_split_leakage",
     "clean_corpus_stream",
     "clean_text",
     "compute_file_sha256",
@@ -166,6 +184,7 @@ __all__ = [
     "generate_text",
     "generate_tokens",
     "get_device_info",
+    "get_memory_stats",
     "import_dataset_file",
     "iter_jsonl_records",
     "list_checkpoints",
@@ -177,7 +196,9 @@ __all__ = [
     "prepare_sharded_dataset_from_splits",
     "read_shard_metadata",
     "render_quality_report_markdown",
+    "resolve_amp_settings",
     "run_training_loop",
+    "run_training_pipeline",
     "sanitize_checkpoint_name",
     "save_checkpoint",
     "save_quality_report",
@@ -187,5 +208,6 @@ __all__ = [
     "train_step",
     "validate_dataset_dir",
     "validate_license",
+    "verify_checkpoint_integrity",
     "write_token_shard",
 ]

@@ -6,8 +6,10 @@ full pretraining automatically when imported.
 
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass
 import math
+import time
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 import torch
@@ -15,6 +17,18 @@ import torch.nn as nn
 
 from .config import TrainingConfig
 from .model import BrainstineLM
+
+
+@dataclass
+class AmpSettings:
+    """Resolved mixed-precision execution settings for the active device."""
+
+    requested_mode: str
+    resolved_mode: str  # "fp32", "fp16", or "bf16"
+    enabled: bool
+    dtype: Optional[torch.dtype]
+    use_scaler: bool
+    fallback_reason: Optional[str] = None
 
 
 @dataclass
@@ -38,6 +52,10 @@ class TrainingStepMetrics:
     num_non_pad_tokens: int
     num_micro_batches: int = 1
     optimizer_stepped: bool = True
+    step_time_sec: float = 0.0
+    tokens_per_sec: float = 0.0
+    precision: str = "fp32"
+    peak_memory_mib: Optional[float] = None
 
 
 @dataclass
@@ -47,6 +65,10 @@ class EvalMetrics:
     loss: float
     perplexity: float
     num_non_pad_tokens: int
+    correct_tokens: int = 0
+    accuracy: float = 0.0
+    eval_time_sec: float = 0.0
+    tokens_per_sec: float = 0.0
 
 
 class CosineWarmupScheduler:
@@ -240,7 +262,115 @@ def get_device_info(device: Optional[Union[str, torch.device]] = None) -> Dict[s
         info["gpu_name"] = props.name
         info["gpu_total_memory_gib"] = props.total_memory / float(1024**3)
         info["cuda_version"] = torch.version.cuda
+        bf16_fn = getattr(torch.cuda, "is_bf16_supported", None)
+        info["bf16_supported"] = bool(bf16_fn()) if callable(bf16_fn) else False
+    else:
+        info["bf16_supported"] = False
     return info
+
+
+def resolve_amp_settings(
+    device: Union[str, torch.device],
+    mixed_precision: str = "none",
+) -> AmpSettings:
+    """Resolve requested mixed-precision mode safely for the target device.
+
+    - On CPU/MPS, always falls back gracefully to FP32 so scripts never crash.
+    - On CUDA, selects BF16 (without GradScaler) when supported or FP16 (with
+      GradScaler) when requested or when BF16 is unavailable.
+    """
+    dev = select_device(device)
+    mode = str(mixed_precision).lower()
+    if mode not in ("none", "auto", "fp16", "bf16"):
+        raise ValueError(
+            f"mixed_precision must be 'none', 'auto', 'fp16', or 'bf16', got {mixed_precision!r}."
+        )
+
+    if mode == "none":
+        return AmpSettings(
+            requested_mode=mode,
+            resolved_mode="fp32",
+            enabled=False,
+            dtype=None,
+            use_scaler=False,
+        )
+
+    if dev.type != "cuda":
+        return AmpSettings(
+            requested_mode=mode,
+            resolved_mode="fp32",
+            enabled=False,
+            dtype=None,
+            use_scaler=False,
+            fallback_reason=f"Requested {mode!r} mixed precision on {dev.type}; falling back to fp32.",
+        )
+
+    bf16_fn = getattr(torch.cuda, "is_bf16_supported", None)
+    bf16_ok = bool(bf16_fn()) if callable(bf16_fn) else False
+
+    if mode == "bf16":
+        if bf16_ok:
+            return AmpSettings(
+                requested_mode=mode,
+                resolved_mode="bf16",
+                enabled=True,
+                dtype=torch.bfloat16,
+                use_scaler=False,
+            )
+        return AmpSettings(
+            requested_mode=mode,
+            resolved_mode="fp16",
+            enabled=True,
+            dtype=torch.float16,
+            use_scaler=True,
+            fallback_reason="BF16 is not supported on this CUDA GPU; falling back to fp16 with GradScaler.",
+        )
+
+    if mode == "fp16":
+        return AmpSettings(
+            requested_mode=mode,
+            resolved_mode="fp16",
+            enabled=True,
+            dtype=torch.float16,
+            use_scaler=True,
+        )
+
+    # mode == "auto"
+    if bf16_ok:
+        return AmpSettings(
+            requested_mode=mode,
+            resolved_mode="bf16",
+            enabled=True,
+            dtype=torch.bfloat16,
+            use_scaler=False,
+        )
+    return AmpSettings(
+        requested_mode=mode,
+        resolved_mode="fp16",
+        enabled=True,
+        dtype=torch.float16,
+        use_scaler=True,
+    )
+
+
+def get_memory_stats(device: Union[str, torch.device]) -> Dict[str, Any]:
+    """Return runtime memory metrics (exact on CUDA, gracefully empty on CPU/MPS)."""
+    dev = torch.device(device)
+    mib = float(1024 * 1024)
+    if dev.type == "cuda" and torch.cuda.is_available():
+        idx = dev.index if dev.index is not None else torch.cuda.current_device()
+        return {
+            "device": str(dev),
+            "allocated_mib": torch.cuda.memory_allocated(idx) / mib,
+            "reserved_mib": torch.cuda.memory_reserved(idx) / mib,
+            "peak_allocated_mib": torch.cuda.max_memory_allocated(idx) / mib,
+        }
+    return {
+        "device": str(dev),
+        "allocated_mib": None,
+        "reserved_mib": None,
+        "peak_allocated_mib": None,
+    }
 
 
 def prepare_causal_lm_batch(
@@ -341,6 +471,8 @@ def train_accumulation_step(
     isolate_documents: bool = False,
     scheduler: Optional[CosineWarmupScheduler] = None,
     scaler: Optional[torch.amp.GradScaler] = None,
+    amp_dtype: Optional[torch.dtype] = None,
+    use_amp: Optional[bool] = None,
 ) -> TrainingStepMetrics:
     """Accumulate normalized gradients over one or more micro-batches and step once.
 
@@ -355,6 +487,7 @@ def train_accumulation_step(
     if max_grad_norm <= 0.0:
         raise ValueError(f"max_grad_norm must be positive, got {max_grad_norm}.")
 
+    t_start = time.perf_counter()
     device = next(model.parameters()).device
     effective_ignore = model.config.pad_token_id if ignore_index is None else ignore_index
 
@@ -369,9 +502,18 @@ def train_accumulation_step(
     model.train()
     optimizer.zero_grad(set_to_none=True)
 
-    use_amp = scaler is not None and scaler.is_enabled() and device.type == "cuda"
-    weighted_loss_sum = 0.0
+    scaler_enabled = scaler is not None and scaler.is_enabled() and device.type == "cuda"
+    amp_enabled = (
+        bool(use_amp) if use_amp is not None else scaler_enabled
+    ) and device.type == "cuda"
+    effective_dtype = amp_dtype if amp_dtype is not None else (torch.float16 if amp_enabled else None)
+    precision_label = (
+        "bf16"
+        if amp_enabled and effective_dtype == torch.bfloat16
+        else "fp16" if amp_enabled else "fp32"
+    )
 
+    weighted_loss_sum = 0.0
     for mb, mb_non_pad in zip(micro_batches, token_counts):
         if mb_non_pad == 0:
             continue
@@ -384,7 +526,12 @@ def train_accumulation_step(
         )
         weight = mb_non_pad / float(total_non_pad)
 
-        with torch.amp.autocast(device_type=device.type, enabled=use_amp):
+        autocast_ctx = (
+            torch.amp.autocast(device_type=device.type, dtype=effective_dtype, enabled=True)
+            if amp_enabled
+            else contextlib.nullcontext()
+        )
+        with autocast_ctx:
             output = model(
                 input_ids=input_ids,
                 targets=targets,
@@ -397,12 +544,12 @@ def train_accumulation_step(
             scaled_loss = output.loss * weight
 
         weighted_loss_sum += float(scaled_loss.detach().item())
-        if use_amp and scaler is not None:
+        if scaler_enabled and scaler is not None:
             scaler.scale(scaled_loss).backward()
         else:
             scaled_loss.backward()
 
-    if use_amp and scaler is not None:
+    if scaler_enabled and scaler is not None:
         scaler.unscale_(optimizer)
         grad_norm_tensor = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
         scaler.step(optimizer)
@@ -414,6 +561,8 @@ def train_accumulation_step(
     if scheduler is not None:
         scheduler.step()
 
+    elapsed = max(time.perf_counter() - t_start, 1e-9)
+    mem_stats = get_memory_stats(device)
     grad_norm_value = float(grad_norm_tensor.detach().item())
     return TrainingStepMetrics(
         loss=weighted_loss_sum,
@@ -424,6 +573,10 @@ def train_accumulation_step(
         num_non_pad_tokens=total_non_pad,
         num_micro_batches=len(micro_batches),
         optimizer_stepped=True,
+        step_time_sec=elapsed,
+        tokens_per_sec=total_non_pad / elapsed,
+        precision=precision_label,
+        peak_memory_mib=mem_stats["peak_allocated_mib"],
     )
 
 
@@ -435,8 +588,11 @@ def train_step(
     attention_mask: Optional[torch.Tensor] = None,
     max_grad_norm: float = 1.0,
     ignore_index: Optional[int] = None,
+    isolate_documents: bool = False,
     scheduler: Optional[CosineWarmupScheduler] = None,
     scaler: Optional[torch.amp.GradScaler] = None,
+    amp_dtype: Optional[torch.dtype] = None,
+    use_amp: Optional[bool] = None,
 ) -> TrainingStepMetrics:
     """Execute one forward-backward-clip-step update and return metrics."""
     mask = (
@@ -451,8 +607,11 @@ def train_step(
         micro_batches=[batch],
         max_grad_norm=max_grad_norm,
         ignore_index=ignore_index,
+        isolate_documents=isolate_documents,
         scheduler=scheduler,
         scaler=scaler,
+        amp_dtype=amp_dtype,
+        use_amp=use_amp,
     )
 
 
@@ -463,8 +622,12 @@ def evaluate_step(
     targets: torch.Tensor,
     attention_mask: Optional[torch.Tensor] = None,
     ignore_index: Optional[int] = None,
+    isolate_documents: bool = False,
+    amp_dtype: Optional[torch.dtype] = None,
+    use_amp: bool = False,
 ) -> EvalMetrics:
     """Evaluate a single batch without tracking gradients or modifying weights."""
+    t_start = time.perf_counter()
     device = next(model.parameters()).device
     input_ids = input_ids.to(device)
     targets = targets.to(device)
@@ -472,27 +635,49 @@ def evaluate_step(
         attention_mask = attention_mask.to(device)
 
     effective_ignore = model.config.pad_token_id if ignore_index is None else ignore_index
+    amp_enabled = bool(use_amp) and device.type == "cuda"
+    autocast_ctx = (
+        torch.amp.autocast(
+            device_type=device.type,
+            dtype=amp_dtype if amp_dtype is not None else torch.float16,
+            enabled=True,
+        )
+        if amp_enabled
+        else contextlib.nullcontext()
+    )
+
     was_training = model.training
     model.eval()
     try:
-        output = model(
-            input_ids=input_ids,
-            targets=targets,
-            attention_mask=attention_mask,
-            ignore_index=effective_ignore,
-            shift_targets=False,
-        )
+        with autocast_ctx:
+            output = model(
+                input_ids=input_ids,
+                targets=targets,
+                attention_mask=attention_mask,
+                isolate_documents=isolate_documents,
+                ignore_index=effective_ignore,
+                shift_targets=False,
+            )
         assert output.loss is not None
         loss_value = float(output.loss.item())
-        non_pad_tokens = int((targets != effective_ignore).sum().item())
+        valid_mask = targets != effective_ignore
+        non_pad_tokens = int(valid_mask.sum().item())
+        preds = output.logits.argmax(dim=-1)
+        correct_tokens = int(((preds == targets) & valid_mask).sum().item())
     finally:
         if was_training:
             model.train()
 
+    elapsed = max(time.perf_counter() - t_start, 1e-9)
+    accuracy = (correct_tokens / float(non_pad_tokens)) if non_pad_tokens > 0 else 0.0
     return EvalMetrics(
         loss=loss_value,
         perplexity=_safe_perplexity(loss_value),
         num_non_pad_tokens=non_pad_tokens,
+        correct_tokens=correct_tokens,
+        accuracy=accuracy,
+        eval_time_sec=elapsed,
+        tokens_per_sec=non_pad_tokens / elapsed,
     )
 
 
@@ -501,10 +686,15 @@ def evaluate_batches(
     model: BrainstineLM,
     batches: Iterable[PreparedBatch],
     ignore_index: Optional[int] = None,
+    isolate_documents: bool = False,
+    amp_dtype: Optional[torch.dtype] = None,
+    use_amp: bool = False,
 ) -> EvalMetrics:
-    """Compute token-weighted evaluation loss across an iterable of batches."""
+    """Compute token-weighted evaluation loss, perplexity, and accuracy across batches."""
+    t_start = time.perf_counter()
     total_loss_sum = 0.0
     total_tokens = 0
+    total_correct = 0
 
     for batch in batches:
         metrics = evaluate_step(
@@ -513,18 +703,27 @@ def evaluate_batches(
             targets=batch.targets,
             attention_mask=batch.attention_mask,
             ignore_index=ignore_index,
+            isolate_documents=isolate_documents,
+            amp_dtype=amp_dtype,
+            use_amp=use_amp,
         )
         total_loss_sum += metrics.loss * metrics.num_non_pad_tokens
         total_tokens += metrics.num_non_pad_tokens
+        total_correct += metrics.correct_tokens
 
     if total_tokens == 0:
         raise ValueError("Cannot evaluate: no non-padding target tokens found.")
 
+    elapsed = max(time.perf_counter() - t_start, 1e-9)
     avg_loss = total_loss_sum / total_tokens
     return EvalMetrics(
         loss=avg_loss,
         perplexity=_safe_perplexity(avg_loss),
         num_non_pad_tokens=total_tokens,
+        correct_tokens=total_correct,
+        accuracy=total_correct / float(total_tokens),
+        eval_time_sec=elapsed,
+        tokens_per_sec=total_tokens / elapsed,
     )
 
 
@@ -538,20 +737,30 @@ def run_training_loop(
     eval_batches: Optional[Sequence[PreparedBatch]] = None,
     on_eval: Optional[Callable[[int, EvalMetrics], None]] = None,
     on_checkpoint: Optional[Callable[[int, TrainingStepMetrics], None]] = None,
-    isolate_documents: bool = False,
+    on_log: Optional[Callable[[int, TrainingStepMetrics], None]] = None,
+    isolate_documents: Optional[bool] = None,
     use_amp_if_cuda: bool = False,
+    scaler: Optional[torch.amp.GradScaler] = None,
 ) -> List[TrainingStepMetrics]:
-    """Run a configurable, resumable training loop with LR scheduling and grad accumulation.
+    """Run a configurable, resumable training loop with LR scheduling, AMP, and grad accumulation.
 
     If ``batch_provider`` returns ``None``, any accumulated partial micro-batch
     group is normalized and stepped once before stopping cleanly.
     """
     device = next(model.parameters()).device
-    scaler = (
-        torch.amp.GradScaler("cuda", enabled=True)
-        if use_amp_if_cuda and device.type == "cuda"
-        else None
+    effective_isolate = (
+        config.isolate_documents if isolate_documents is None else bool(isolate_documents)
     )
+    requested_precision = (
+        config.mixed_precision
+        if config.mixed_precision != "none"
+        else ("auto" if use_amp_if_cuda else "none")
+    )
+    amp = resolve_amp_settings(device, requested_precision)
+    effective_scaler = scaler
+    if effective_scaler is None and amp.use_scaler and device.type == "cuda":
+        effective_scaler = torch.amp.GradScaler("cuda", enabled=True)
+
     history: List[TrainingStepMetrics] = []
     micro_counter = start_step * config.grad_accum_steps
 
@@ -574,14 +783,27 @@ def run_training_loop(
             optimizer=optimizer,
             micro_batches=micro_batches,
             max_grad_norm=config.max_grad_norm,
-            isolate_documents=isolate_documents,
+            isolate_documents=effective_isolate,
             scheduler=scheduler,
-            scaler=scaler,
+            scaler=effective_scaler,
+            amp_dtype=amp.dtype,
+            use_amp=amp.enabled,
         )
         history.append(metrics)
 
+        if on_log is not None:
+            is_log_step = config.log_interval > 0 and step % config.log_interval == 0
+            if is_log_step or step == config.max_steps or exhausted:
+                on_log(step, metrics)
+
         if eval_batches and config.eval_interval > 0 and step % config.eval_interval == 0:
-            eval_metrics = evaluate_batches(model, eval_batches)
+            eval_metrics = evaluate_batches(
+                model,
+                eval_batches,
+                isolate_documents=effective_isolate,
+                amp_dtype=amp.dtype,
+                use_amp=amp.enabled,
+            )
             if on_eval is not None:
                 on_eval(step, eval_metrics)
 

@@ -1,0 +1,709 @@
+"""Phase 4 reproducible training, evaluation, leakage-check, and recovery engine.
+
+Coordinates validated memory-mapped binary shards, tokenizer/model compatibility
+checks, device-aware mixed precision (BF16/FP16/FP32 fallback), exact
+data-cursor resumption, atomic v2 checkpoints, JSONL metric logging, and
+train/validation leakage detection without ever loading full corpora into RAM.
+
+Contains zero external LLM APIs, zero pretrained weights, and zero automatic
+large-scale pretraining.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+from pathlib import Path
+import random
+import time
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
+
+import torch
+
+from .checkpoint import (
+    CheckpointCompatibilityError,
+    build_tokenizer_metadata,
+    find_latest_checkpoint,
+    load_checkpoint,
+    save_checkpoint,
+    verify_checkpoint_integrity,
+)
+from .config import BrainstineConfig, TrainingConfig
+from .dataset import (
+    DatasetError,
+    MANIFEST_FORMAT_VERSION,
+    ShardedTokenDataset,
+    prepare_causal_lm_batch,
+    validate_dataset_dir,
+)
+from .model import BrainstineLM
+from .tokenizer import BrainstineTokenizer
+from .training import (
+    AmpSettings,
+    CosineWarmupScheduler,
+    EvalMetrics,
+    PreparedBatch,
+    TrainingStepMetrics,
+    create_optimizer,
+    create_scheduler,
+    evaluate_batches,
+    get_device_info,
+    get_memory_stats,
+    resolve_amp_settings,
+    select_device,
+    train_accumulation_step,
+)
+
+
+def _normalize_doc_hash(text: str) -> bytes:
+    normalized = " ".join(text.lower().split())
+    return hashlib.sha256(normalized.encode("utf-8")).digest()
+
+
+def _write_json_atomic(path: Path, payload: Dict[str, Any]) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+    return path
+
+
+def _append_jsonl(path: Path, record: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record) + "\n")
+
+
+def _seed_everything(seed: int) -> None:
+    random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def _verify_manifest_file(manifest_path: Union[str, Path], expected_split: str) -> Dict[str, Any]:
+    path = Path(manifest_path)
+    if not path.is_file():
+        raise DatasetError(f"Manifest file not found: {path}")
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise DatasetError(f"Corrupt manifest JSON {path}: {exc}") from exc
+
+    if manifest.get("format_version") != MANIFEST_FORMAT_VERSION:
+        raise DatasetError(
+            f"Unsupported manifest format_version={manifest.get('format_version')!r} in {path}."
+        )
+    if "split" in manifest and manifest["split"] != expected_split:
+        raise DatasetError(
+            f"Manifest {path} declares split={manifest['split']!r}, expected {expected_split!r}."
+        )
+    return manifest
+
+
+def check_split_leakage(
+    dataset_dir: Union[str, Path],
+    ngram_size: int = 16,
+    max_ngrams_per_split: int = 100_000,
+    fail_on_doc_overlap: bool = True,
+) -> Dict[str, Any]:
+    """Check for exact document-hash overlap and token n-gram overlap between train and val.
+
+    Doc-level hash comparison runs whenever ``splits/train_docs.jsonl`` and
+    ``splits/val_docs.jsonl`` exist. Token n-gram overlap runs directly against
+    memory-mapped binary shards using a bounded sample window cap.
+    """
+    if ngram_size < 2:
+        raise ValueError(f"ngram_size must be >= 2, got {ngram_size}.")
+
+    ds_dir = Path(dataset_dir)
+    report: Dict[str, Any] = {
+        "dataset_dir": str(ds_dir),
+        "doc_hash_check_performed": False,
+        "train_doc_count": 0,
+        "val_doc_count": 0,
+        "doc_overlap_count": 0,
+        "token_ngram_size": ngram_size,
+        "train_ngrams_sampled": 0,
+        "val_ngrams_sampled": 0,
+        "token_ngram_overlap_count": 0,
+        "token_ngram_overlap_rate_of_val": 0.0,
+        "leakage_detected": False,
+    }
+
+    train_docs_path = ds_dir / "splits" / "train_docs.jsonl"
+    val_docs_path = ds_dir / "splits" / "val_docs.jsonl"
+    if train_docs_path.is_file() and val_docs_path.is_file():
+        report["doc_hash_check_performed"] = True
+        train_hashes: Set[bytes] = set()
+        val_hashes: Set[bytes] = set()
+        with train_docs_path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line:
+                    continue
+                rec = json.loads(line)
+                text = rec.get("text", "")
+                if isinstance(text, str) and text.strip():
+                    train_hashes.add(_normalize_doc_hash(text))
+                    report["train_doc_count"] += 1
+        with val_docs_path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line:
+                    continue
+                rec = json.loads(line)
+                text = rec.get("text", "")
+                if isinstance(text, str) and text.strip():
+                    val_hashes.add(_normalize_doc_hash(text))
+                    report["val_doc_count"] += 1
+
+        overlap_docs = len(train_hashes & val_hashes)
+        report["doc_overlap_count"] = overlap_docs
+        if overlap_docs > 0:
+            report["leakage_detected"] = True
+            if fail_on_doc_overlap:
+                raise DatasetError(
+                    f"Data leakage detected: {overlap_docs} identical normalized documents appear in both train and val splits."
+                )
+
+    def _collect_shard_ngrams(split: str) -> Set[bytes]:
+        seen: Set[bytes] = set()
+        with ShardedTokenDataset(ds_dir, split=split, seq_len=max(16, ngram_size)) as ds:
+            if ds.num_tokens < ngram_size:
+                return seen
+            total_windows = ds.num_tokens - ngram_size + 1
+            stride = max(1, total_windows // max(1, max_ngrams_per_split))
+            chunk_tokens = max(4096, ngram_size * 64)
+            pos = 0
+            while pos < total_windows and len(seen) < max_ngrams_per_split:
+                read_end = min(ds.num_tokens, pos + chunk_tokens + ngram_size - 1)
+                tokens = ds.read_tokens(pos, read_end)
+                limit = len(tokens) - ngram_size + 1
+                for offset in range(0, max(0, limit), stride):
+                    if len(seen) >= max_ngrams_per_split:
+                        break
+                    gram_bytes = ",".join(str(t) for t in tokens[offset : offset + ngram_size]).encode("ascii")
+                    seen.add(hashlib.blake2b(gram_bytes, digest_size=8).digest())
+                pos += chunk_tokens
+        return seen
+
+    train_ngrams = _collect_shard_ngrams("train")
+    val_ngrams = _collect_shard_ngrams("val")
+    overlap_ngrams = len(train_ngrams & val_ngrams)
+    val_rate = (overlap_ngrams / float(len(val_ngrams))) if val_ngrams else 0.0
+
+    report["train_ngrams_sampled"] = len(train_ngrams)
+    report["val_ngrams_sampled"] = len(val_ngrams)
+    report["token_ngram_overlap_count"] = overlap_ngrams
+    report["token_ngram_overlap_rate_of_val"] = round(val_rate, 6)
+    return report
+
+
+class EpochBatchCursor:
+    """Deterministic, statelessly resumable micro-batch cursor over a sharded dataset.
+
+    Given a global 1-indexed ``micro_step``, computes the exact epoch and
+    shuffled batch position so resumed training sees identical batches without
+    storing shuffled index arrays in checkpoints.
+    """
+
+    def __init__(
+        self,
+        dataset: ShardedTokenDataset,
+        batch_size: int,
+        seed: int = 42,
+        shuffle: bool = True,
+        include_remainder: bool = True,
+    ) -> None:
+        if batch_size <= 0:
+            raise ValueError(f"batch_size must be positive, got {batch_size}.")
+        self.dataset = dataset
+        self.batch_size = batch_size
+        self.seed = int(seed)
+        self.shuffle = bool(shuffle)
+        self.include_remainder = bool(include_remainder)
+
+        total_seqs = dataset.num_full_sequences + (
+            1 if (include_remainder and dataset.remainder_tokens >= 2) else 0
+        )
+        if total_seqs == 0:
+            raise DatasetError(
+                f"Split {dataset.split!r} in {dataset.dataset_dir} produced 0 sequences for seq_len={dataset.seq_len}."
+            )
+        self.total_sequences = total_seqs
+        self.batches_per_epoch = math.ceil(total_seqs / float(batch_size))
+        self._cached_epoch: Optional[int] = None
+        self._cached_order: List[int] = []
+
+    def _epoch_order(self, epoch_idx: int) -> List[int]:
+        if self._cached_epoch == epoch_idx:
+            return self._cached_order
+        order = list(range(self.dataset.num_full_sequences))
+        if self.shuffle and len(order) > 1:
+            rng = random.Random(self.seed + epoch_idx)
+            rng.shuffle(order)
+        if self.include_remainder and self.dataset.remainder_tokens >= 2:
+            # Index -1 sentinel represents the trailing remainder slice.
+            order.append(-1)
+        self._cached_epoch = epoch_idx
+        self._cached_order = order
+        return order
+
+    def epoch_for_micro_step(self, micro_step: int) -> int:
+        if micro_step <= 0:
+            return 0
+        return (micro_step - 1) // self.batches_per_epoch
+
+    def get_batch(self, micro_step: int) -> PreparedBatch:
+        if micro_step <= 0:
+            raise ValueError(f"micro_step must be 1-indexed positive, got {micro_step}.")
+        epoch_idx = (micro_step - 1) // self.batches_per_epoch
+        batch_idx = (micro_step - 1) % self.batches_per_epoch
+        order = self._epoch_order(epoch_idx)
+        start = batch_idx * self.batch_size
+        selected = order[start : start + self.batch_size]
+
+        sequences: List[List[int]] = []
+        for idx in selected:
+            if idx >= 0:
+                sequences.append(self.dataset.get_sequence(idx))
+            else:
+                tail_start = self.dataset.num_full_sequences * self.dataset.stride
+                sequences.append(self.dataset.read_tokens(tail_start, self.dataset.num_tokens))
+
+        return prepare_causal_lm_batch(
+            sequences,
+            pad_token_id=self.dataset.pad_token_id,
+            max_seq_len=self.dataset.seq_len,
+        )
+
+
+@dataclass
+class TrainingRunResult:
+    """Structured summary emitted when a training run completes or pauses cleanly."""
+
+    start_step: int
+    final_step: int
+    final_epoch: int
+    total_micro_steps: int
+    total_non_pad_tokens_seen: int
+    elapsed_sec: float
+    mean_tokens_per_sec: float
+    resolved_device: str
+    resolved_precision: str
+    fallback_reason: Optional[str]
+    peak_memory_mib: Optional[float]
+    initial_val_metrics: Optional[Dict[str, Any]]
+    final_val_metrics: Optional[Dict[str, Any]]
+    latest_checkpoint: Optional[str]
+    metrics_log_path: Optional[str]
+    summary_path: Optional[str]
+    dataset_validation: Dict[str, Any]
+    leakage_report: Dict[str, Any]
+    train_history: List[Dict[str, Any]]
+    eval_history: List[Dict[str, Any]]
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+def _step_metrics_to_dict(step: int, epoch: int, metrics: TrainingStepMetrics) -> Dict[str, Any]:
+    return {
+        "event": "train_step",
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "step": int(step),
+        "epoch": int(epoch),
+        "loss": round(metrics.loss, 6),
+        "perplexity": round(metrics.perplexity, 6),
+        "grad_norm": round(metrics.grad_norm, 6),
+        "learning_rate": metrics.learning_rate,
+        "num_tokens": metrics.num_tokens,
+        "num_non_pad_tokens": metrics.num_non_pad_tokens,
+        "num_micro_batches": metrics.num_micro_batches,
+        "step_time_sec": round(metrics.step_time_sec, 6),
+        "tokens_per_sec": round(metrics.tokens_per_sec, 2),
+        "precision": metrics.precision,
+        "peak_memory_mib": round(metrics.peak_memory_mib, 2) if metrics.peak_memory_mib is not None else None,
+    }
+
+
+def _eval_metrics_to_dict(step: int, epoch: int, metrics: EvalMetrics) -> Dict[str, Any]:
+    return {
+        "event": "eval",
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "step": int(step),
+        "epoch": int(epoch),
+        "val_loss": round(metrics.loss, 6),
+        "val_perplexity": round(metrics.perplexity, 6),
+        "val_accuracy": round(metrics.accuracy, 6),
+        "val_correct_tokens": int(metrics.correct_tokens),
+        "val_num_non_pad_tokens": int(metrics.num_non_pad_tokens),
+        "eval_time_sec": round(metrics.eval_time_sec, 6),
+        "eval_tokens_per_sec": round(metrics.tokens_per_sec, 2),
+    }
+
+
+def _validate_vocab_and_specials(
+    model_config: BrainstineConfig,
+    tokenizer: Optional[BrainstineTokenizer],
+    train_ds: ShardedTokenDataset,
+    val_ds: ShardedTokenDataset,
+) -> None:
+    if train_ds.vocab_size != model_config.vocab_size:
+        raise DatasetError(
+            f"Train dataset vocab_size ({train_ds.vocab_size}) does not match "
+            f"model vocab_size ({model_config.vocab_size})."
+        )
+    if val_ds.vocab_size != model_config.vocab_size:
+        raise DatasetError(
+            f"Val dataset vocab_size ({val_ds.vocab_size}) does not match "
+            f"model vocab_size ({model_config.vocab_size})."
+        )
+    if tokenizer is not None:
+        if tokenizer.vocab_size != model_config.vocab_size:
+            raise DatasetError(
+                f"Tokenizer vocab_size ({tokenizer.vocab_size}) does not match "
+                f"model vocab_size ({model_config.vocab_size})."
+            )
+        if tokenizer.pad_token_id != model_config.pad_token_id:
+            raise DatasetError(
+                f"Tokenizer pad_token_id ({tokenizer.pad_token_id}) != model ({model_config.pad_token_id})."
+            )
+        if tokenizer.bos_token_id != model_config.bos_token_id:
+            raise DatasetError(
+                f"Tokenizer bos_token_id ({tokenizer.bos_token_id}) != model ({model_config.bos_token_id})."
+            )
+        if tokenizer.eos_token_id != model_config.eos_token_id:
+            raise DatasetError(
+                f"Tokenizer eos_token_id ({tokenizer.eos_token_id}) != model ({model_config.eos_token_id})."
+            )
+
+
+def run_training_pipeline(
+    model_config: BrainstineConfig,
+    training_config: TrainingConfig,
+    dataset_dir: Optional[Union[str, Path]] = None,
+    checkpoint_dir: Optional[Union[str, Path]] = None,
+    tokenizer: Optional[BrainstineTokenizer] = None,
+    resume_from: Optional[Union[str, Path]] = None,
+    verify_checksums: bool = True,
+    check_leakage: bool = True,
+    max_val_batches: Optional[int] = None,
+    stop_after_step: Optional[int] = None,
+    on_log: Optional[Callable[[Dict[str, Any]], None]] = None,
+    on_eval: Optional[Callable[[Dict[str, Any]], None]] = None,
+    on_checkpoint: Optional[Callable[[int, Path], None]] = None,
+) -> TrainingRunResult:
+    """Execute a complete, reproducible, resumable Brainstine training run.
+
+    Validates shards, checks train/val leakage, verifies model/tokenizer/dataset
+    compatibility, supports CUDA AMP (BF16/FP16) with graceful CPU fallback,
+    logs metrics to JSONL, evaluates validation loss/perplexity/accuracy, and
+    saves atomic v2 checkpoints with full recovery state.
+    """
+    effective_ds_dir = Path(dataset_dir or training_config.dataset_dir or "")
+    if not str(effective_ds_dir) or str(effective_ds_dir) == ".":
+        if dataset_dir is None and not training_config.dataset_dir:
+            raise ValueError("dataset_dir must be supplied via argument or TrainingConfig.dataset_dir.")
+    if training_config.seq_len > model_config.context_length:
+        raise ValueError(
+            f"training_config.seq_len ({training_config.seq_len}) exceeds "
+            f"model_config.context_length ({model_config.context_length})."
+        )
+
+    effective_ckpt_dir = (
+        Path(checkpoint_dir)
+        if checkpoint_dir is not None
+        else Path(training_config.checkpoint_dir)
+        if training_config.checkpoint_dir
+        else None
+    )
+
+    if training_config.train_manifest:
+        _verify_manifest_file(training_config.train_manifest, "train")
+    if training_config.val_manifest:
+        _verify_manifest_file(training_config.val_manifest, "val")
+
+    effective_tokenizer = tokenizer
+    if effective_tokenizer is None and training_config.tokenizer_path:
+        effective_tokenizer = BrainstineTokenizer.load(training_config.tokenizer_path)
+
+    validation_report = validate_dataset_dir(
+        effective_ds_dir,
+        expected_vocab_size=model_config.vocab_size,
+        verify_checksums=verify_checksums,
+        verify_token_bounds=True,
+    )
+    leakage_report = (
+        check_split_leakage(effective_ds_dir, fail_on_doc_overlap=True)
+        if check_leakage
+        else {"skipped": True}
+    )
+
+    device = select_device(training_config.device)
+    amp: AmpSettings = resolve_amp_settings(device, training_config.mixed_precision)
+    device_info = get_device_info(device)
+
+    _seed_everything(training_config.seed)
+    if device.type == "cuda" and torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats(device)
+
+    tokenizer_meta = (
+        build_tokenizer_metadata(effective_tokenizer) if effective_tokenizer is not None else {}
+    )
+    dataset_meta: Dict[str, Any] = {
+        "dataset_dir": str(effective_ds_dir),
+        "train_manifest": training_config.train_manifest,
+        "val_manifest": training_config.val_manifest,
+        "validation_summary": validation_report.get("splits", {}),
+        "leakage_doc_overlap": leakage_report.get("doc_overlap_count"),
+        "leakage_token_ngram_overlap": leakage_report.get("token_ngram_overlap_count"),
+    }
+
+    metrics_log_path: Optional[Path] = None
+    summary_path: Optional[Path] = None
+    if effective_ckpt_dir is not None:
+        effective_ckpt_dir.mkdir(parents=True, exist_ok=True)
+        metrics_log_path = effective_ckpt_dir / "train_metrics.jsonl"
+        summary_path = effective_ckpt_dir / "run_summary.json"
+
+    t_run_start = time.perf_counter()
+    train_history: List[Dict[str, Any]] = []
+    eval_history: List[Dict[str, Any]] = []
+    latest_ckpt_path: Optional[Path] = None
+    initial_val_dict: Optional[Dict[str, Any]] = None
+    final_val_dict: Optional[Dict[str, Any]] = None
+
+    with (
+        ShardedTokenDataset(
+            effective_ds_dir,
+            split="train",
+            seq_len=training_config.seq_len,
+            expected_vocab_size=model_config.vocab_size,
+            pad_token_id=model_config.pad_token_id,
+        ) as train_ds,
+        ShardedTokenDataset(
+            effective_ds_dir,
+            split="val",
+            seq_len=training_config.seq_len,
+            expected_vocab_size=model_config.vocab_size,
+            pad_token_id=model_config.pad_token_id,
+        ) as val_ds,
+    ):
+        _validate_vocab_and_specials(model_config, effective_tokenizer, train_ds, val_ds)
+        cursor = EpochBatchCursor(
+            dataset=train_ds,
+            batch_size=training_config.batch_size,
+            seed=training_config.seed,
+            shuffle=True,
+            include_remainder=True,
+        )
+
+        # Keep validation batches small/bounded for pilot runs while remaining mmap-backed.
+        val_batches: List[PreparedBatch] = []
+        for idx, batch in enumerate(val_ds.iter_batches(batch_size=training_config.batch_size, shuffle=False)):
+            val_batches.append(batch)
+            if max_val_batches is not None and (idx + 1) >= max_val_batches:
+                break
+
+        model = BrainstineLM(model_config).to(device)
+        optimizer = create_optimizer(
+            model,
+            learning_rate=training_config.learning_rate,
+            weight_decay=training_config.weight_decay,
+            betas=training_config.betas,
+            eps=training_config.adam_eps,
+        )
+        scheduler = create_scheduler(optimizer, training_config)
+        scaler = (
+            torch.amp.GradScaler("cuda", enabled=True)
+            if amp.use_scaler and device.type == "cuda"
+            else None
+        )
+
+        start_step = 0
+        micro_step = 0
+        current_epoch = 0
+        total_tokens_seen = 0
+
+        if resume_from is not None:
+            if str(resume_from).lower() == "latest":
+                if effective_ckpt_dir is None:
+                    raise ValueError("resume_from='latest' requires checkpoint_dir.")
+                resolved_ckpt = find_latest_checkpoint(effective_ckpt_dir)
+                if resolved_ckpt is None:
+                    raise FileNotFoundError(f"No checkpoints found in {effective_ckpt_dir}.")
+            else:
+                resolved_ckpt = Path(resume_from)
+
+            verify_checkpoint_integrity(resolved_ckpt)
+            ckpt_data = load_checkpoint(
+                resolved_ckpt,
+                map_location=device,
+                model=model,
+                optimizer=optimizer,
+                scheduler=scheduler,
+                scaler=scaler,
+                expected_tokenizer_metadata=tokenizer_meta or None,
+                restore_rng=True,
+            )
+            start_step = int(ckpt_data.get("step", 0))
+            micro_step = int(ckpt_data.get("micro_step", start_step * training_config.grad_accum_steps))
+            current_epoch = int(ckpt_data.get("epoch", cursor.epoch_for_micro_step(micro_step)))
+            extra = ckpt_data.get("extra_metadata") or {}
+            total_tokens_seen = int(extra.get("total_non_pad_tokens_seen", 0))
+            latest_ckpt_path = resolved_ckpt
+
+        # Initial baseline evaluation (step start_step) before stepping.
+        if val_batches:
+            init_eval = evaluate_batches(
+                model,
+                val_batches,
+                ignore_index=model_config.pad_token_id,
+                isolate_documents=training_config.isolate_documents,
+                amp_dtype=amp.dtype,
+                use_amp=amp.enabled,
+            )
+            initial_val_dict = _eval_metrics_to_dict(start_step, current_epoch, init_eval)
+            final_val_dict = initial_val_dict
+
+        final_step = start_step
+        last_step_metrics: Optional[TrainingStepMetrics] = None
+        last_eval_metrics: Optional[Dict[str, Any]] = initial_val_dict
+        target_end_step = (
+            min(training_config.max_steps, int(stop_after_step))
+            if stop_after_step is not None
+            else training_config.max_steps
+        )
+
+        for step in range(start_step + 1, target_end_step + 1):
+            micro_batches: List[PreparedBatch] = []
+            for _ in range(training_config.grad_accum_steps):
+                micro_step += 1
+                micro_batches.append(cursor.get_batch(micro_step))
+
+            current_epoch = cursor.epoch_for_micro_step(micro_step)
+            step_metrics = train_accumulation_step(
+                model=model,
+                optimizer=optimizer,
+                micro_batches=micro_batches,
+                max_grad_norm=training_config.max_grad_norm,
+                ignore_index=model_config.pad_token_id,
+                isolate_documents=training_config.isolate_documents,
+                scheduler=scheduler,
+                scaler=scaler,
+                amp_dtype=amp.dtype,
+                use_amp=amp.enabled,
+            )
+            total_tokens_seen += step_metrics.num_non_pad_tokens
+            final_step = step
+            last_step_metrics = step_metrics
+
+            step_record = _step_metrics_to_dict(step, current_epoch, step_metrics)
+            train_history.append(step_record)
+
+            is_end = step == target_end_step
+            is_log = training_config.log_interval > 0 and step % training_config.log_interval == 0
+            if is_log or is_end:
+                if metrics_log_path is not None:
+                    _append_jsonl(metrics_log_path, step_record)
+                if on_log is not None:
+                    on_log(step_record)
+
+            is_eval = training_config.eval_interval > 0 and step % training_config.eval_interval == 0
+            if val_batches and (is_eval or is_end):
+                ev = evaluate_batches(
+                    model,
+                    val_batches,
+                    ignore_index=model_config.pad_token_id,
+                    isolate_documents=training_config.isolate_documents,
+                    amp_dtype=amp.dtype,
+                    use_amp=amp.enabled,
+                )
+                ev_record = _eval_metrics_to_dict(step, current_epoch, ev)
+                eval_history.append(ev_record)
+                last_eval_metrics = ev_record
+                final_val_dict = ev_record
+                if metrics_log_path is not None:
+                    _append_jsonl(metrics_log_path, ev_record)
+                if on_eval is not None:
+                    on_eval(ev_record)
+
+            is_ckpt = (
+                training_config.checkpoint_interval > 0
+                and step % training_config.checkpoint_interval == 0
+            )
+            if effective_ckpt_dir is not None and (is_ckpt or is_end):
+                ckpt_metrics: Dict[str, Any] = {
+                    "train_loss": step_metrics.loss,
+                    "train_perplexity": step_metrics.perplexity,
+                    "grad_norm": step_metrics.grad_norm,
+                    "learning_rate": step_metrics.learning_rate,
+                }
+                if last_eval_metrics is not None:
+                    ckpt_metrics["val_loss"] = last_eval_metrics["val_loss"]
+                    ckpt_metrics["val_perplexity"] = last_eval_metrics["val_perplexity"]
+                    ckpt_metrics["val_accuracy"] = last_eval_metrics["val_accuracy"]
+
+                latest_ckpt_path = save_checkpoint(
+                    checkpoint_dir=effective_ckpt_dir,
+                    model=model,
+                    optimizer=optimizer,
+                    scheduler=scheduler,
+                    scaler=scaler,
+                    step=step,
+                    micro_step=micro_step,
+                    epoch=current_epoch,
+                    metrics=ckpt_metrics,
+                    training_config=training_config.to_dict(),
+                    tokenizer_metadata=tokenizer_meta,
+                    dataset_metadata=dataset_meta,
+                    extra_metadata={
+                        "total_non_pad_tokens_seen": total_tokens_seen,
+                        "resolved_precision": amp.resolved_mode,
+                        "resolved_device": str(device),
+                    },
+                )
+                if on_checkpoint is not None:
+                    on_checkpoint(step, latest_ckpt_path)
+
+    elapsed = max(time.perf_counter() - t_run_start, 1e-9)
+    tokens_this_run = sum(r["num_non_pad_tokens"] for r in train_history)
+    mem_stats = get_memory_stats(device)
+    result = TrainingRunResult(
+        start_step=start_step,
+        final_step=final_step,
+        final_epoch=current_epoch,
+        total_micro_steps=micro_step,
+        total_non_pad_tokens_seen=total_tokens_seen,
+        elapsed_sec=round(elapsed, 4),
+        mean_tokens_per_sec=round(tokens_this_run / elapsed, 2),
+        resolved_device=str(device),
+        resolved_precision=amp.resolved_mode,
+        fallback_reason=amp.fallback_reason,
+        peak_memory_mib=mem_stats["peak_allocated_mib"],
+        initial_val_metrics=initial_val_dict,
+        final_val_metrics=final_val_dict,
+        latest_checkpoint=str(latest_ckpt_path) if latest_ckpt_path is not None else None,
+        metrics_log_path=str(metrics_log_path) if metrics_log_path is not None else None,
+        summary_path=str(summary_path) if summary_path is not None else None,
+        dataset_validation=validation_report,
+        leakage_report=leakage_report,
+        train_history=train_history,
+        eval_history=eval_history,
+    )
+    if summary_path is not None:
+        _write_json_atomic(
+            summary_path,
+            {
+                "model_config": model_config.to_dict(),
+                "training_config": training_config.to_dict(),
+                "device_info": device_info,
+                "result": result.to_dict(),
+            },
+        )
+    return result

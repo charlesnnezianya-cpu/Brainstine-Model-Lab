@@ -96,16 +96,38 @@ def _restore_python_rng(raw: str) -> None:
     random.setstate((int(version), tuple(internal_state), gauss_next))
 
 
+def build_tokenizer_metadata(tokenizer: Any) -> Dict[str, Any]:
+    """Extract JSON-safe tokenizer compatibility metadata for checkpoints."""
+    return {
+        "vocab_size": int(tokenizer.vocab_size),
+        "max_vocab_size": int(getattr(tokenizer, "max_vocab_size", tokenizer.vocab_size)),
+        "byte_fallback": bool(getattr(tokenizer, "byte_fallback", False)),
+        "format_version": 2 if getattr(tokenizer, "byte_fallback", False) else 1,
+        "pad_token_id": int(tokenizer.pad_token_id),
+        "unk_token_id": int(tokenizer.unk_token_id),
+        "bos_token_id": int(tokenizer.bos_token_id),
+        "eos_token_id": int(tokenizer.eos_token_id),
+    }
+
+
 def migrate_checkpoint_dict(checkpoint: Dict[str, Any]) -> Dict[str, Any]:
-    """Migrate a v1 checkpoint dictionary to the v2 schema in memory."""
+    """Migrate a v1/v2 checkpoint dictionary to include all current v2 fields."""
     version = checkpoint.get("format_version")
     if version == CHECKPOINT_FORMAT_VERSION:
-        return checkpoint
+        migrated = dict(checkpoint)
+        migrated.setdefault("scaler_state_dict", None)
+        migrated.setdefault("tokenizer_metadata", {})
+        migrated.setdefault("dataset_metadata", {})
+        migrated.setdefault("extra_metadata", {})
+        return migrated
     if version == 1:
         migrated = dict(checkpoint)
         migrated["format_version"] = CHECKPOINT_FORMAT_VERSION
         migrated["migrated_from_version"] = 1
         migrated.setdefault("scheduler_state_dict", None)
+        migrated.setdefault("scaler_state_dict", None)
+        migrated.setdefault("tokenizer_metadata", {})
+        migrated.setdefault("dataset_metadata", {})
         migrated.setdefault("micro_step", int(migrated.get("step", 0)))
         migrated.setdefault("extra_metadata", {})
         return migrated
@@ -120,11 +142,14 @@ def save_checkpoint(
     model: BrainstineLM,
     optimizer: Optional[torch.optim.Optimizer] = None,
     scheduler: Optional[Any] = None,
+    scaler: Optional[Any] = None,
     step: int = 0,
     micro_step: Optional[int] = None,
     epoch: int = 0,
     metrics: Optional[Dict[str, Any]] = None,
     training_config: Optional[Dict[str, Any]] = None,
+    tokenizer_metadata: Optional[Dict[str, Any]] = None,
+    dataset_metadata: Optional[Dict[str, Any]] = None,
     name: Optional[str] = None,
     extra_metadata: Optional[Dict[str, Any]] = None,
 ) -> Path:
@@ -141,9 +166,16 @@ def save_checkpoint(
     model_config_dict = model.config.to_dict()
     safe_metrics = _to_json_safe(metrics)
     safe_training_cfg = _to_json_safe(training_config)
+    safe_tokenizer_meta = _to_json_safe(tokenizer_metadata)
+    safe_dataset_meta = _to_json_safe(dataset_metadata)
     safe_extra = _to_json_safe(extra_metadata)
     safe_scheduler_state = (
         _to_json_safe(scheduler.state_dict()) if scheduler is not None else None
+    )
+    safe_scaler_state = (
+        _to_json_safe(scaler.state_dict())
+        if scaler is not None and hasattr(scaler, "state_dict") and (not hasattr(scaler, "is_enabled") or scaler.is_enabled())
+        else None
     )
 
     rng_state: Dict[str, Any] = {
@@ -167,8 +199,11 @@ def save_checkpoint(
             _cpu_state_dict(optimizer.state_dict()) if optimizer is not None else None
         ),
         "scheduler_state_dict": safe_scheduler_state,
+        "scaler_state_dict": safe_scaler_state,
         "metrics": safe_metrics,
         "training_config": safe_training_cfg,
+        "tokenizer_metadata": safe_tokenizer_meta,
+        "dataset_metadata": safe_dataset_meta,
         "rng_state": rng_state,
         "extra_metadata": safe_extra,
     }
@@ -186,9 +221,12 @@ def save_checkpoint(
         "parameter_count": int(model.num_parameters),
         "has_optimizer_state": optimizer is not None,
         "has_scheduler_state": scheduler is not None,
+        "has_scaler_state": safe_scaler_state is not None,
         "model_config": model_config_dict,
         "metrics": safe_metrics,
         "training_config": safe_training_cfg,
+        "tokenizer_metadata": safe_tokenizer_meta,
+        "dataset_metadata": safe_dataset_meta,
         "extra_metadata": safe_extra,
     }
     tmp_cfg_path = target_dir / f".{stem}.config.json.tmp"
@@ -201,8 +239,9 @@ def save_checkpoint(
 def validate_checkpoint_compatibility(
     checkpoint: Dict[str, Any],
     model: Optional[BrainstineLM] = None,
+    expected_tokenizer_metadata: Optional[Dict[str, Any]] = None,
 ) -> BrainstineConfig:
-    """Validate checkpoint schema (v1 or v2) and optional compatibility with ``model``."""
+    """Validate checkpoint schema (v1 or v2) and optional model/tokenizer compatibility."""
     required_keys = {"format_version", "model_config", "model_state_dict"}
     missing = sorted(required_keys - set(checkpoint.keys()))
     if missing:
@@ -223,6 +262,21 @@ def validate_checkpoint_compatibility(
         ckpt_config = BrainstineConfig.from_dict(checkpoint["model_config"])
     except Exception as exc:
         raise CheckpointCompatibilityError(f"Invalid checkpoint model_config: {exc}") from exc
+
+    if expected_tokenizer_metadata:
+        saved_tok = checkpoint.get("tokenizer_metadata") or {}
+        if saved_tok:
+            tok_mismatches: List[str] = []
+            for key in ("vocab_size", "byte_fallback", "pad_token_id", "bos_token_id", "eos_token_id"):
+                if key in expected_tokenizer_metadata and key in saved_tok:
+                    if saved_tok[key] != expected_tokenizer_metadata[key]:
+                        tok_mismatches.append(
+                            f"{key}: checkpoint={saved_tok[key]!r}, expected={expected_tokenizer_metadata[key]!r}"
+                        )
+            if tok_mismatches:
+                raise CheckpointCompatibilityError(
+                    "Checkpoint tokenizer metadata is incompatible: " + "; ".join(tok_mismatches)
+                )
 
     if model is not None:
         mismatches: List[str] = []
@@ -256,12 +310,53 @@ def validate_checkpoint_compatibility(
     return ckpt_config
 
 
+def verify_checkpoint_integrity(checkpoint_path: Union[str, Path]) -> Dict[str, Any]:
+    """Verify a checkpoint loads cleanly under ``weights_only=True`` with finite tensors."""
+    path = Path(checkpoint_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Checkpoint file not found: {path}")
+
+    raw_checkpoint: Dict[str, Any] = torch.load(path, map_location="cpu", weights_only=True)
+    ckpt_config = validate_checkpoint_compatibility(raw_checkpoint)
+    migrated = migrate_checkpoint_dict(raw_checkpoint)
+
+    non_finite_keys: List[str] = []
+    tensor_count = 0
+    for key, value in migrated["model_state_dict"].items():
+        if isinstance(value, torch.Tensor):
+            tensor_count += 1
+            if value.is_floating_point() and not bool(torch.isfinite(value).all().item()):
+                non_finite_keys.append(key)
+
+    if non_finite_keys:
+        raise CheckpointCompatibilityError(
+            f"Checkpoint {path} contains non-finite values in: {non_finite_keys}."
+        )
+
+    return {
+        "path": str(path),
+        "valid": True,
+        "format_version": migrated["format_version"],
+        "step": int(migrated.get("step", 0)),
+        "epoch": int(migrated.get("epoch", 0)),
+        "tensor_count": tensor_count,
+        "vocab_size": ckpt_config.vocab_size,
+        "has_optimizer_state": migrated.get("optimizer_state_dict") is not None,
+        "has_scheduler_state": migrated.get("scheduler_state_dict") is not None,
+        "has_scaler_state": migrated.get("scaler_state_dict") is not None,
+        "has_tokenizer_metadata": bool(migrated.get("tokenizer_metadata")),
+        "has_dataset_metadata": bool(migrated.get("dataset_metadata")),
+    }
+
+
 def load_checkpoint(
     checkpoint_path: Union[str, Path],
     map_location: Union[str, torch.device] = "cpu",
     model: Optional[BrainstineLM] = None,
     optimizer: Optional[torch.optim.Optimizer] = None,
     scheduler: Optional[Any] = None,
+    scaler: Optional[Any] = None,
+    expected_tokenizer_metadata: Optional[Dict[str, Any]] = None,
     restore_rng: bool = False,
     strict: bool = True,
 ) -> Dict[str, Any]:
@@ -275,7 +370,11 @@ def load_checkpoint(
         map_location=map_location,
         weights_only=True,
     )
-    validate_checkpoint_compatibility(raw_checkpoint, model=model)
+    validate_checkpoint_compatibility(
+        raw_checkpoint,
+        model=model,
+        expected_tokenizer_metadata=expected_tokenizer_metadata,
+    )
     checkpoint = migrate_checkpoint_dict(raw_checkpoint)
 
     if model is not None:
@@ -300,6 +399,11 @@ def load_checkpoint(
                 "was saved without scheduler_state_dict (e.g., legacy v1 checkpoint)."
             )
         scheduler.load_state_dict(sched_state)
+
+    if scaler is not None and (not hasattr(scaler, "is_enabled") or scaler.is_enabled()):
+        scaler_state = checkpoint.get("scaler_state_dict")
+        if scaler_state:
+            scaler.load_state_dict(scaler_state)
 
     if restore_rng and isinstance(checkpoint.get("rng_state"), dict):
         rng_state = checkpoint["rng_state"]

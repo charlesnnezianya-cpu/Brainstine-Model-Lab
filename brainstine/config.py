@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
-from typing import Any, Dict, Literal, Union
+from typing import Any, Dict, Literal, Optional, Union
 
 PosEncodingType = Literal["learned", "sinusoidal"]
 
@@ -170,9 +170,12 @@ class BrainstineConfig:
         )
 
 
+PrecisionMode = Literal["none", "auto", "fp16", "bf16"]
+
+
 @dataclass
 class TrainingConfig:
-    """Configurable hyperparameters for training loops."""
+    """Configurable hyperparameters and runtime settings for Brainstine training."""
 
     batch_size: int = 16
     seq_len: int = 256
@@ -188,9 +191,20 @@ class TrainingConfig:
     max_steps: int = 100
     eval_interval: int = 25
     checkpoint_interval: int = 50
+    log_interval: int = 10
     seed: int = 42
+    dataset_dir: Optional[str] = None
+    train_manifest: Optional[str] = None
+    val_manifest: Optional[str] = None
+    tokenizer_path: Optional[str] = None
+    checkpoint_dir: Optional[str] = None
+    device: str = "auto"
+    mixed_precision: PrecisionMode = "none"
+    isolate_documents: bool = False
 
     def __post_init__(self) -> None:
+        if isinstance(self.betas, list):
+            self.betas = (float(self.betas[0]), float(self.betas[1]))
         if self.batch_size <= 0:
             raise ValueError(f"batch_size must be positive, got {self.batch_size}.")
         if self.seq_len <= 0:
@@ -211,13 +225,31 @@ class TrainingConfig:
             raise ValueError(f"grad_accum_steps must be positive, got {self.grad_accum_steps}.")
         if self.weight_decay < 0.0:
             raise ValueError(f"weight_decay must be non-negative, got {self.weight_decay}.")
+        if self.adam_eps <= 0.0:
+            raise ValueError(f"adam_eps must be positive, got {self.adam_eps}.")
         if self.max_grad_norm <= 0.0:
             raise ValueError(f"max_grad_norm must be positive, got {self.max_grad_norm}.")
         if self.max_steps < 0:
             raise ValueError(f"max_steps must be non-negative, got {self.max_steps}.")
+        if self.eval_interval < 0:
+            raise ValueError(f"eval_interval must be non-negative, got {self.eval_interval}.")
+        if self.checkpoint_interval < 0:
+            raise ValueError(
+                f"checkpoint_interval must be non-negative, got {self.checkpoint_interval}."
+            )
+        if self.log_interval < 0:
+            raise ValueError(f"log_interval must be non-negative, got {self.log_interval}.")
         if self.max_steps > 0 and self.warmup_steps > self.max_steps:
             raise ValueError(
                 f"warmup_steps ({self.warmup_steps}) cannot exceed max_steps ({self.max_steps})."
+            )
+        if len(self.betas) != 2 or not (0.0 <= self.betas[0] < 1.0) or not (0.0 <= self.betas[1] < 1.0):
+            raise ValueError(f"betas must be a 2-tuple in [0.0, 1.0), got {self.betas!r}.")
+        if not self.device or not isinstance(self.device, str):
+            raise ValueError(f"device must be a non-empty string, got {self.device!r}.")
+        if self.mixed_precision not in ("none", "auto", "fp16", "bf16"):
+            raise ValueError(
+                f"mixed_precision must be 'none', 'auto', 'fp16', or 'bf16', got {self.mixed_precision!r}."
             )
 
     def to_dict(self) -> Dict[str, Any]:
@@ -225,6 +257,33 @@ class TrainingConfig:
         data = asdict(self)
         data["betas"] = list(self.betas)
         return data
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "TrainingConfig":
+        """Create a validated TrainingConfig from a dictionary."""
+        valid_fields = set(cls.__dataclass_fields__.keys())
+        unknown = sorted(set(data.keys()) - valid_fields)
+        if unknown:
+            raise ValueError(f"Unknown training configuration fields: {unknown}")
+        parsed = dict(data)
+        if "betas" in parsed and isinstance(parsed["betas"], list):
+            parsed["betas"] = (float(parsed["betas"][0]), float(parsed["betas"][1]))
+        return cls(**parsed)
+
+    def save(self, path: Union[str, Path]) -> Path:
+        """Save training configuration as formatted JSON."""
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = target.with_name(f".{target.name}.tmp")
+        tmp_path.write_text(json.dumps(self.to_dict(), indent=2) + "\n", encoding="utf-8")
+        tmp_path.replace(target)
+        return target
+
+    @classmethod
+    def load(cls, path: Union[str, Path]) -> "TrainingConfig":
+        """Load and validate training configuration from a JSON file."""
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return cls.from_dict(data)
 
 
 def estimate_parameter_count(config: BrainstineConfig) -> Dict[str, int]:
