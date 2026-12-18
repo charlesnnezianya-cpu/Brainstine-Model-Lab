@@ -2,13 +2,13 @@
 
 Phase 5 implements Brainstine's complete, reproducible base-model pretraining workflow (`brainstine/pretraining.py`, token-budget & health extensions in `brainstine/config.py`, `brainstine/checkpoint.py`, `brainstine/engine.py`, `brainstine/train_cli.py`, and the 11-section Colab workflow in `notebooks/brainstine_colab.ipynb`).
 
-> **Strict independence & honesty notice:** All runs initialize weights randomly from scratch (`BrainstineLM`). Zero pretrained weights, zero external LLMs, zero paid APIs, and zero instruction-tuning data (reserved for Phase 6) are used. Stage C longer pretraining did **not** execute in this CPU-only container because no CUDA GPU and no large-scale corpus are attached.
+> **Strict independence & honest status notice:** Phase 5 is **infrastructure-verified**, with Stage C scaled pretraining **still outstanding**. All runs initialize `BrainstineLM` weights randomly from scratch with zero pretrained weights, zero external LLMs, zero paid APIs, and zero instruction-tuning data. Stage C longer pretraining did **not** execute in this CPU-only container because no CUDA GPU and no multi-million-token corpus are attached.
 
 ---
 
 ## 1. Pretraining Architecture
 
-Brainstine preserves the verified Phase 2–4 decoder-only Transformer without silent architectural swaps:
+Brainstine preserves the verified Phase 2–4 decoder-only Transformer (`AUTHORITATIVE_ARCHITECTURE_SPEC`, validated via `validate_architecture_consistency`) without silent architectural swaps:
 
 - **Normalization:** Pre-Norm `LayerNorm` (`eps=1e-5`)
 - **Positional representation:** Learned absolute embeddings (or sinusoidal)
@@ -17,8 +17,8 @@ Brainstine preserves the verified Phase 2–4 decoder-only Transformer without s
 - **Embeddings & head:** Weight-tied `lm_head.weight = token_emb.weight`
 - **Tokenizer:** Pure-Python BPE with lossless UTF-8 byte fallback (`format_version=2`, `PAD=0, UNK=1, BOS=2, EOS=3`, 256 byte tokens `4..259`)
 - **Presets:**
-  - `tiny_debug` (`101,888` params at `vocab_size=512`, `ctx=32, d=64, L=2, H=4`) — used on CPU verification runs
-  - `colab_starter` (`5,853,184` params at `vocab_size=4096`, `ctx=256, d=256, L=6, H=8`) — target initial Colab T4 GPU configuration
+  - `tiny_debug` (`101,888` params at `vocab_size=512`, `ctx=32, d=64, L=2, H=4`) — fast CPU smoke configuration
+  - `colab_starter` (`5,853,184` params at `vocab_size=4096`, `ctx=256, d=256, L=6, H=8`) — verified on CPU micro-check and target initial Colab T4 GPU configuration
   - `colab_medium` (`17,538,816` params at `vocab_size=8192`, `ctx=512, d=384, L=8, H=6`) — extended GPU configuration
 
 ---
@@ -55,12 +55,12 @@ Before any pretraining step executes, `verify_pretraining_dataset()` (`brainstin
 ## 4. Launching Training in Colab & CLI
 
 ### Google Colab (`notebooks/brainstine_colab.ipynb`)
-Run sections 1–11 in order:
+Run sections 1–11 (Part I) in order:
 1. **Connect Google Drive** (`USE_GOOGLE_DRIVE=True` mounts `/content/drive`; falls back to local workspace outside Colab).
 2. **Detect available hardware** (`torch.cuda.is_available()`, GPU name/VRAM, CPU fallback check).
 3. **Install project dependencies** (`INSTALL_DEPENDENCIES=True` on fresh runtimes).
-4. **Load and validate the prepared dataset** (`verify_pretraining_dataset`).
-5. **Configure the Brainstine model** (`tiny_debug` on CPU, `colab_starter` on CUDA GPU).
+4. **Load and validate the prepared dataset** (`verify_pretraining_dataset` — uses `data/pretraining/brainstine_general_cc0.jsonl` at `vocab_size=4096` when present).
+5. **Configure the Brainstine model** (`colab_starter` `5.85M` for `vocab_size >= 4096` or CUDA GPU, `tiny_debug` fallback).
 6. **Initialize training** (device info, AMP resolution, stage budgets).
 7. **Run the controlled pretraining stages** (Stage A + Stage B part 1).
 8. **Evaluate progress** (validation loss, perplexity, accuracy, health diagnostics).
@@ -80,24 +80,22 @@ brainstine-train pretrain-stages --dataset-dir <SHARDS_DIR> --tokenizer <TOKENIZ
 
 - **Checkpoints (`CHECKPOINT_FORMAT_VERSION = 2`):** Saved atomically (`.tmp` → `replace`) under `weights_only=True`-compatible PyTorch bundles + `<stem>.config.json` sidecar. Stores `model_state_dict`, `optimizer_state_dict`, `scheduler_state_dict`, `scaler_state_dict` (when enabled), `rng_state` (CPU/Python/CUDA), `model_config`, `training_config`, `tokenizer_metadata`, `dataset_metadata`, `step`, `micro_step`, `epoch`, `total_tokens_seen`, and `checkpoint_history`.
 - **Resuming:** Pass `--resume-from latest` (or an explicit `.pt` path). `EpochBatchCursor` jumps deterministically to the exact next `micro_step` batch, restoring LR schedule progress and token totals without restarting from step 0.
-- **Interpreting metrics:**
-  - **Loss & Perplexity:** Decreasing `train_loss` and `val_loss` confirm gradient updates fit the token distribution of the split.
-  - **Token Accuracy:** Fraction of exact next-token matches on non-padding tokens. On small pilot corpora, rising accuracy (~21%) primarily reflects structural/frequent token prediction (`BOS`/`EOS`/spaces/common subwords)—it does **not** demonstrate general world knowledge or reasoning.
-  - **Stability & Overfitting:** Healthy runs show `non_finite_detected=False`, `leakage_detected=False`, and falling or flat `val_loss`. Rising `val_loss` across consecutive evaluations while `train_loss` drops flags overfitting.
+- **Interpreting metrics:** Decreasing loss confirms gradient updates fit frequent tokens and subwords cleanly on starter corpora, **not** full Stage C world knowledge or reasoning.
 
 ---
 
 ## 6. Actual Verified Execution Results (CPU Environment)
 
-Executed directly by running all 11 sections of `notebooks/brainstine_colab.ipynb` on the repository's real licensed corpus (`data/pilot/brainstine_edu_pilot_cc0.jsonl`):
+### 6A. Expanded `CC0-1.0` Starter Corpus + `colab_starter` (`5.85M` params) CPU Verification
+Executed via `notebooks/brainstine_colab.ipynb` Part I on `data/pretraining/brainstine_general_cc0.jsonl`:
+- **Corpus:** `132` clean `CC0-1.0` educational documents (`47,283` chars, `0` dropped, `0` duplicates, `0.000164` 4-gram repetition).
+- **Tokenizer & shards (`vocab_size=4096`, `byte_fallback=True`):** `train = 112 docs / 13,293 tokens` (`112` EOS boundaries), `val = 20 docs / 2,484 tokens` (`20` EOS boundaries), `total = 15,777 tokens`, `0` leakage.
+- **Model (`colab_starter`, `5,853,184` params, `seq_len=64`):**
+  - `stage_b_pilot` (`0 → 6` steps via mid-run pause at step `3` → resume to step `6`, `1,536` tokens seen): `val_loss` improved `8.3187 → 5.3687` (`val_perplexity = 214.59`, `val_accuracy = 39.75%`, `stable = True`), producing verified base checkpoint `brainstine_step_000006.pt` (`101` tensors, `vocab_size = 4096`) consumed directly by Phase 6 SFT.
+  - `stage_c_scale`: **blocked by Stage C gate** (`CUDA unavailable`; `13,293` train tokens `< 100,000` minimum).
 
-- **Hardware used:** CPU only (`torch 2.16.0+cpu`, `CUDA available: False`, resolved precision `fp32` with `fallback_reason="Requested 'auto' mixed precision on cpu; falling back to fp32."`).
-- **Dataset & token counts (verified via `verify_pretraining_dataset`):**
-  - Source license: `CC0-1.0` (`brainstine_edu_pilot_cc0`, 48 raw JSONL rows → 46 unique clean documents after dropping 1 blank row and 1 exact duplicate).
-  - Tokenizer: `vocab_size = 512`, `byte_fallback = True` (`v2`).
-  - Splits & shards: `train = 37 docs / 21 shards / 5,219 tokens` (`37` EOS boundaries), `val = 9 docs / 5 shards / 1,216 tokens` (`9` EOS boundaries), `total = 6,435 tokens`, `13,598` bytes on disk.
-  - Leakage check: `doc_overlap_count = 0`, `token_ngram_overlap_count (16-gram) = 0`, `leakage_detected = False`.
-- **Model configuration:** `tiny_debug` (`101,888` parameters, `vocab=512`, randomly initialized).
+### 6B. Original `tiny_debug` (`101,888` params) Pilot Run (`data/pilot/brainstine_edu_pilot_cc0.jsonl`)
+- `37` train / `9` val docs (`5,219` / `1,216` tokens, `vocab_size = 512`).
 
 | Stage | Steps | Tokens Seen | Throughput (`fp32`) | Initial Val Loss / PPL | Final Val Loss / PPL / Acc | Stable |
 | :--- | :--- | ---: | ---: | :--- | :--- | :--- |
@@ -106,18 +104,12 @@ Executed directly by running all 11 sections of `notebooks/brainstine_colab.ipyn
 | `stage_b_pilot` (Part 2, resumed) | `8 → 16` | `1,536` | `2,223.44 tok/s` | `5.2940` / `199.15` (`21.68%`) | `5.0539` / `156.64` (`21.68%`) | `True` |
 | `stage_c_scale` | `blocked` | `—` | `—` | `—` | **Blocked by Stage C gate** | `—` |
 
-- **Checkpoint & recovery verification:**
-  - Mid-run checkpoint `brainstine_step_000008.pt` verified (`valid=True`, `format_version=2`, `step=8`, `micro_step=16`, `total_tokens_seen=768`, `tensor_count=37`, optimizer/scheduler/RNG/tokenizer/dataset state present).
-  - Resumed checkpoint `brainstine_step_000016.pt` verified (`valid=True`, `step=16`, `micro_step=32`, `total_tokens_seen=1536`, `checkpoint_history` tracked at steps `8` and `16`).
-- **Stage C readiness gate output (exact blockers):**
-  1. `GPU compute unavailable: resolved device is 'cpu' (cuda_available=False).`
-  2. `Corpus volume insufficient for longer pretraining: 5,219 train tokens is below configured Stage C minimum (100,000 tokens).`
-
 ---
 
-## 7. Known Limitations
+## 7. Known Limitations & Outstanding Stage C Work
 
-1. **No real GPU run executed in this environment:** CUDA AMP (`bf16`/`fp16` `GradScaler`) and peak CUDA VRAM tracking are implemented and covered by `test_cuda_gpu_mixed_precision_pretraining_step_and_memory`, which stays skipped until run on a CUDA GPU runtime (e.g., Google Colab T4).
-2. **Small pilot corpus only:** `6,435` total tokens are sufficient to verify Stage A/B pretraining correctness and recovery, **not** to pretrain general language understanding (`colab_starter` `5.85M` params requires multi-million-token public-domain/permissive corpora for Stage C).
-3. **Pure-Python BPE tokenizer & deduplicator:** Suitable for KB–tens-of-MB corpora; multi-GB Stage C datasets will benefit from a compiled tokenization backend.
-4. **Google Drive & GitHub remotes external to shell:** Colab Drive mounting (`/content/drive`) and GitHub remote pushes run outside this container.
+1. **Scaled GPU pretraining still outstanding:** CUDA AMP (`bf16`/`fp16` `GradScaler`) and multi-hour GPU training runs require an external CUDA runtime (e.g., Google Colab T4).
+2. **Corpus volume still starter-scale:** `15,777` tokens (`132` documents) verify `colab_starter` end-to-end mechanics cleanly, but serious general-purpose pretraining for a `5.85M` model still requires ingesting curated public-domain/permissive corpora totaling **millions to tens of millions of tokens** via `brainstine-data` before unlocking `stage_c_scale`.
+3. **Pure-Python BPE & deduplicator:** Suitable up to tens of MB; multi-GB corpora should use a native BPE trainer while preserving the `v2` tokenizer JSON format.
+4. **Google Drive & GitHub remotes external to shell:** Drive mounting (`/content/drive`) runs inside Colab, and this container has no initialized `.git` repository or remote.
+

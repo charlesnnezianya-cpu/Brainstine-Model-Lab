@@ -9,13 +9,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-from typing import List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .config import BrainstineConfig
+from .config import AUTHORITATIVE_ARCHITECTURE_SPEC, BrainstineConfig
 
 
 @dataclass
@@ -456,3 +456,68 @@ class BrainstineLM(nn.Module):
 
 def return_attention_flag(flag: bool) -> bool:
     return bool(flag)
+
+
+def validate_architecture_consistency(
+    config: BrainstineConfig,
+    model: Optional[BrainstineLM] = None,
+    tokenizer: Optional[Any] = None,
+    strict_vocab_match: bool = True,
+) -> Dict[str, Any]:
+    """Verify that BrainstineConfig, BrainstineLM, and optional tokenizer match the authoritative spec."""
+    config.validate()
+
+    if model is not None:
+        if model.config.to_dict() != config.to_dict():
+            raise ValueError(
+                "Model configuration does not match expected BrainstineConfig."
+            )
+        if len(model.blocks) != config.n_layers:
+            raise ValueError(
+                f"Expected {config.n_layers} TransformerBlock layers, found {len(model.blocks)}."
+            )
+        for idx, block in enumerate(model.blocks):
+            if not isinstance(block.ln1, nn.LayerNorm) or not isinstance(block.ln2, nn.LayerNorm):
+                raise ValueError(f"Block {idx} must use Pre-Norm LayerNorm.")
+            if not isinstance(block.attn, CausalSelfAttention):
+                raise ValueError(f"Block {idx} must use CausalSelfAttention.")
+            if not isinstance(block.ffn, FeedForward) or not isinstance(block.ffn.act, nn.GELU):
+                raise ValueError(f"Block {idx} must use GELU FeedForward.")
+        if config.pos_encoding == "learned" and not isinstance(model.pos_emb, LearnedPositionalEmbedding):
+            raise ValueError("pos_encoding='learned' requires LearnedPositionalEmbedding.")
+        if config.pos_encoding == "sinusoidal" and not isinstance(model.pos_emb, SinusoidalPositionalEncoding):
+            raise ValueError("pos_encoding='sinusoidal' requires SinusoidalPositionalEncoding.")
+        if config.tie_weights and model.lm_head.weight is not model.token_emb.weight:
+            raise ValueError("tie_weights=True requires lm_head.weight to share token_emb.weight.")
+
+    if tokenizer is not None:
+        tok_vocab = int(tokenizer.vocab_size)
+        if strict_vocab_match and tok_vocab != config.vocab_size:
+            raise ValueError(
+                f"Tokenizer vocab_size ({tok_vocab}) must match config.vocab_size ({config.vocab_size})."
+            )
+        if not strict_vocab_match and tok_vocab > config.vocab_size:
+            raise ValueError(
+                f"Tokenizer vocab_size ({tok_vocab}) exceeds config.vocab_size ({config.vocab_size})."
+            )
+        for field_name in ("pad_token_id", "bos_token_id", "eos_token_id"):
+            if int(getattr(tokenizer, field_name)) != int(getattr(config, field_name)):
+                raise ValueError(
+                    f"Tokenizer {field_name} ({getattr(tokenizer, field_name)}) != "
+                    f"config {field_name} ({getattr(config, field_name)})."
+                )
+
+    return {
+        "consistent": True,
+        "authoritative_spec": AUTHORITATIVE_ARCHITECTURE_SPEC,
+        "vocab_size": config.vocab_size,
+        "pos_encoding": config.pos_encoding,
+        "tie_weights": config.tie_weights,
+        "n_layers": config.n_layers,
+        "n_heads": config.n_heads,
+        "d_model": config.d_model,
+        "d_ff": config.d_ff,
+        "model_verified": model is not None,
+        "tokenizer_verified": tokenizer is not None,
+    }
+

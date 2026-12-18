@@ -13,6 +13,17 @@ from typing import Any, Dict, Literal, Optional, Union
 
 PosEncodingType = Literal["learned", "sinusoidal"]
 
+AUTHORITATIVE_ARCHITECTURE_SPEC: Dict[str, Any] = {
+    "family": "decoder_only_causal_transformer",
+    "normalization": "pre_norm_layernorm",
+    "positional_encoding_options": ("learned", "sinusoidal"),
+    "default_pos_encoding": "learned",
+    "attention": "multi_head_causal_self_attention",
+    "ffn_activation": "gelu",
+    "default_vocab_size_colab_starter": 4096,
+    "default_tie_weights": True,
+}
+
 
 @dataclass
 class BrainstineConfig:

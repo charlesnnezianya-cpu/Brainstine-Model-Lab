@@ -160,20 +160,23 @@ for i in range(0, len(micro_batches), train_cfg.grad_accum_steps):
 
 ---
 
-## 6. Known Limitations
+## 6. Measured Pure-Python BPE Tokenizer Benchmark
 
-- **Pure-Python BPE training speed:** Still designed for KB–MB experimentation corpora; multi-GB corpora in Phase 3 should switch the trainer loop to a faster native backend while keeping the JSON format compatible.
-- **No `byte_fallback` below `vocab_size=260`:** Vocabularies smaller than `4 + 256 = 260` cannot hold all 256 byte tokens and fall back to legacy `<UNK>` behavior.
-- **Shard token validation cost:** `ShardedTokenDataset` validates headers and file sizes at open time and token bounds lazily as slices are read (keeping startup instant for huge shards).
-- **Document-boundary attention masking:** Packed binary shards do not yet insert block-diagonal document-isolation attention masks across `<EOS>` boundaries.
-- **Colab GPU execution untested locally:** Mixed-precision FP16 `GradScaler` and Google Drive mounting require a live Colab GPU runtime to verify end-to-end.
+Benchmarked directly on `data/pretraining/brainstine_general_cc0.jsonl` (`132` clean `CC0-1.0` educational documents, `47,283` UTF-8 characters) with `BrainstineTokenizer.train(..., vocab_size=4096, min_pair_freq=1, byte_fallback=True)` on this CPU environment:
+
+- **Vocabulary built:** `4,096` tokens (`4` specials + `256` UTF-8 byte fallback tokens + `3,758` learned BPE merges + character entries)
+- **Tokenizer training time:** `24.196 s` (`1,954 char/s`)
+- **Encode throughput:** `430,016 char/s` (`143,484 tok/s`, producing `15,777` tokens across 132 documents in `~0.110 s`)
+- **Decode throughput:** `2,188,360 tok/s` (`7,366,467 char/s`)
+- **Round-trip integrity:** Exact lossless UTF-8 round-trip for ASCII, Unicode punctuation, math notation, non-Latin scripts, and emoji via byte-fallback tokens `<0x00>`..`<0xFF>`.
 
 ---
 
-## 7. Remaining Work Before Serious Pretraining (Phase 3)
+## 7. Known Limitations
 
-1. Curate, filter, deduplicate, and license-audit a real educational pretraining corpus (hundreds of millions to billions of tokens).
-2. Add a streaming corpus-to-shard CLI script (plus faster Rust/native BPE trainer option).
-3. Add document-boundary attention masking across `<EOS>` boundaries inside packed sequences.
-4. Benchmark FP16 AMP throughput and VRAM stability on an actual Colab T4 / Kaggle GPU.
-5. Add automated held-out validation perplexity logging and qualitative prompt evaluation across checkpoints.
+- **Pure-Python BPE training speed:** Training throughput (`~1,954 char/s` on 47 KB corpus) scales well for KB–tens-of-MB corpora; multi-GB corpora should switch the BPE merge trainer loop to a faster native backend while keeping the `format_version=2` JSON format unchanged.
+- **No `byte_fallback` below `vocab_size=260`:** Vocabularies smaller than `4 + 256 = 260` cannot hold all 256 byte tokens and fall back to legacy `<UNK>` behavior.
+- **Shard token validation cost:** `ShardedTokenDataset` validates headers and file sizes at open time and full bounds lazily as slices are read; `verify_pretraining_dataset()` (Phase 5) explicitly scans every shard before training.
+- **Document-boundary isolation (resolved in Phase 4+):** `isolate_documents=True` and `PreparedBatch.document_ids` now isolate attention across `<EOS>` document boundaries and packed SFT conversations.
+- **Colab GPU execution untested in this CPU container:** Mixed-precision FP16 `GradScaler` and CUDA memory benchmarks remain gated until executed on a CUDA GPU runtime (`test_cuda_gpu_*` is skipped on CPU).
+

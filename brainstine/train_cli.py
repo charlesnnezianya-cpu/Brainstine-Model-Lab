@@ -16,6 +16,21 @@ from typing import Optional, Sequence
 from .checkpoint import verify_checkpoint_integrity
 from .config import BrainstineConfig, TrainingConfig
 from .engine import check_split_leakage, run_training_pipeline
+from .instruction import (
+    ConversationTurn,
+    deduplicate_conversation_examples,
+    load_conversation_dataset,
+    verify_instruction_dataset,
+)
+from .instruction_trainer import (
+    default_sft_stage_a_smoke,
+    default_sft_stage_b_pilot,
+    default_sft_stage_c_scale,
+    evaluate_instruction_model,
+    generate_instruction_reply,
+    load_instruction_model,
+    run_staged_instruction_training,
+)
 from .pretraining import (
     default_stage_a_smoke,
     default_stage_b_pilot,
@@ -23,6 +38,7 @@ from .pretraining import (
     run_staged_pretraining,
     verify_pretraining_dataset,
 )
+from .tokenizer import BrainstineTokenizer
 from .training import get_device_info
 
 
@@ -184,10 +200,116 @@ def _cmd_verify_checkpoint(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_sft_audit(args: argparse.Namespace) -> int:
+    train_raw, train_stats = load_conversation_dataset(args.train_dataset, strict=not args.non_strict)
+    val_raw, val_stats = load_conversation_dataset(args.val_dataset, strict=not args.non_strict)
+    train_ex, train_dedup = deduplicate_conversation_examples(train_raw)
+    val_ex, val_dedup = deduplicate_conversation_examples(val_raw)
+    tok = BrainstineTokenizer.load(args.tokenizer) if args.tokenizer else None
+    report = verify_instruction_dataset(
+        train_examples=train_ex,
+        val_examples=val_ex,
+        tokenizer=tok,
+        max_seq_len=args.max_seq_len,
+    )
+    print(
+        json.dumps(
+            {
+                "load_stats": {"train": train_stats, "val": val_stats},
+                "dedup_stats": {"train": train_dedup, "val": val_dedup},
+                "audit": report,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _cmd_sft_stages(args: argparse.Namespace) -> int:
+    tok = BrainstineTokenizer.load(args.tokenizer)
+    train_raw, _ = load_conversation_dataset(args.train_dataset, strict=True)
+    val_raw, _ = load_conversation_dataset(args.val_dataset, strict=True)
+    train_ex, _ = deduplicate_conversation_examples(train_raw)
+    val_ex, _ = deduplicate_conversation_examples(val_raw)
+
+    stage_a = default_sft_stage_a_smoke(max_seq_len=args.max_seq_len)
+    stage_a.batch_size = args.batch_size
+    stage_a.mixed_precision = args.mixed_precision
+    stage_b = default_sft_stage_b_pilot(max_seq_len=args.max_seq_len, max_steps=args.stage_b_steps)
+    stage_b.batch_size = args.batch_size
+    stage_b.grad_accum_steps = args.grad_accum_steps
+    stage_b.mixed_precision = args.mixed_precision
+    stage_c = default_sft_stage_c_scale(
+        max_seq_len=args.max_seq_len,
+        max_steps=args.stage_c_steps,
+        min_base_tokens_required=args.min_base_tokens,
+    )
+
+    report = run_staged_instruction_training(
+        tokenizer=tok,
+        train_examples=train_ex,
+        val_examples=val_ex,
+        work_dir=args.work_dir,
+        base_checkpoint=args.base_checkpoint,
+        device=args.device,
+        stage_a=stage_a,
+        stage_b=stage_b,
+        stage_c=stage_c,
+        run_stage_c_if_ready=args.run_stage_c,
+        verify_pilot_resume=not args.skip_resume_verify,
+        on_log=lambda r: print(json.dumps(r), flush=True),
+        on_eval=lambda r: print(json.dumps(r), flush=True),
+    )
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+def _cmd_sft_eval(args: argparse.Namespace) -> int:
+    tok = BrainstineTokenizer.load(args.tokenizer)
+    model, meta = load_instruction_model(args.checkpoint, tokenizer=tok, device=args.device)
+    val_ex, _ = load_conversation_dataset(args.val_dataset, strict=True)
+    train_ex = None
+    if args.train_dataset:
+        train_ex, _ = load_conversation_dataset(args.train_dataset, strict=True)
+    ev = evaluate_instruction_model(
+        model=model,
+        tokenizer=tok,
+        eval_examples=val_ex,
+        train_examples=train_ex,
+        batch_size=args.batch_size,
+        max_seq_len=args.max_seq_len,
+        max_new_tokens=args.max_new_tokens,
+    )
+    ev["checkpoint_step"] = meta.get("step")
+    ev["training_stage"] = (meta.get("extra_metadata") or {}).get("training_stage")
+    print(json.dumps(ev, indent=2))
+    return 0
+
+
+def _cmd_sft_generate(args: argparse.Namespace) -> int:
+    tok = BrainstineTokenizer.load(args.tokenizer)
+    model, _ = load_instruction_model(args.checkpoint, tokenizer=tok, device=args.device)
+    turns = []
+    if args.system:
+        turns.append(ConversationTurn(role="system", content=args.system))
+    turns.append(ConversationTurn(role="user", content=args.prompt))
+    res = generate_instruction_reply(
+        model=model,
+        tokenizer=tok,
+        messages=turns,
+        context=args.context or "",
+        max_new_tokens=args.max_new_tokens,
+        temperature=args.temperature,
+        do_sample=args.temperature > 0.0,
+    )
+    print(json.dumps(res, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="brainstine-train",
-        description="Brainstine Model Lab — Phase 4 reproducible training and recovery CLI.",
+        description="Brainstine Model Lab — Phase 4–6 training, pretraining, SFT, and recovery CLI.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -287,6 +409,54 @@ def build_parser() -> argparse.ArgumentParser:
     p_stages.add_argument("--device", default="auto")
     p_stages.add_argument("--mixed-precision", default="auto", choices=("none", "auto", "fp16", "bf16"))
     p_stages.set_defaults(func=_cmd_pretrain_stages)
+
+    p_saudit = sub.add_parser("sft-audit", help="Audit Phase 6 conversation train/val JSONL datasets.")
+    p_saudit.add_argument("--train-dataset", required=True)
+    p_saudit.add_argument("--val-dataset", required=True)
+    p_saudit.add_argument("--tokenizer", default=None)
+    p_saudit.add_argument("--max-seq-len", type=int, default=256)
+    p_saudit.add_argument("--non-strict", action="store_true")
+    p_saudit.set_defaults(func=_cmd_sft_audit)
+
+    p_sft = sub.add_parser("sft-stages", help="Run Phase 6 staged instruction SFT starting from a Phase 5 checkpoint.")
+    p_sft.add_argument("--base-checkpoint", required=True)
+    p_sft.add_argument("--tokenizer", required=True)
+    p_sft.add_argument("--train-dataset", required=True)
+    p_sft.add_argument("--val-dataset", required=True)
+    p_sft.add_argument("--work-dir", default="./artifacts/phase6_instruction")
+    p_sft.add_argument("--batch-size", type=int, default=2)
+    p_sft.add_argument("--max-seq-len", type=int, default=160)
+    p_sft.add_argument("--grad-accum-steps", type=int, default=2)
+    p_sft.add_argument("--stage-b-steps", type=int, default=10)
+    p_sft.add_argument("--stage-c-steps", type=int, default=1000)
+    p_sft.add_argument("--min-base-tokens", type=int, default=100000)
+    p_sft.add_argument("--run-stage-c", action="store_true")
+    p_sft.add_argument("--skip-resume-verify", action="store_true")
+    p_sft.add_argument("--device", default="auto")
+    p_sft.add_argument("--mixed-precision", default="auto", choices=("none", "auto", "fp16", "bf16"))
+    p_sft.set_defaults(func=_cmd_sft_stages)
+
+    p_seval = sub.add_parser("sft-eval", help="Evaluate a Phase 6 SFT checkpoint on held-out probes.")
+    p_seval.add_argument("--checkpoint", required=True)
+    p_seval.add_argument("--tokenizer", required=True)
+    p_seval.add_argument("--val-dataset", required=True)
+    p_seval.add_argument("--train-dataset", default=None)
+    p_seval.add_argument("--batch-size", type=int, default=2)
+    p_seval.add_argument("--max-seq-len", type=int, default=160)
+    p_seval.add_argument("--max-new-tokens", type=int, default=48)
+    p_seval.add_argument("--device", default="auto")
+    p_seval.set_defaults(func=_cmd_sft_eval)
+
+    p_sgen = sub.add_parser("sft-generate", help="Run standalone assistant inference from a Phase 6 checkpoint.")
+    p_sgen.add_argument("--checkpoint", required=True)
+    p_sgen.add_argument("--tokenizer", required=True)
+    p_sgen.add_argument("--prompt", required=True)
+    p_sgen.add_argument("--system", default=None)
+    p_sgen.add_argument("--context", default=None)
+    p_sgen.add_argument("--max-new-tokens", type=int, default=64)
+    p_sgen.add_argument("--temperature", type=float, default=0.0)
+    p_sgen.add_argument("--device", default="auto")
+    p_sgen.set_defaults(func=_cmd_sft_generate)
 
     return parser
 

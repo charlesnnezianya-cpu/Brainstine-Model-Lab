@@ -38,6 +38,7 @@ class PreparedBatch:
     input_ids: torch.Tensor
     targets: torch.Tensor
     attention_mask: torch.Tensor
+    document_ids: Optional[torch.Tensor] = None
 
 
 @dataclass
@@ -524,6 +525,11 @@ def train_accumulation_step(
             if mb.attention_mask is not None
             else None
         )
+        document_ids = (
+            mb.document_ids.to(device, non_blocking=device.type == "cuda")
+            if mb.document_ids is not None
+            else None
+        )
         weight = mb_non_pad / float(total_non_pad)
 
         autocast_ctx = (
@@ -536,7 +542,8 @@ def train_accumulation_step(
                 input_ids=input_ids,
                 targets=targets,
                 attention_mask=attention_mask,
-                isolate_documents=isolate_documents,
+                document_ids=document_ids,
+                isolate_documents=isolate_documents if document_ids is None else False,
                 ignore_index=effective_ignore,
                 shift_targets=False,
             )
@@ -621,6 +628,7 @@ def evaluate_step(
     input_ids: torch.Tensor,
     targets: torch.Tensor,
     attention_mask: Optional[torch.Tensor] = None,
+    document_ids: Optional[torch.Tensor] = None,
     ignore_index: Optional[int] = None,
     isolate_documents: bool = False,
     amp_dtype: Optional[torch.dtype] = None,
@@ -633,6 +641,8 @@ def evaluate_step(
     targets = targets.to(device)
     if attention_mask is not None:
         attention_mask = attention_mask.to(device)
+    if document_ids is not None:
+        document_ids = document_ids.to(device)
 
     effective_ignore = model.config.pad_token_id if ignore_index is None else ignore_index
     amp_enabled = bool(use_amp) and device.type == "cuda"
@@ -654,7 +664,8 @@ def evaluate_step(
                 input_ids=input_ids,
                 targets=targets,
                 attention_mask=attention_mask,
-                isolate_documents=isolate_documents,
+                document_ids=document_ids,
+                isolate_documents=isolate_documents if document_ids is None else False,
                 ignore_index=effective_ignore,
                 shift_targets=False,
             )
@@ -702,6 +713,7 @@ def evaluate_batches(
             input_ids=batch.input_ids,
             targets=batch.targets,
             attention_mask=batch.attention_mask,
+            document_ids=batch.document_ids,
             ignore_index=ignore_index,
             isolate_documents=isolate_documents,
             amp_dtype=amp_dtype,
@@ -739,6 +751,7 @@ def run_training_loop(
     on_checkpoint: Optional[Callable[[int, TrainingStepMetrics], None]] = None,
     on_log: Optional[Callable[[int, TrainingStepMetrics], None]] = None,
     isolate_documents: Optional[bool] = None,
+    ignore_index: Optional[int] = None,
     use_amp_if_cuda: bool = False,
     scaler: Optional[torch.amp.GradScaler] = None,
 ) -> List[TrainingStepMetrics]:
@@ -783,6 +796,7 @@ def run_training_loop(
             optimizer=optimizer,
             micro_batches=micro_batches,
             max_grad_norm=config.max_grad_norm,
+            ignore_index=ignore_index,
             isolate_documents=effective_isolate,
             scheduler=scheduler,
             scaler=effective_scaler,
@@ -800,6 +814,7 @@ def run_training_loop(
             eval_metrics = evaluate_batches(
                 model,
                 eval_batches,
+                ignore_index=ignore_index,
                 isolate_documents=effective_isolate,
                 amp_dtype=amp.dtype,
                 use_amp=amp.enabled,
