@@ -779,22 +779,42 @@ def generate_instruction_reply(
         prompt_ids = [tokenizer.bos_token_id] + prompt_ids[-(max_prompt_len - 1) :]
 
     device = next(model.parameters()).device
-    inp = torch.tensor(prompt_ids, dtype=torch.long, device=device)
-    out_ids = generate_tokens(
-        model=model,
-        input_ids=inp,
-        max_new_tokens=max_new_tokens,
-        temperature=temperature,
-        top_k=top_k,
-        do_sample=do_sample,
-        eos_token_id=tokenizer.eos_token_id,
-        stop_on_eos=True,
-    )
-    new_ids = out_ids[len(prompt_ids) :].tolist()
-    stopped_on_eos = tokenizer.eos_token_id in new_ids
-    raw_continuation = tokenizer.decode(new_ids, skip_special_tokens=False)
-    stopped_on_turn_marker = END_TURN_FINAL_TEXT in raw_continuation
-    reply = _extract_assistant_reply(tokenizer.decode(new_ids, skip_special_tokens=True))
+    was_training = model.training
+    model.eval()
+    seq = torch.tensor(prompt_ids, dtype=torch.long, device=device)
+    new_ids: List[int] = []
+    stopped_on_eos = False
+    stopped_on_turn_marker = False
+    raw_continuation = ""
+    turn_stop_markers = (END_TURN_FINAL_TEXT, "[USER]", "[SYSTEM]")
+    try:
+        for _ in range(max_new_tokens):
+            out = generate_tokens(
+                model=model,
+                input_ids=seq,
+                max_new_tokens=1,
+                temperature=temperature,
+                top_k=top_k,
+                do_sample=do_sample,
+                eos_token_id=tokenizer.eos_token_id,
+                stop_on_eos=True,
+            )
+            next_id = int(out[-1].item())
+            new_ids.append(next_id)
+            seq = out
+            raw_continuation = tokenizer.decode(new_ids, skip_special_tokens=False)
+            if next_id == tokenizer.eos_token_id:
+                stopped_on_eos = True
+                break
+            if any(marker in raw_continuation for marker in turn_stop_markers):
+                stopped_on_turn_marker = END_TURN_FINAL_TEXT in raw_continuation
+                break
+    finally:
+        if was_training:
+            model.train()
+
+    clean_ids = [tid for tid in new_ids if tid not in (tokenizer.pad_token_id, tokenizer.bos_token_id, tokenizer.eos_token_id)]
+    reply = _extract_assistant_reply(tokenizer.decode(clean_ids, skip_special_tokens=True))
     return {
         "prompt_text": prompt_str,
         "prompt_tokens": len(prompt_ids),

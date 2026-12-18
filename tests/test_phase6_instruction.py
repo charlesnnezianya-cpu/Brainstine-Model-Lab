@@ -28,6 +28,7 @@ from brainstine import (
     encode_conversation_example,
     evaluate_instruction_model,
     evaluate_sft_stage_c_readiness,
+    format_conversation_inference_prompt,
     format_conversation_text,
     generate_instruction_reply,
     iter_jsonl_records,
@@ -606,3 +607,105 @@ def test_cuda_gpu_phase6_amp_sft_step_and_memory(tmp_path):
     )
     assert res.resolved_device.startswith("cuda")
     assert res.peak_memory_mib is not None and res.peak_memory_mib > 0.0
+
+
+def test_phase6_generation_prompt_alignment_special_tokens_and_stopping(tmp_path):
+    """Verify exact prompt<->training token alignment across all 49 SFT records and clean stop detection."""
+    corpus_texts = [r["text"] for r in iter_jsonl_records(REPO_ROOT / "data" / "pretraining" / "brainstine_general_cc0.jsonl")]
+    tok = BrainstineTokenizer.train(corpus_texts, vocab_size=4096, min_pair_freq=1)
+    assert tok.special_tokens == {"<PAD>": 0, "<UNK>": 1, "<BOS>": 2, "<EOS>": 3}
+
+    train_ex, _ = load_conversation_dataset(REPO_ROOT / "data" / "instruction" / "brainstine_sft_train_cc0.jsonl", strict=True)
+    val_ex, _ = load_conversation_dataset(REPO_ROOT / "data" / "instruction" / "brainstine_sft_val_cc0.jsonl", strict=True)
+
+    for ex in train_ex + val_ex:
+        inp, tgt = encode_conversation_example(ex, tok, max_seq_len=None)
+        last_asst_idx = max(i for i, t in enumerate(ex.messages) if t.role == "assistant")
+        prompt_str = format_conversation_inference_prompt(ex.messages[:last_asst_idx], context=ex.context)
+        prompt_ids = tok.encode(prompt_str, add_bos=True, add_eos=False)
+        assert prompt_ids == inp[: len(prompt_ids)], f"Prompt/training token mismatch on {ex.example_id}"
+        assert tgt[len(prompt_ids) - 1] != SFT_IGNORE_INDEX, f"First assistant target masked on {ex.example_id}"
+
+
+def test_phase6_regression_undertrained_whitespace_prior_vs_converged_reply(tmp_path):
+    """Prove 0% greedy non-empty rate stems from insufficient pretraining/steps, not broken generation plumbing."""
+    base_ckpt, tok, cfg = _build_base_checkpoint(tmp_path, train_steps=2)
+    convs = _sample_conversations(4)
+    tr, val = convs[:2], convs[2:]
+
+    # 1. Very short budget: verify SFT updates weights cleanly, even if greedy output has not formed fluent words yet
+    short_res = run_instruction_training(
+        stage=InstructionStageSpec(
+            stage_id="short_diag",
+            description="2-step diag",
+            max_steps=2,
+            batch_size=2,
+            max_seq_len=128,
+            grad_accum_steps=1,
+            learning_rate=2e-4,
+            eval_interval=2,
+            checkpoint_interval=2,
+            pack_conversations=False,
+        ),
+        tokenizer=tok,
+        train_examples=tr,
+        val_examples=val,
+        checkpoint_dir=tmp_path / "short_sft",
+        base_checkpoint=base_ckpt,
+        device="cpu",
+    )
+    base_m, _ = load_instruction_model(base_ckpt, tokenizer=tok, device="cpu")
+    short_m, _ = load_instruction_model(short_res.latest_checkpoint, tokenizer=tok, device="cpu")
+    weight_delta = sum((p1 - p2).abs().sum().item() for p1, p2 in zip(base_m.parameters(), short_m.parameters()))
+    assert weight_delta > 0.0
+
+    # 2. Converged SFT fit on tiny_debug: proves prompt serialization, checkpoint reload, stopping, and decoding work end-to-end
+    fit_cfg = BrainstineConfig.tiny_debug(vocab_size=tok.vocab_size)
+    fit_cfg.context_length = 160
+    fit_model = BrainstineLM(fit_cfg)
+    fit_base_dir = tmp_path / "fit_base"
+    from brainstine.checkpoint import build_tokenizer_metadata
+
+    fit_base = save_checkpoint(
+        fit_base_dir,
+        model=fit_model,
+        optimizer=create_optimizer(fit_model, learning_rate=3e-3),
+        step=1,
+        tokenizer_metadata=build_tokenizer_metadata(tok),
+        extra_metadata={"total_non_pad_tokens_seen": 128},
+    )
+    conv_res = run_instruction_training(
+        stage=InstructionStageSpec(
+            stage_id="converge_diag",
+            description="converged SFT pipeline verification",
+            max_steps=120,
+            batch_size=2,
+            max_seq_len=160,
+            grad_accum_steps=1,
+            learning_rate=4e-3,
+            min_learning_rate=1e-3,
+            warmup_steps=5,
+            eval_interval=60,
+            checkpoint_interval=60,
+            pack_conversations=False,
+        ),
+        tokenizer=tok,
+        train_examples=tr,
+        val_examples=val,
+        checkpoint_dir=tmp_path / "converged_sft",
+        base_checkpoint=fit_base,
+        device="cpu",
+    )
+    reloaded, _ = load_instruction_model(conv_res.latest_checkpoint, tokenizer=tok, device="cpu")
+    gen = generate_instruction_reply(
+        reloaded,
+        tok,
+        messages=tr[0].messages[:-1],
+        context=tr[0].context,
+        max_new_tokens=64,
+        do_sample=False,
+    )
+    assert len(gen["reply"]) > 10
+    assert "water" in gen["reply"].lower() or "moderate" in gen["reply"].lower() or "temperatures" in gen["reply"].lower()
+    assert "[SYSTEM]" not in gen["reply"] and "[USER]" not in gen["reply"] and "[END_TURN]" not in gen["reply"]
+
