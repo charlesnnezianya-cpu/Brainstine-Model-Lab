@@ -177,6 +177,10 @@ class TrainingConfig:
     batch_size: int = 16
     seq_len: int = 256
     learning_rate: float = 3e-4
+    min_learning_rate: float = 3e-5
+    warmup_steps: int = 0
+    lr_schedule: Literal["cosine", "constant"] = "cosine"
+    grad_accum_steps: int = 1
     weight_decay: float = 0.1
     betas: tuple[float, float] = (0.9, 0.95)
     adam_eps: float = 1e-8
@@ -193,12 +197,28 @@ class TrainingConfig:
             raise ValueError(f"seq_len must be positive, got {self.seq_len}.")
         if self.learning_rate <= 0.0:
             raise ValueError(f"learning_rate must be positive, got {self.learning_rate}.")
+        if not (0.0 <= self.min_learning_rate <= self.learning_rate):
+            raise ValueError(
+                f"min_learning_rate ({self.min_learning_rate}) must be in [0.0, learning_rate={self.learning_rate}]."
+            )
+        if self.warmup_steps < 0:
+            raise ValueError(f"warmup_steps must be non-negative, got {self.warmup_steps}.")
+        if self.lr_schedule not in ("cosine", "constant"):
+            raise ValueError(
+                f"lr_schedule must be 'cosine' or 'constant', got {self.lr_schedule!r}."
+            )
+        if self.grad_accum_steps <= 0:
+            raise ValueError(f"grad_accum_steps must be positive, got {self.grad_accum_steps}.")
         if self.weight_decay < 0.0:
             raise ValueError(f"weight_decay must be non-negative, got {self.weight_decay}.")
         if self.max_grad_norm <= 0.0:
             raise ValueError(f"max_grad_norm must be positive, got {self.max_grad_norm}.")
         if self.max_steps < 0:
             raise ValueError(f"max_steps must be non-negative, got {self.max_steps}.")
+        if self.max_steps > 0 and self.warmup_steps > self.max_steps:
+            raise ValueError(
+                f"warmup_steps ({self.warmup_steps}) cannot exceed max_steps ({self.max_steps})."
+            )
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize training config to a JSON-compatible dictionary."""

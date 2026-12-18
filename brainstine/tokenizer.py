@@ -4,14 +4,21 @@ Zero external tokenizer APIs and zero pretrained vocabularies.
 Builds its vocabulary directly from user-provided training text using
 regex pre-tokenization and iterative Byte-Pair Encoding (BPE) merges.
 
+Phase 2.1 adds lossless UTF-8 byte-level fallback (``format_version=2``):
+- Special tokens remain fixed at ``<PAD>=0``, ``<UNK>=1``, ``<BOS>=2``, ``<EOS>=3``.
+- All 256 byte tokens (``<0x00>``..``<0xFF>``) are reserved at IDs ``4..259``
+  when ``byte_fallback=True`` (the default for ``vocab_size >= 260``).
+- Any unseen character (rare Unicode, emoji, CJK, Arabic, symbols, etc.) is
+  encoded as its exact UTF-8 byte tokens instead of collapsing to ``<UNK>``,
+  and reconstructed identically during ``decode()``.
+- Legacy ``format_version=1`` tokenizer JSON files remain loadable with
+  ``byte_fallback=False`` for backward compatibility.
+
 Known limitations:
 - Pure-Python BPE training is suitable for small-to-medium experimentation
   corpora (kilobytes to a few megabytes). For gigabyte-scale pretraining in a
   later phase, replace the trainer loop with a faster native backend while
   keeping the same saved vocabulary schema.
-- Unseen characters not present in the training corpus map to ``<UNK>``,
-  which loses the original symbol during decoding. (A future byte-fallback
-  upgrade can eliminate ``<UNK>`` completely.)
 """
 
 from __future__ import annotations
@@ -34,19 +41,25 @@ SPECIAL_TOKENS: Dict[str, int] = {
     EOS_TOKEN: 3,
 }
 
+BYTE_TOKENS: Tuple[str, ...] = tuple(f"<0x{byte_val:02X}>" for byte_val in range(256))
+BYTE_TOKEN_TO_VAL: Dict[str, int] = {tok: idx for idx, tok in enumerate(BYTE_TOKENS)}
+MIN_BYTE_FALLBACK_VOCAB_SIZE = len(SPECIAL_TOKENS) + len(BYTE_TOKENS)  # 260
+
 # Splits text into reversible chunks: whitespace runs, word runs, or single punctuation/symbols.
 _PRETOKEN_PATTERN = re.compile(r"\s+|\w+|[^\w\s]", re.UNICODE)
-_TOKENIZER_FORMAT_VERSION = 1
+_TOKENIZER_FORMAT_VERSION_V1 = 1
+_TOKENIZER_FORMAT_VERSION_V2 = 2
 
 
 class BrainstineTokenizer:
-    """From-scratch subword BPE tokenizer with special token support and JSON persistence."""
+    """From-scratch subword BPE tokenizer with optional lossless byte-level fallback."""
 
     def __init__(
         self,
         vocab_size: int = 4096,
         token_to_id: Optional[Dict[str, int]] = None,
         merges: Optional[Sequence[Tuple[str, str]]] = None,
+        byte_fallback: Optional[bool] = None,
     ) -> None:
         if isinstance(vocab_size, bool) or not isinstance(vocab_size, int):
             raise ValueError(f"vocab_size must be an integer, got {type(vocab_size).__name__}.")
@@ -56,7 +69,21 @@ class BrainstineTokenizer:
                 f"{list(SPECIAL_TOKENS.keys())}, got {vocab_size}."
             )
 
+        if byte_fallback is None:
+            if token_to_id is not None:
+                # Auto-detect whether an existing vocabulary includes all 256 byte tokens.
+                byte_fallback = all(tok in token_to_id for tok in BYTE_TOKENS)
+            else:
+                byte_fallback = vocab_size >= MIN_BYTE_FALLBACK_VOCAB_SIZE
+
+        if byte_fallback and vocab_size < MIN_BYTE_FALLBACK_VOCAB_SIZE:
+            raise ValueError(
+                f"vocab_size must be at least {MIN_BYTE_FALLBACK_VOCAB_SIZE} when "
+                f"byte_fallback=True (4 special + 256 byte tokens), got {vocab_size}."
+            )
+
         self.max_vocab_size = vocab_size
+        self.byte_fallback = bool(byte_fallback)
         self.special_tokens = dict(SPECIAL_TOKENS)
         self.pad_token_id = SPECIAL_TOKENS[PAD_TOKEN]
         self.unk_token_id = SPECIAL_TOKENS[UNK_TOKEN]
@@ -65,6 +92,9 @@ class BrainstineTokenizer:
 
         if token_to_id is None:
             self.token_to_id: Dict[str, int] = dict(SPECIAL_TOKENS)
+            if self.byte_fallback:
+                for tok in BYTE_TOKENS:
+                    self.token_to_id[tok] = len(self.token_to_id)
         else:
             self.token_to_id = dict(token_to_id)
 
@@ -73,13 +103,18 @@ class BrainstineTokenizer:
             pair: rank for rank, pair in enumerate(self.merges)
         }
         self._special_regex = re.compile(
-            "(" + "|".join(re.escape(tok) for tok in sorted(self.special_tokens, key=len, reverse=True)) + ")"
+            "("
+            + "|".join(
+                re.escape(tok) for tok in sorted(self.special_tokens, key=len, reverse=True)
+            )
+            + ")"
         )
         self._id_to_token: Dict[int, str] = {}
+        self._byte_id_to_val: Dict[int, int] = {}
         self._rebuild_and_validate()
 
     def _rebuild_and_validate(self) -> None:
-        """Validate special tokens, ID uniqueness, contiguity, and max vocab size."""
+        """Validate special tokens, byte tokens, ID uniqueness, contiguity, and max vocab size."""
         if len(self.token_to_id) > self.max_vocab_size:
             raise ValueError(
                 f"Vocabulary has {len(self.token_to_id)} tokens, exceeding "
@@ -91,6 +126,14 @@ class BrainstineTokenizer:
                 raise ValueError(
                     f"Special token {tok!r} must have ID {expected_id}, "
                     f"got {self.token_to_id.get(tok)!r}."
+                )
+
+        if self.byte_fallback:
+            missing_bytes = [tok for tok in BYTE_TOKENS if tok not in self.token_to_id]
+            if missing_bytes:
+                raise ValueError(
+                    f"byte_fallback=True requires all 256 byte tokens; "
+                    f"missing {len(missing_bytes)} (first: {missing_bytes[0]!r})."
                 )
 
         ids = list(self.token_to_id.values())
@@ -106,6 +149,11 @@ class BrainstineTokenizer:
             )
 
         self._id_to_token = {idx: tok for tok, idx in self.token_to_id.items()}
+        self._byte_id_to_val = (
+            {self.token_to_id[tok]: val for tok, val in BYTE_TOKEN_TO_VAL.items()}
+            if self.byte_fallback
+            else {}
+        )
 
     @property
     def vocab_size(self) -> int:
@@ -130,18 +178,22 @@ class BrainstineTokenizer:
         texts: Iterable[str],
         vocab_size: int = 4096,
         min_pair_freq: int = 2,
+        byte_fallback: Optional[bool] = None,
     ) -> "BrainstineTokenizer":
         """Build a BPE vocabulary from raw training texts.
 
         Args:
             texts: Iterable of training text strings.
-            vocab_size: Maximum total vocabulary size including special tokens.
+            vocab_size: Maximum total vocabulary size including special tokens
+                (and the 256 byte-fallback tokens when ``byte_fallback=True``).
             min_pair_freq: Minimum corpus frequency required to merge a token pair.
+            byte_fallback: Enable lossless UTF-8 byte fallback. Defaults to ``True``
+                when ``vocab_size >= 260`` and ``False`` otherwise for small test vocabs.
         """
         if min_pair_freq < 1:
             raise ValueError(f"min_pair_freq must be >= 1, got {min_pair_freq}.")
 
-        tokenizer = cls(vocab_size=vocab_size)
+        tokenizer = cls(vocab_size=vocab_size, byte_fallback=byte_fallback)
         chunk_counts: Counter[str] = Counter()
         char_counts: Counter[str] = Counter()
 
@@ -190,7 +242,6 @@ class BrainstineTokenizer:
 
             merged_token = best_pair[0] + best_pair[1]
             if merged_token in tokenizer.token_to_id:
-                # Avoid duplicate tokens in vocab; stop merging identical forms.
                 word_freqs = _apply_merge_to_corpus(word_freqs, best_pair, merged_token)
                 continue
 
@@ -201,6 +252,15 @@ class BrainstineTokenizer:
         tokenizer._merge_ranks = {pair: rank for rank, pair in enumerate(tokenizer.merges)}
         tokenizer._rebuild_and_validate()
         return tokenizer
+
+    def _encode_symbol_to_ids(self, sym: str) -> List[int]:
+        """Map a symbol to its ID, falling back to UTF-8 byte tokens when enabled."""
+        tok_id = self.token_to_id.get(sym)
+        if tok_id is not None:
+            return [tok_id]
+        if self.byte_fallback:
+            return [self.token_to_id[BYTE_TOKENS[b]] for b in sym.encode("utf-8")]
+        return [self.unk_token_id]
 
     def _bpe_encode_chunk(self, chunk: str) -> List[int]:
         symbols = list(chunk)
@@ -231,7 +291,10 @@ class BrainstineTokenizer:
                         i += 1
                 symbols = new_symbols
 
-        return [self.token_to_id.get(sym, self.unk_token_id) for sym in symbols]
+        ids: List[int] = []
+        for sym in symbols:
+            ids.extend(self._encode_symbol_to_ids(sym))
+        return ids
 
     def encode(
         self,
@@ -239,7 +302,7 @@ class BrainstineTokenizer:
         add_bos: bool = False,
         add_eos: bool = False,
     ) -> List[int]:
-        """Encode text into a list of integer token IDs."""
+        """Encode text into a list of integer token IDs without silently dropping characters."""
         if not isinstance(text, str):
             raise TypeError(f"Expected text string, got {type(text).__name__}.")
 
@@ -265,18 +328,34 @@ class BrainstineTokenizer:
         token_ids: Sequence[int],
         skip_special_tokens: bool = True,
     ) -> str:
-        """Decode integer token IDs back into text."""
+        """Decode integer token IDs back into text, reconstructing UTF-8 byte-fallback runs."""
         parts: List[str] = []
+        byte_buffer = bytearray()
         special_ids = set(self.special_tokens.values())
+
+        def flush_bytes() -> None:
+            if byte_buffer:
+                parts.append(bytes(byte_buffer).decode("utf-8", errors="replace"))
+                byte_buffer.clear()
+
         for raw_id in token_ids:
             token_id = int(raw_id)
             if token_id not in self._id_to_token:
                 raise ValueError(
                     f"Unknown token ID {token_id}; valid range is [0, {self.vocab_size - 1}]."
                 )
+
+            byte_val = self._byte_id_to_val.get(token_id)
+            if byte_val is not None:
+                byte_buffer.append(byte_val)
+                continue
+
+            flush_bytes()
             if skip_special_tokens and token_id in special_ids:
                 continue
             parts.append(self._id_to_token[token_id])
+
+        flush_bytes()
         return "".join(parts)
 
     def token_from_id(self, token_id: int) -> str:
@@ -290,13 +369,17 @@ class BrainstineTokenizer:
         return self.token_to_id.get(token, self.unk_token_id)
 
     def save(self, path: Union[str, Path]) -> Path:
-        """Save vocabulary, special tokens, and BPE merges to a JSON file."""
+        """Save vocabulary, special tokens, byte-fallback flag, and BPE merges to JSON."""
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
+        format_version = (
+            _TOKENIZER_FORMAT_VERSION_V2 if self.byte_fallback else _TOKENIZER_FORMAT_VERSION_V1
+        )
         payload = {
-            "format_version": _TOKENIZER_FORMAT_VERSION,
+            "format_version": format_version,
             "tokenizer_type": "brainstine_bpe",
             "max_vocab_size": self.max_vocab_size,
+            "byte_fallback": self.byte_fallback,
             "special_tokens": self.special_tokens,
             "token_to_id": self.token_to_id,
             "merges": [[a, b] for a, b in self.merges],
@@ -308,21 +391,27 @@ class BrainstineTokenizer:
 
     @classmethod
     def load(cls, path: Union[str, Path]) -> "BrainstineTokenizer":
-        """Load and validate a saved Brainstine tokenizer JSON file."""
+        """Load and validate a saved Brainstine tokenizer JSON file (v1 or v2)."""
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
         if payload.get("tokenizer_type") != "brainstine_bpe":
             raise ValueError(
                 f"Unsupported tokenizer_type: {payload.get('tokenizer_type')!r}."
             )
-        if payload.get("format_version") != _TOKENIZER_FORMAT_VERSION:
-            raise ValueError(
-                f"Unsupported tokenizer format_version: {payload.get('format_version')!r}."
-            )
+        version = payload.get("format_version")
+        if version not in (_TOKENIZER_FORMAT_VERSION_V1, _TOKENIZER_FORMAT_VERSION_V2):
+            raise ValueError(f"Unsupported tokenizer format_version: {version!r}.")
+
         merges = [tuple(pair) for pair in payload.get("merges", [])]
+        if version == _TOKENIZER_FORMAT_VERSION_V1:
+            byte_fallback = bool(payload.get("byte_fallback", False))
+        else:
+            byte_fallback = bool(payload.get("byte_fallback", True))
+
         return cls(
             vocab_size=int(payload["max_vocab_size"]),
             token_to_id=dict(payload["token_to_id"]),
             merges=merges,  # type: ignore[arg-type]
+            byte_fallback=byte_fallback,
         )
 
 

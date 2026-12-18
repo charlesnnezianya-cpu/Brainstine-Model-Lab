@@ -1,8 +1,12 @@
 """Safe, atomic checkpoint persistence for Brainstine Model Lab.
 
-Saves model weights, model configuration, optional optimizer state, training
-progress, and RNG states in a ``weights_only=True``-compatible PyTorch bundle
-plus a human-readable ``.config.json`` sidecar.
+Saves model weights, model configuration, optional optimizer state, optional
+scheduler state, training progress, and RNG states in a ``weights_only=True``-
+compatible PyTorch bundle plus a human-readable ``.config.json`` sidecar.
+
+Phase 2.1 uses ``CHECKPOINT_FORMAT_VERSION = 2`` (adds ``scheduler_state_dict``
+and Python ``random`` RNG state) while remaining backward compatible with
+existing ``format_version = 1`` checkpoints via automatic in-memory migration.
 
 This module has zero dependency on Google Drive so it works locally, on CPU,
 in CI, and on any cloud filesystem (including mounted Drive folders in Colab).
@@ -13,6 +17,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import random
 import re
 from typing import Any, Dict, List, Optional, Tuple, Union
 
@@ -21,7 +26,8 @@ import torch
 from .config import BrainstineConfig
 from .model import BrainstineLM
 
-CHECKPOINT_FORMAT_VERSION = 1
+CHECKPOINT_FORMAT_VERSION = 2
+SUPPORTED_CHECKPOINT_VERSIONS: Tuple[int, ...] = (1, 2)
 
 _SAFE_NAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
 _COMPATIBILITY_FIELDS: Tuple[str, ...] = (
@@ -47,7 +53,6 @@ def sanitize_checkpoint_name(name: str) -> str:
     raw = name.strip()
     if not raw or raw in (".", ".."):
         raise ValueError(f"Invalid checkpoint name: {name!r}.")
-    # Strip any directory components to prevent path traversal.
     base = Path(raw).name
     if base.endswith(".pt"):
         base = base[:-3]
@@ -78,26 +83,52 @@ def _cpu_state_dict(state_dict: Dict[str, Any]) -> Dict[str, Any]:
 def _to_json_safe(data: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     if not data:
         return {}
-    # Round-trip through JSON to guarantee plain primitive types safe for weights_only=True.
     return json.loads(json.dumps(data))
+
+
+def _serialize_python_rng() -> str:
+    version, internal_state, gauss_next = random.getstate()
+    return json.dumps([version, list(internal_state), gauss_next])
+
+
+def _restore_python_rng(raw: str) -> None:
+    version, internal_state, gauss_next = json.loads(raw)
+    random.setstate((int(version), tuple(internal_state), gauss_next))
+
+
+def migrate_checkpoint_dict(checkpoint: Dict[str, Any]) -> Dict[str, Any]:
+    """Migrate a v1 checkpoint dictionary to the v2 schema in memory."""
+    version = checkpoint.get("format_version")
+    if version == CHECKPOINT_FORMAT_VERSION:
+        return checkpoint
+    if version == 1:
+        migrated = dict(checkpoint)
+        migrated["format_version"] = CHECKPOINT_FORMAT_VERSION
+        migrated["migrated_from_version"] = 1
+        migrated.setdefault("scheduler_state_dict", None)
+        migrated.setdefault("micro_step", int(migrated.get("step", 0)))
+        migrated.setdefault("extra_metadata", {})
+        return migrated
+    raise CheckpointCompatibilityError(
+        f"Unsupported checkpoint format_version {version!r}; "
+        f"supported versions: {SUPPORTED_CHECKPOINT_VERSIONS}."
+    )
 
 
 def save_checkpoint(
     checkpoint_dir: Union[str, Path],
     model: BrainstineLM,
     optimizer: Optional[torch.optim.Optimizer] = None,
+    scheduler: Optional[Any] = None,
     step: int = 0,
+    micro_step: Optional[int] = None,
     epoch: int = 0,
     metrics: Optional[Dict[str, Any]] = None,
     training_config: Optional[Dict[str, Any]] = None,
     name: Optional[str] = None,
     extra_metadata: Optional[Dict[str, Any]] = None,
 ) -> Path:
-    """Atomically save a Brainstine checkpoint to ``checkpoint_dir``.
-
-    Writes to a temporary file and atomically replaces the target ``.pt`` file
-    so an interrupted session does not corrupt the previous checkpoint.
-    """
+    """Atomically save a Brainstine v2 checkpoint to ``checkpoint_dir``."""
     target_dir = Path(checkpoint_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
 
@@ -111,8 +142,14 @@ def save_checkpoint(
     safe_metrics = _to_json_safe(metrics)
     safe_training_cfg = _to_json_safe(training_config)
     safe_extra = _to_json_safe(extra_metadata)
+    safe_scheduler_state = (
+        _to_json_safe(scheduler.state_dict()) if scheduler is not None else None
+    )
 
-    rng_state: Dict[str, Any] = {"torch_cpu": torch.get_rng_state().cpu()}
+    rng_state: Dict[str, Any] = {
+        "torch_cpu": torch.get_rng_state().cpu(),
+        "python_random": _serialize_python_rng(),
+    }
     if torch.cuda.is_available():
         rng_state["torch_cuda"] = [state.cpu() for state in torch.cuda.get_rng_state_all()]
 
@@ -121,6 +158,7 @@ def save_checkpoint(
         "architecture": "brainstine_decoder_lm",
         "saved_at_utc": saved_at_utc,
         "step": int(step),
+        "micro_step": int(step if micro_step is None else micro_step),
         "epoch": int(epoch),
         "parameter_count": int(model.num_parameters),
         "model_config": model_config_dict,
@@ -128,6 +166,7 @@ def save_checkpoint(
         "optimizer_state_dict": (
             _cpu_state_dict(optimizer.state_dict()) if optimizer is not None else None
         ),
+        "scheduler_state_dict": safe_scheduler_state,
         "metrics": safe_metrics,
         "training_config": safe_training_cfg,
         "rng_state": rng_state,
@@ -142,9 +181,11 @@ def save_checkpoint(
         "architecture": "brainstine_decoder_lm",
         "saved_at_utc": saved_at_utc,
         "step": int(step),
+        "micro_step": int(step if micro_step is None else micro_step),
         "epoch": int(epoch),
         "parameter_count": int(model.num_parameters),
         "has_optimizer_state": optimizer is not None,
+        "has_scheduler_state": scheduler is not None,
         "model_config": model_config_dict,
         "metrics": safe_metrics,
         "training_config": safe_training_cfg,
@@ -161,17 +202,17 @@ def validate_checkpoint_compatibility(
     checkpoint: Dict[str, Any],
     model: Optional[BrainstineLM] = None,
 ) -> BrainstineConfig:
-    """Validate checkpoint schema and optional compatibility with ``model``."""
+    """Validate checkpoint schema (v1 or v2) and optional compatibility with ``model``."""
     required_keys = {"format_version", "model_config", "model_state_dict"}
     missing = sorted(required_keys - set(checkpoint.keys()))
     if missing:
         raise CheckpointCompatibilityError(f"Checkpoint is missing required keys: {missing}.")
 
     version = checkpoint.get("format_version")
-    if version != CHECKPOINT_FORMAT_VERSION:
+    if version not in SUPPORTED_CHECKPOINT_VERSIONS:
         raise CheckpointCompatibilityError(
             f"Unsupported checkpoint format_version {version!r}; "
-            f"expected {CHECKPOINT_FORMAT_VERSION}."
+            f"supported versions: {SUPPORTED_CHECKPOINT_VERSIONS}."
         )
 
     arch = checkpoint.get("architecture", "brainstine_decoder_lm")
@@ -220,20 +261,22 @@ def load_checkpoint(
     map_location: Union[str, torch.device] = "cpu",
     model: Optional[BrainstineLM] = None,
     optimizer: Optional[torch.optim.Optimizer] = None,
+    scheduler: Optional[Any] = None,
     restore_rng: bool = False,
     strict: bool = True,
 ) -> Dict[str, Any]:
-    """Load a checkpoint safely using ``weights_only=True`` and restore state."""
+    """Load a v1 or v2 checkpoint safely using ``weights_only=True`` and restore state."""
     path = Path(checkpoint_path)
     if not path.is_file():
         raise FileNotFoundError(f"Checkpoint file not found: {path}")
 
-    checkpoint: Dict[str, Any] = torch.load(
+    raw_checkpoint: Dict[str, Any] = torch.load(
         path,
         map_location=map_location,
         weights_only=True,
     )
-    validate_checkpoint_compatibility(checkpoint, model=model)
+    validate_checkpoint_compatibility(raw_checkpoint, model=model)
+    checkpoint = migrate_checkpoint_dict(raw_checkpoint)
 
     if model is not None:
         model.load_state_dict(checkpoint["model_state_dict"], strict=strict)
@@ -249,11 +292,23 @@ def load_checkpoint(
             )
         optimizer.load_state_dict(opt_state)
 
+    if scheduler is not None:
+        sched_state = checkpoint.get("scheduler_state_dict")
+        if sched_state is None:
+            raise CheckpointCompatibilityError(
+                "Scheduler state restoration was requested, but this checkpoint "
+                "was saved without scheduler_state_dict (e.g., legacy v1 checkpoint)."
+            )
+        scheduler.load_state_dict(sched_state)
+
     if restore_rng and isinstance(checkpoint.get("rng_state"), dict):
         rng_state = checkpoint["rng_state"]
         cpu_rng = rng_state.get("torch_cpu")
         if cpu_rng is not None:
             torch.set_rng_state(cpu_rng.cpu())
+        py_rng = rng_state.get("python_random")
+        if isinstance(py_rng, str):
+            _restore_python_rng(py_rng)
         cuda_rng = rng_state.get("torch_cuda")
         if cuda_rng is not None and torch.cuda.is_available():
             torch.cuda.set_rng_state_all([s.cpu() for s in cuda_rng])

@@ -1,4 +1,4 @@
-"""Training, batching, evaluation, and device-selection utilities for Brainstine.
+"""Training, scheduling, gradient accumulation, evaluation, and device utilities.
 
 This module is completely independent of Google Drive and never launches
 full pretraining automatically when imported.
@@ -28,7 +28,7 @@ class PreparedBatch:
 
 @dataclass
 class TrainingStepMetrics:
-    """Measurable metrics from a single optimization step."""
+    """Measurable metrics from a single optimizer update (1 or more micro-batches)."""
 
     loss: float
     perplexity: float
@@ -36,6 +36,8 @@ class TrainingStepMetrics:
     learning_rate: float
     num_tokens: int
     num_non_pad_tokens: int
+    num_micro_batches: int = 1
+    optimizer_stepped: bool = True
 
 
 @dataclass
@@ -47,14 +49,156 @@ class EvalMetrics:
     num_non_pad_tokens: int
 
 
-def select_device(preferred: Optional[Union[str, torch.device]] = None) -> torch.device:
-    """Select the best available execution device (CUDA, MPS, or CPU).
+class CosineWarmupScheduler:
+    """Deterministic linear-warmup + cosine-decay learning-rate scheduler.
 
-    Args:
-        preferred: ``None`` or ``"auto"`` selects CUDA if available, else MPS
-            if available, else CPU. Passing ``"cuda"`` or ``"mps"`` raises a
-            ``RuntimeError`` if that accelerator is unavailable.
+    Stores plain JSON-compatible state so checkpoints remain compatible with
+    ``torch.load(..., weights_only=True)`` and resume seamlessly without
+    restarting the schedule.
     """
+
+    def __init__(
+        self,
+        optimizer: torch.optim.Optimizer,
+        max_steps: int,
+        warmup_steps: int = 0,
+        min_learning_rate: float = 0.0,
+        schedule: str = "cosine",
+        last_step: int = 0,
+    ) -> None:
+        if max_steps <= 0:
+            raise ValueError(f"max_steps must be positive, got {max_steps}.")
+        if warmup_steps < 0:
+            raise ValueError(f"warmup_steps must be non-negative, got {warmup_steps}.")
+        if warmup_steps > max_steps:
+            raise ValueError(
+                f"warmup_steps ({warmup_steps}) cannot exceed max_steps ({max_steps})."
+            )
+        if schedule not in ("cosine", "constant"):
+            raise ValueError(f"schedule must be 'cosine' or 'constant', got {schedule!r}.")
+        if last_step < 0:
+            raise ValueError(f"last_step must be non-negative, got {last_step}.")
+
+        self.optimizer = optimizer
+        self.base_lrs: List[float] = [float(group["lr"]) for group in optimizer.param_groups]
+        if not self.base_lrs:
+            raise ValueError("Optimizer has no parameter groups.")
+        self.max_lr = max(self.base_lrs)
+        if min_learning_rate < 0.0 or min_learning_rate > self.max_lr:
+            raise ValueError(
+                f"min_learning_rate ({min_learning_rate}) must be in [0.0, max_lr={self.max_lr}]."
+            )
+
+        self.max_steps = int(max_steps)
+        self.warmup_steps = int(warmup_steps)
+        self.min_learning_rate = float(min_learning_rate)
+        self.schedule = schedule
+        self.current_step = int(last_step)
+        self._last_lrs: List[float] = []
+        self._apply_lrs_for_step(self.current_step)
+
+    def lr_multiplier(self, step: int) -> float:
+        """Return scaling ratio for a 0-indexed upcoming optimizer step."""
+        s = max(0, int(step))
+        min_ratio = self.min_learning_rate / self.max_lr if self.max_lr > 0.0 else 0.0
+
+        if self.warmup_steps > 0 and s < self.warmup_steps:
+            return (s + 1) / float(self.warmup_steps)
+
+        if self.schedule == "constant":
+            return 1.0
+
+        if s >= self.max_steps:
+            return min_ratio
+
+        if self.warmup_steps == 0:
+            if self.max_steps <= 1:
+                return 1.0
+            progress = min(1.0, s / float(self.max_steps - 1))
+        else:
+            decay_steps = self.max_steps - self.warmup_steps
+            if decay_steps <= 0:
+                return min_ratio
+            progress = min(1.0, (s - self.warmup_steps + 1) / float(decay_steps))
+
+        cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
+        return min_ratio + (1.0 - min_ratio) * cosine
+
+    def _compute_lrs(self, step: int) -> List[float]:
+        mult = self.lr_multiplier(step)
+        return [base_lr * mult for base_lr in self.base_lrs]
+
+    def _apply_lrs_for_step(self, step: int) -> List[float]:
+        lrs = self._compute_lrs(step)
+        for group, lr in zip(self.optimizer.param_groups, lrs):
+            group["lr"] = lr
+        self._last_lrs = list(lrs)
+        return lrs
+
+    def get_last_lr(self) -> List[float]:
+        """Return the learning rates currently applied to each parameter group."""
+        return list(self._last_lrs)
+
+    def step(self) -> List[float]:
+        """Advance scheduler by one optimizer step and apply the next LR."""
+        self.current_step += 1
+        return self._apply_lrs_for_step(self.current_step)
+
+    def state_dict(self) -> Dict[str, Any]:
+        """Serialize scheduler state to plain JSON-safe primitives."""
+        return {
+            "scheduler_type": "cosine_warmup",
+            "base_lrs": list(self.base_lrs),
+            "max_lr": float(self.max_lr),
+            "min_learning_rate": float(self.min_learning_rate),
+            "max_steps": int(self.max_steps),
+            "warmup_steps": int(self.warmup_steps),
+            "schedule": str(self.schedule),
+            "current_step": int(self.current_step),
+            "last_lrs": list(self._last_lrs),
+        }
+
+    def load_state_dict(self, state: Dict[str, Any]) -> None:
+        """Restore scheduler state and immediately synchronize optimizer LRs."""
+        required = {
+            "base_lrs",
+            "max_lr",
+            "min_learning_rate",
+            "max_steps",
+            "warmup_steps",
+            "schedule",
+            "current_step",
+        }
+        missing = sorted(required - set(state.keys()))
+        if missing:
+            raise ValueError(f"Scheduler state_dict is missing required keys: {missing}.")
+
+        self.base_lrs = [float(x) for x in state["base_lrs"]]
+        self.max_lr = float(state["max_lr"])
+        self.min_learning_rate = float(state["min_learning_rate"])
+        self.max_steps = int(state["max_steps"])
+        self.warmup_steps = int(state["warmup_steps"])
+        self.schedule = str(state["schedule"])
+        self.current_step = int(state["current_step"])
+        self._apply_lrs_for_step(self.current_step)
+
+
+def create_scheduler(
+    optimizer: torch.optim.Optimizer,
+    config: TrainingConfig,
+) -> CosineWarmupScheduler:
+    """Create a :class:`CosineWarmupScheduler` from a :class:`TrainingConfig`."""
+    return CosineWarmupScheduler(
+        optimizer=optimizer,
+        max_steps=max(1, config.max_steps),
+        warmup_steps=config.warmup_steps,
+        min_learning_rate=config.min_learning_rate,
+        schedule=config.lr_schedule,
+    )
+
+
+def select_device(preferred: Optional[Union[str, torch.device]] = None) -> torch.device:
+    """Select the best available execution device (CUDA, MPS, or CPU)."""
     if isinstance(preferred, torch.device):
         return preferred
 
@@ -111,9 +255,6 @@ def prepare_causal_lm_batch(
     - ``input_ids``      = ``[t0, t1, t2]``
     - ``targets``        = ``[t1, t2, t3]``
     - ``attention_mask`` = ``[1,  1,  1]``
-
-    Padding positions use ``pad_token_id`` in both ``input_ids`` and ``targets``
-    and ``0`` in ``attention_mask``.
     """
     if not token_sequences:
         raise ValueError("token_sequences must contain at least one sequence.")
@@ -191,6 +332,99 @@ def _safe_perplexity(loss_value: float) -> float:
     return math.exp(min(loss_value, 20.0))
 
 
+def train_accumulation_step(
+    model: BrainstineLM,
+    optimizer: torch.optim.Optimizer,
+    micro_batches: Sequence[PreparedBatch],
+    max_grad_norm: float = 1.0,
+    ignore_index: Optional[int] = None,
+    scheduler: Optional[CosineWarmupScheduler] = None,
+    scaler: Optional[torch.amp.GradScaler] = None,
+) -> TrainingStepMetrics:
+    """Accumulate normalized gradients over one or more micro-batches and step once.
+
+    Each micro-batch's backward pass frees its computation graph immediately
+    before processing the next micro-batch, keeping peak VRAM bounded.
+    Loss contributions are weighted by each micro-batch's non-padding token
+    count so even uneven or incomplete final accumulation groups produce the
+    exact same gradient as a single combined batch.
+    """
+    if not micro_batches:
+        raise ValueError("micro_batches must contain at least one PreparedBatch.")
+    if max_grad_norm <= 0.0:
+        raise ValueError(f"max_grad_norm must be positive, got {max_grad_norm}.")
+
+    device = next(model.parameters()).device
+    effective_ignore = model.config.pad_token_id if ignore_index is None else ignore_index
+
+    token_counts = [int((mb.targets != effective_ignore).sum().item()) for mb in micro_batches]
+    total_non_pad = sum(token_counts)
+    if total_non_pad == 0:
+        raise ValueError("All micro-batch target tokens match ignore_index; cannot train.")
+
+    total_tokens = sum(int(mb.targets.numel()) for mb in micro_batches)
+    current_lr = float(optimizer.param_groups[0]["lr"])
+
+    model.train()
+    optimizer.zero_grad(set_to_none=True)
+
+    use_amp = scaler is not None and scaler.is_enabled() and device.type == "cuda"
+    weighted_loss_sum = 0.0
+
+    for mb, mb_non_pad in zip(micro_batches, token_counts):
+        if mb_non_pad == 0:
+            continue
+        input_ids = mb.input_ids.to(device, non_blocking=device.type == "cuda")
+        targets = mb.targets.to(device, non_blocking=device.type == "cuda")
+        attention_mask = (
+            mb.attention_mask.to(device, non_blocking=device.type == "cuda")
+            if mb.attention_mask is not None
+            else None
+        )
+        weight = mb_non_pad / float(total_non_pad)
+
+        with torch.amp.autocast(device_type=device.type, enabled=use_amp):
+            output = model(
+                input_ids=input_ids,
+                targets=targets,
+                attention_mask=attention_mask,
+                ignore_index=effective_ignore,
+                shift_targets=False,
+            )
+            assert output.loss is not None
+            scaled_loss = output.loss * weight
+
+        weighted_loss_sum += float(scaled_loss.detach().item())
+        if use_amp and scaler is not None:
+            scaler.scale(scaled_loss).backward()
+        else:
+            scaled_loss.backward()
+
+    if use_amp and scaler is not None:
+        scaler.unscale_(optimizer)
+        grad_norm_tensor = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+        scaler.step(optimizer)
+        scaler.update()
+    else:
+        grad_norm_tensor = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+        optimizer.step()
+
+    if scheduler is not None:
+        scheduler.step()
+
+    grad_norm_value = float(grad_norm_tensor.detach().item())
+    return TrainingStepMetrics(
+        loss=weighted_loss_sum,
+        perplexity=_safe_perplexity(weighted_loss_sum),
+        grad_norm=grad_norm_value,
+        learning_rate=current_lr,
+        num_tokens=total_tokens,
+        num_non_pad_tokens=total_non_pad,
+        num_micro_batches=len(micro_batches),
+        optimizer_stepped=True,
+    )
+
+
 def train_step(
     model: BrainstineLM,
     optimizer: torch.optim.Optimizer,
@@ -199,58 +433,24 @@ def train_step(
     attention_mask: Optional[torch.Tensor] = None,
     max_grad_norm: float = 1.0,
     ignore_index: Optional[int] = None,
+    scheduler: Optional[CosineWarmupScheduler] = None,
     scaler: Optional[torch.amp.GradScaler] = None,
 ) -> TrainingStepMetrics:
     """Execute one forward-backward-clip-step update and return metrics."""
-    if max_grad_norm <= 0.0:
-        raise ValueError(f"max_grad_norm must be positive, got {max_grad_norm}.")
-
-    device = next(model.parameters()).device
-    input_ids = input_ids.to(device)
-    targets = targets.to(device)
-    if attention_mask is not None:
-        attention_mask = attention_mask.to(device)
-
-    effective_ignore = model.config.pad_token_id if ignore_index is None else ignore_index
-
-    model.train()
-    optimizer.zero_grad(set_to_none=True)
-
-    use_amp = scaler is not None and scaler.is_enabled() and device.type == "cuda"
-    with torch.amp.autocast(device_type=device.type, enabled=use_amp):
-        output = model(
-            input_ids=input_ids,
-            targets=targets,
-            attention_mask=attention_mask,
-            ignore_index=effective_ignore,
-            shift_targets=False,
-        )
-        assert output.loss is not None
-        loss = output.loss
-
-    if use_amp and scaler is not None:
-        scaler.scale(loss).backward()
-        scaler.unscale_(optimizer)
-        grad_norm_tensor = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
-        scaler.step(optimizer)
-        scaler.update()
-    else:
-        loss.backward()
-        grad_norm_tensor = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
-        optimizer.step()
-
-    loss_value = float(loss.detach().item())
-    grad_norm_value = float(grad_norm_tensor.detach().item())
-    non_pad_tokens = int((targets != effective_ignore).sum().item())
-    current_lr = float(optimizer.param_groups[0]["lr"])
-
-    return TrainingStepMetrics(
-        loss=loss_value,
-        perplexity=_safe_perplexity(loss_value),
-        grad_norm=grad_norm_value,
-        learning_rate=current_lr,
-        num_tokens=int(targets.numel()),
-        num_non_pad_tokens=non_pad_tokens,
+    mask = (
+        attention_mask
+        if attention_mask is not None
+        else torch.ones_like(input_ids, dtype=torch.long)
+    )
+    batch = PreparedBatch(input_ids=input_ids, targets=targets, attention_mask=mask)
+    return train_accumulation_step(
+        model=model,
+        optimizer=optimizer,
+        micro_batches=[batch],
+        max_grad_norm=max_grad_norm,
+        ignore_index=ignore_index,
+        scheduler=scheduler,
+        scaler=scaler,
     )
 
 
@@ -332,23 +532,12 @@ def run_training_loop(
     batch_provider: Callable[[int], PreparedBatch],
     config: TrainingConfig,
     start_step: int = 0,
+    scheduler: Optional[CosineWarmupScheduler] = None,
     eval_batches: Optional[Sequence[PreparedBatch]] = None,
     on_checkpoint: Optional[Callable[[int, TrainingStepMetrics], None]] = None,
     use_amp_if_cuda: bool = False,
 ) -> List[TrainingStepMetrics]:
-    """Run a configurable, resumable training loop (never called automatically).
-
-    Args:
-        model: BrainstineLM instance placed on the target device.
-        optimizer: Configured optimizer (e.g. from :func:`create_optimizer`).
-        batch_provider: Callable receiving ``step`` index and returning ``PreparedBatch``.
-        config: ``TrainingConfig`` defining ``max_steps``, clipping, and intervals.
-        start_step: Step to resume from (0 for fresh runs).
-        eval_batches: Optional held-out batches for periodic evaluation.
-        on_checkpoint: Optional callback invoked every ``checkpoint_interval`` steps
-            and at the final step.
-        use_amp_if_cuda: Enable FP16 GradScaler when running on a CUDA GPU.
-    """
+    """Run a configurable, resumable training loop with LR scheduling and grad accumulation."""
     device = next(model.parameters()).device
     scaler = (
         torch.amp.GradScaler("cuda", enabled=True)
@@ -356,16 +545,20 @@ def run_training_loop(
         else None
     )
     history: List[TrainingStepMetrics] = []
+    micro_counter = start_step * config.grad_accum_steps
 
     for step in range(start_step + 1, config.max_steps + 1):
-        batch = batch_provider(step)
-        metrics = train_step(
+        micro_batches: List[PreparedBatch] = []
+        for _ in range(config.grad_accum_steps):
+            micro_counter += 1
+            micro_batches.append(batch_provider(micro_counter))
+
+        metrics = train_accumulation_step(
             model=model,
             optimizer=optimizer,
-            input_ids=batch.input_ids,
-            targets=batch.targets,
-            attention_mask=batch.attention_mask,
+            micro_batches=micro_batches,
             max_grad_norm=config.max_grad_norm,
+            scheduler=scheduler,
             scaler=scaler,
         )
         history.append(metrics)

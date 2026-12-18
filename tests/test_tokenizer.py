@@ -61,8 +61,10 @@ def test_special_token_encoding_and_decoding():
     assert literal_ids[-1] == tok.eos_token_id
 
 
-def test_unknown_tokens_are_handled_safely():
-    tok = BrainstineTokenizer.train(["hello world"], vocab_size=64, min_pair_freq=1)
+def test_unknown_tokens_legacy_mode_without_byte_fallback():
+    tok = BrainstineTokenizer.train(
+        ["hello world"], vocab_size=64, min_pair_freq=1, byte_fallback=False
+    )
     unseen_text = "hello Ω✓"
     ids = tok.encode(unseen_text)
     assert tok.unk_token_id in ids
@@ -70,21 +72,72 @@ def test_unknown_tokens_are_handled_safely():
     assert tok.decode(ids, skip_special_tokens=True) == "hello "
 
 
+def test_byte_fallback_lossless_roundtrip_for_unicode_emoji_and_symbols():
+    tok = BrainstineTokenizer.train(
+        ["Basic English training corpus only."],
+        vocab_size=320,
+        min_pair_freq=2,
+    )
+    assert tok.byte_fallback is True
+
+    test_cases = [
+        "English with numbers 0123456789 and punctuation: !@#$%^&*()_+-=[]{}|;':\",./<>?",
+        "Whitespace:\tindented   multiple\n\nnewlines\r\nwindows.",
+        "Accented Latin: café naïve résumé über façade jalapeño",
+        "CJK & Korean: 日本語テスト 中文测试 한국어",
+        "Arabic & Cyrillic & Greek: مرحبا بالعالم Привет мир Ω≈√π∞",
+        "Emoji: 🚀🔥🧠✨🎉",
+        "Literal byte-like string: <0xC3> <0xA9> should stay exact!",
+    ]
+    for sample in test_cases:
+        ids = tok.encode(sample)
+        assert tok.unk_token_id not in ids
+        assert tok.decode(ids, skip_special_tokens=True) == sample
+
+
 def test_save_and_load_preserves_exact_token_ids(tmp_path):
-    tok = BrainstineTokenizer.train(SAMPLE_TEXTS, vocab_size=200, min_pair_freq=2)
-    path = tok.save(tmp_path / "tokenizer.json")
+    tok = BrainstineTokenizer.train(SAMPLE_TEXTS, vocab_size=320, min_pair_freq=2)
+    path = tok.save(tmp_path / "tokenizer_v2.json")
     loaded = BrainstineTokenizer.load(path)
 
+    assert loaded.byte_fallback is True
     assert loaded.vocab_size == tok.vocab_size
     assert loaded.max_vocab_size == tok.max_vocab_size
     assert loaded.token_to_id == tok.token_to_id
     assert loaded.merges == tok.merges
 
-    probe = "Brainstine builds tokens!\n12345"
+    probe = "Brainstine builds tokens!\n12345 café 🚀"
     assert loaded.encode(probe, add_bos=True, add_eos=True) == tok.encode(
         probe, add_bos=True, add_eos=True
     )
-    assert loaded.decode(loaded.encode(probe)) == tok.decode(tok.encode(probe))
+    assert loaded.decode(loaded.encode(probe)) == probe
+
+
+def test_load_legacy_v1_tokenizer_json(tmp_path):
+    import json
+
+    v1_path = tmp_path / "legacy_v1.json"
+    v1_payload = {
+        "format_version": 1,
+        "tokenizer_type": "brainstine_bpe",
+        "max_vocab_size": 32,
+        "special_tokens": SPECIAL_TOKENS,
+        "token_to_id": {
+            PAD_TOKEN: 0,
+            UNK_TOKEN: 1,
+            BOS_TOKEN: 2,
+            EOS_TOKEN: 3,
+            "a": 4,
+            "b": 5,
+            "ab": 6,
+        },
+        "merges": [["a", "b"]],
+    }
+    v1_path.write_text(json.dumps(v1_payload), encoding="utf-8")
+    loaded = BrainstineTokenizer.load(v1_path)
+    assert loaded.byte_fallback is False
+    assert loaded.encode("ab") == [6]
+    assert loaded.encode("z") == [loaded.unk_token_id]
 
 
 def test_load_rejects_corrupted_vocab_exceeding_max_size():
@@ -110,3 +163,5 @@ def test_load_rejects_corrupted_vocab_exceeding_max_size():
                 "gap": 9,
             },
         )
+    with pytest.raises(ValueError, match="at least 260"):
+        BrainstineTokenizer(vocab_size=100, byte_fallback=True)

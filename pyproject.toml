@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainstine-model-lab"
-version = "0.2.0"
+version = "0.2.1"
 description = "Brainstine independent decoder-only Transformer language model (Phase 2 architecture, tokenizer, training, checkpoints, and generation)."
 readme = "docs/PHASE_2_ARCHITECTURE.md"
 requires-python = ">=3.10"
