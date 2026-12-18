@@ -119,6 +119,10 @@ def migrate_checkpoint_dict(checkpoint: Dict[str, Any]) -> Dict[str, Any]:
         migrated.setdefault("tokenizer_metadata", {})
         migrated.setdefault("dataset_metadata", {})
         migrated.setdefault("extra_metadata", {})
+        migrated.setdefault(
+            "total_tokens_seen",
+            int((migrated.get("extra_metadata") or {}).get("total_non_pad_tokens_seen", 0)),
+        )
         return migrated
     if version == 1:
         migrated = dict(checkpoint)
@@ -130,6 +134,7 @@ def migrate_checkpoint_dict(checkpoint: Dict[str, Any]) -> Dict[str, Any]:
         migrated.setdefault("dataset_metadata", {})
         migrated.setdefault("micro_step", int(migrated.get("step", 0)))
         migrated.setdefault("extra_metadata", {})
+        migrated.setdefault("total_tokens_seen", 0)
         return migrated
     raise CheckpointCompatibilityError(
         f"Unsupported checkpoint format_version {version!r}; "
@@ -192,6 +197,7 @@ def save_checkpoint(
         "step": int(step),
         "micro_step": int(step if micro_step is None else micro_step),
         "epoch": int(epoch),
+        "total_tokens_seen": int(safe_extra.get("total_non_pad_tokens_seen", 0)),
         "parameter_count": int(model.num_parameters),
         "model_config": model_config_dict,
         "model_state_dict": _cpu_state_dict(model.state_dict()),
@@ -218,6 +224,7 @@ def save_checkpoint(
         "step": int(step),
         "micro_step": int(step if micro_step is None else micro_step),
         "epoch": int(epoch),
+        "total_tokens_seen": int(safe_extra.get("total_non_pad_tokens_seen", 0)),
         "parameter_count": int(model.num_parameters),
         "has_optimizer_state": optimizer is not None,
         "has_scheduler_state": scheduler is not None,
@@ -338,12 +345,15 @@ def verify_checkpoint_integrity(checkpoint_path: Union[str, Path]) -> Dict[str, 
         "valid": True,
         "format_version": migrated["format_version"],
         "step": int(migrated.get("step", 0)),
+        "micro_step": int(migrated.get("micro_step", migrated.get("step", 0))),
         "epoch": int(migrated.get("epoch", 0)),
+        "total_tokens_seen": int(migrated.get("total_tokens_seen", 0)),
         "tensor_count": tensor_count,
         "vocab_size": ckpt_config.vocab_size,
         "has_optimizer_state": migrated.get("optimizer_state_dict") is not None,
         "has_scheduler_state": migrated.get("scheduler_state_dict") is not None,
         "has_scaler_state": migrated.get("scaler_state_dict") is not None,
+        "has_rng_state": bool(migrated.get("rng_state")),
         "has_tokenizer_metadata": bool(migrated.get("tokenizer_metadata")),
         "has_dataset_metadata": bool(migrated.get("dataset_metadata")),
     }

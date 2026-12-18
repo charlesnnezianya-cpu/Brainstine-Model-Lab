@@ -423,10 +423,10 @@ def test_real_cc0_pilot_corpus_12_stage_end_to_end(tmp_path):
     assert res2.final_val_metrics["val_loss"] < res1.initial_val_metrics["val_loss"]
 
 
-def test_phase4_colab_notebook_has_all_13_sections():
+def test_colab_notebook_has_ordered_sections():
     nb_path = Path(__file__).resolve().parent.parent / "notebooks" / "brainstine_colab.ipynb"
     data = json.loads(nb_path.read_text(encoding="utf-8"))
     source = "\n".join("".join(cell["source"]) for cell in data["cells"])
-    assert "Phase 4 Training & GPU Pilot Workbench" in source
-    for num in range(1, 14):
+    assert "Brainstine Model Lab" in source
+    for num in range(1, 12):
         assert f"# Section {num}:" in source

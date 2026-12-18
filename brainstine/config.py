@@ -189,6 +189,7 @@ class TrainingConfig:
     adam_eps: float = 1e-8
     max_grad_norm: float = 1.0
     max_steps: int = 100
+    max_tokens: Optional[int] = None
     eval_interval: int = 25
     checkpoint_interval: int = 50
     log_interval: int = 10
@@ -231,6 +232,8 @@ class TrainingConfig:
             raise ValueError(f"max_grad_norm must be positive, got {self.max_grad_norm}.")
         if self.max_steps < 0:
             raise ValueError(f"max_steps must be non-negative, got {self.max_steps}.")
+        if self.max_tokens is not None and (isinstance(self.max_tokens, bool) or self.max_tokens <= 0):
+            raise ValueError(f"max_tokens must be a positive integer or None, got {self.max_tokens!r}.")
         if self.eval_interval < 0:
             raise ValueError(f"eval_interval must be non-negative, got {self.eval_interval}.")
         if self.checkpoint_interval < 0:

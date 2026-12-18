@@ -11,7 +11,7 @@ large-scale pretraining.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -56,6 +56,10 @@ from .training import (
     select_device,
     train_accumulation_step,
 )
+
+
+class TrainingInstabilityError(RuntimeError):
+    """Raised when non-finite loss or gradient norms occur during pretraining."""
 
 
 def _normalize_doc_hash(text: str) -> bytes:
@@ -306,12 +310,20 @@ class TrainingRunResult:
     leakage_report: Dict[str, Any]
     train_history: List[Dict[str, Any]]
     eval_history: List[Dict[str, Any]]
+    checkpoint_history: List[Dict[str, Any]] = field(default_factory=list)
+    health_report: Dict[str, Any] = field(default_factory=dict)
+    stop_reason: str = "completed"
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
 
-def _step_metrics_to_dict(step: int, epoch: int, metrics: TrainingStepMetrics) -> Dict[str, Any]:
+def _step_metrics_to_dict(
+    step: int,
+    epoch: int,
+    metrics: TrainingStepMetrics,
+    tokens_processed: int = 0,
+) -> Dict[str, Any]:
     return {
         "event": "train_step",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
@@ -323,11 +335,77 @@ def _step_metrics_to_dict(step: int, epoch: int, metrics: TrainingStepMetrics) -
         "learning_rate": metrics.learning_rate,
         "num_tokens": metrics.num_tokens,
         "num_non_pad_tokens": metrics.num_non_pad_tokens,
+        "tokens_processed": int(tokens_processed),
         "num_micro_batches": metrics.num_micro_batches,
         "step_time_sec": round(metrics.step_time_sec, 6),
         "tokens_per_sec": round(metrics.tokens_per_sec, 2),
         "precision": metrics.precision,
         "peak_memory_mib": round(metrics.peak_memory_mib, 2) if metrics.peak_memory_mib is not None else None,
+    }
+
+
+def analyze_training_health(
+    train_history: Sequence[Dict[str, Any]],
+    eval_history: Sequence[Dict[str, Any]],
+    leakage_report: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Inspect loss curves, gradient norms, overfitting signals, and split leakage."""
+    non_finite_steps: List[int] = []
+    spike_steps: List[int] = []
+    losses: List[float] = []
+
+    for rec in train_history:
+        step = int(rec.get("step", 0))
+        loss = rec.get("loss")
+        grad = rec.get("grad_norm")
+        if (
+            loss is None
+            or grad is None
+            or not math.isfinite(float(loss))
+            or not math.isfinite(float(grad))
+        ):
+            non_finite_steps.append(step)
+            continue
+        loss_f = float(loss)
+        if len(losses) >= 3:
+            recent = sorted(losses[-5:])
+            median = recent[len(recent) // 2]
+            if median > 0.0 and loss_f > max(median * 2.5, median + 2.0):
+                spike_steps.append(step)
+        losses.append(loss_f)
+
+    val_losses = [
+        float(ev["val_loss"])
+        for ev in eval_history
+        if ev.get("val_loss") is not None and math.isfinite(float(ev["val_loss"]))
+    ]
+    consecutive_val_rises = 0
+    for i in range(1, len(val_losses)):
+        if val_losses[i] > val_losses[i - 1] + 1e-4:
+            consecutive_val_rises += 1
+        else:
+            consecutive_val_rises = 0
+
+    train_loss_delta = round(losses[-1] - losses[0], 6) if len(losses) >= 2 else None
+    val_loss_delta = round(val_losses[-1] - val_losses[0], 6) if len(val_losses) >= 2 else None
+    overfitting_detected = bool(
+        consecutive_val_rises >= 2
+        and train_loss_delta is not None
+        and train_loss_delta < -0.05
+    )
+    leakage_detected = bool((leakage_report or {}).get("leakage_detected", False))
+    non_finite_detected = len(non_finite_steps) > 0
+
+    return {
+        "non_finite_detected": non_finite_detected,
+        "non_finite_steps": non_finite_steps,
+        "loss_spike_steps": spike_steps,
+        "consecutive_val_rises": consecutive_val_rises,
+        "overfitting_detected": overfitting_detected,
+        "leakage_detected": leakage_detected,
+        "train_loss_delta": train_loss_delta,
+        "val_loss_delta": val_loss_delta,
+        "stable": not non_finite_detected and not leakage_detected and not overfitting_detected,
     }
 
 
@@ -474,9 +552,11 @@ def run_training_pipeline(
     t_run_start = time.perf_counter()
     train_history: List[Dict[str, Any]] = []
     eval_history: List[Dict[str, Any]] = []
+    checkpoint_history: List[Dict[str, Any]] = []
     latest_ckpt_path: Optional[Path] = None
     initial_val_dict: Optional[Dict[str, Any]] = None
     final_val_dict: Optional[Dict[str, Any]] = None
+    stop_reason = "max_steps_reached"
 
     with (
         ShardedTokenDataset(
@@ -555,7 +635,12 @@ def run_training_pipeline(
             micro_step = int(ckpt_data.get("micro_step", start_step * training_config.grad_accum_steps))
             current_epoch = int(ckpt_data.get("epoch", cursor.epoch_for_micro_step(micro_step)))
             extra = ckpt_data.get("extra_metadata") or {}
-            total_tokens_seen = int(extra.get("total_non_pad_tokens_seen", 0))
+            total_tokens_seen = int(
+                ckpt_data.get("total_tokens_seen", extra.get("total_non_pad_tokens_seen", 0))
+            )
+            prior_ckpts = extra.get("checkpoint_history")
+            if isinstance(prior_ckpts, list):
+                checkpoint_history = list(prior_ckpts)
             latest_ckpt_path = resolved_ckpt
 
         # Initial baseline evaluation (step start_step) before stepping.
@@ -579,8 +664,17 @@ def run_training_pipeline(
             if stop_after_step is not None
             else training_config.max_steps
         )
+        if stop_after_step is not None and int(stop_after_step) < training_config.max_steps:
+            stop_reason = "paused_at_stop_after_step"
+
+        max_tokens_budget = training_config.max_tokens
+        if max_tokens_budget is not None and total_tokens_seen >= max_tokens_budget:
+            stop_reason = "token_budget_already_reached"
 
         for step in range(start_step + 1, target_end_step + 1):
+            if max_tokens_budget is not None and total_tokens_seen >= max_tokens_budget:
+                stop_reason = "token_budget_reached"
+                break
             micro_batches: List[PreparedBatch] = []
             for _ in range(training_config.grad_accum_steps):
                 micro_step += 1
@@ -599,14 +693,25 @@ def run_training_pipeline(
                 amp_dtype=amp.dtype,
                 use_amp=amp.enabled,
             )
+            if not math.isfinite(step_metrics.loss) or not math.isfinite(step_metrics.grad_norm):
+                raise TrainingInstabilityError(
+                    f"Non-finite training state detected at step {step}: "
+                    f"loss={step_metrics.loss!r}, grad_norm={step_metrics.grad_norm!r}."
+                )
+
             total_tokens_seen += step_metrics.num_non_pad_tokens
             final_step = step
             last_step_metrics = step_metrics
 
-            step_record = _step_metrics_to_dict(step, current_epoch, step_metrics)
+            step_record = _step_metrics_to_dict(
+                step, current_epoch, step_metrics, tokens_processed=total_tokens_seen
+            )
             train_history.append(step_record)
 
-            is_end = step == target_end_step
+            hit_token_budget = max_tokens_budget is not None and total_tokens_seen >= max_tokens_budget
+            if hit_token_budget:
+                stop_reason = "token_budget_reached"
+            is_end = (step == target_end_step) or hit_token_budget
             is_log = training_config.log_interval > 0 and step % training_config.log_interval == 0
             if is_log or is_end:
                 if metrics_log_path is not None:
@@ -649,6 +754,16 @@ def run_training_pipeline(
                     ckpt_metrics["val_perplexity"] = last_eval_metrics["val_perplexity"]
                     ckpt_metrics["val_accuracy"] = last_eval_metrics["val_accuracy"]
 
+                ckpt_entry = {
+                    "step": int(step),
+                    "micro_step": int(micro_step),
+                    "epoch": int(current_epoch),
+                    "tokens_seen": int(total_tokens_seen),
+                    "train_loss": round(step_metrics.loss, 6),
+                    "val_loss": ckpt_metrics.get("val_loss"),
+                    "learning_rate": float(step_metrics.learning_rate),
+                }
+                next_history = [*checkpoint_history, ckpt_entry]
                 latest_ckpt_path = save_checkpoint(
                     checkpoint_dir=effective_ckpt_dir,
                     model=model,
@@ -666,14 +781,25 @@ def run_training_pipeline(
                         "total_non_pad_tokens_seen": total_tokens_seen,
                         "resolved_precision": amp.resolved_mode,
                         "resolved_device": str(device),
+                        "checkpoint_history": next_history,
                     },
                 )
+                ckpt_entry["path"] = str(latest_ckpt_path)
+                checkpoint_history.append(ckpt_entry)
                 if on_checkpoint is not None:
                     on_checkpoint(step, latest_ckpt_path)
+
+            if hit_token_budget:
+                break
 
     elapsed = max(time.perf_counter() - t_run_start, 1e-9)
     tokens_this_run = sum(r["num_non_pad_tokens"] for r in train_history)
     mem_stats = get_memory_stats(device)
+    health_report = analyze_training_health(
+        train_history=train_history,
+        eval_history=eval_history,
+        leakage_report=leakage_report,
+    )
     result = TrainingRunResult(
         start_step=start_step,
         final_step=final_step,
@@ -695,6 +821,9 @@ def run_training_pipeline(
         leakage_report=leakage_report,
         train_history=train_history,
         eval_history=eval_history,
+        checkpoint_history=checkpoint_history,
+        health_report=health_report,
+        stop_reason=stop_reason,
     )
     if summary_path is not None:
         _write_json_atomic(

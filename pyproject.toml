@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainstine-model-lab"
-version = "0.4.0"
-description = "Brainstine independent decoder-only Transformer language model (Phase 4 architecture, tokenizer, dataset pipeline, training engine, evaluation, and checkpoints)."
-readme = "docs/PHASE_4_TRAINING_INFRASTRUCTURE.md"
+version = "0.5.0"
+description = "Brainstine independent decoder-only Transformer language model (Phase 5 base pretraining, dataset pipeline, document intelligence, and evaluation)."
+readme = "docs/PHASE_5_PRETRAINING.md"
 requires-python = ">=3.10"
 dependencies = [
     "torch>=2.1.0",
@@ -20,6 +20,7 @@ dev = [
 [project.scripts]
 brainstine-data = "brainstine.cli:main"
 brainstine-train = "brainstine.train_cli:main"
+brainstine-intel = "brainstine.platform_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
