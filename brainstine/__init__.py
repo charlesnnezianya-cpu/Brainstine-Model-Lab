@@ -162,6 +162,7 @@ __all__ = [
     "evaluate_dataset_quality",
     "evaluate_step",
     "find_latest_checkpoint",
+    "generate_synthetic_dataset",
     "generate_text",
     "generate_tokens",
     "get_device_info",
