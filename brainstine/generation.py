@@ -1,0 +1,166 @@
+"""Autoregressive text generation using Brainstine's own model weights.
+
+Supports greedy decoding, temperature scaling, top-k sampling, EOS stopping,
+and strict context-window cropping. Never calls any external model or API.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Optional
+
+import torch
+import torch.nn.functional as F
+
+if TYPE_CHECKING:
+    from .model import BrainstineLM
+    from .tokenizer import BrainstineTokenizer
+
+
+@dataclass
+class GenerationConfig:
+    """Sampling and stopping settings for autoregressive generation."""
+
+    max_new_tokens: int = 32
+    temperature: float = 1.0
+    top_k: Optional[int] = None
+    do_sample: bool = True
+    eos_token_id: Optional[int] = None
+    stop_on_eos: bool = True
+
+    def __post_init__(self) -> None:
+        if self.max_new_tokens < 0:
+            raise ValueError(f"max_new_tokens must be >= 0, got {self.max_new_tokens}.")
+        if self.temperature < 0.0:
+            raise ValueError(f"temperature must be >= 0.0, got {self.temperature}.")
+        if self.top_k is not None and self.top_k <= 0:
+            raise ValueError(f"top_k must be positive when provided, got {self.top_k}.")
+
+
+@torch.no_grad()
+def generate_tokens(
+    model: "BrainstineLM",
+    input_ids: torch.Tensor,
+    max_new_tokens: int = 32,
+    temperature: float = 1.0,
+    top_k: Optional[int] = None,
+    do_sample: bool = True,
+    eos_token_id: Optional[int] = None,
+    stop_on_eos: bool = True,
+    generator: Optional[torch.Generator] = None,
+) -> torch.Tensor:
+    """Generate new token IDs autoregressively from ``model``.
+
+    Note: An untrained (randomly initialized) model will produce meaningless
+    token sequences until it is pretrained on a real corpus.
+    """
+    cfg = GenerationConfig(
+        max_new_tokens=max_new_tokens,
+        temperature=temperature,
+        top_k=top_k,
+        do_sample=do_sample,
+        eos_token_id=model.config.eos_token_id if eos_token_id is None else eos_token_id,
+        stop_on_eos=stop_on_eos,
+    )
+
+    if input_ids.ndim == 1:
+        sequences = input_ids.unsqueeze(0)
+        squeeze_output = True
+    elif input_ids.ndim == 2:
+        sequences = input_ids
+        squeeze_output = False
+    else:
+        raise ValueError(
+            f"input_ids must be 1D (seq_len,) or 2D (batch, seq_len), got {tuple(input_ids.shape)}."
+        )
+
+    if sequences.shape[0] == 0 or sequences.shape[1] == 0:
+        raise ValueError("input_ids prompt must be non-empty.")
+
+    device = next(model.parameters()).device
+    sequences = sequences.to(device=device, dtype=torch.long).clone()
+
+    if cfg.max_new_tokens == 0:
+        return sequences.squeeze(0) if squeeze_output else sequences
+
+    was_training = model.training
+    model.eval()
+    try:
+        batch_size = sequences.shape[0]
+        finished = torch.zeros(batch_size, dtype=torch.bool, device=device)
+        effective_eos = cfg.eos_token_id
+        context_limit = model.config.context_length
+        pad_id = model.config.pad_token_id
+
+        for _ in range(cfg.max_new_tokens):
+            # Enforce the model's context-window limit by keeping the latest tokens.
+            model_input = sequences[:, -context_limit:]
+            output = model(model_input)
+            next_logits = output.logits[:, -1, :].float()
+
+            if not cfg.do_sample or cfg.temperature == 0.0:
+                next_tokens = torch.argmax(next_logits, dim=-1, keepdim=True)
+            else:
+                scaled_logits = next_logits / cfg.temperature
+                if cfg.top_k is not None:
+                    k = min(cfg.top_k, scaled_logits.size(-1))
+                    top_values, _ = torch.topk(scaled_logits, k, dim=-1)
+                    cutoff = top_values[:, -1:].expand_as(scaled_logits)
+                    scaled_logits = scaled_logits.masked_fill(scaled_logits < cutoff, float("-inf"))
+                probs = F.softmax(scaled_logits, dim=-1)
+                next_tokens = torch.multinomial(probs, num_samples=1, generator=generator)
+
+            if cfg.stop_on_eos and effective_eos is not None:
+                # Finished sequences emit PAD while remaining batch items continue.
+                next_tokens = torch.where(
+                    finished.unsqueeze(1),
+                    torch.full_like(next_tokens, pad_id),
+                    next_tokens,
+                )
+
+            sequences = torch.cat([sequences, next_tokens], dim=1)
+
+            if cfg.stop_on_eos and effective_eos is not None:
+                finished = finished | (next_tokens.squeeze(1) == effective_eos)
+                if bool(finished.all().item()):
+                    break
+    finally:
+        if was_training:
+            model.train()
+
+    return sequences.squeeze(0) if squeeze_output else sequences
+
+
+@torch.no_grad()
+def generate_text(
+    model: "BrainstineLM",
+    tokenizer: "BrainstineTokenizer",
+    prompt: str,
+    max_new_tokens: int = 32,
+    temperature: float = 1.0,
+    top_k: Optional[int] = None,
+    do_sample: bool = True,
+    add_bos: bool = True,
+    stop_on_eos: bool = True,
+    skip_special_tokens: bool = True,
+    generator: Optional[torch.Generator] = None,
+) -> str:
+    """Encode a text prompt, generate continuation tokens with ``model``, and decode."""
+    prompt_ids = tokenizer.encode(prompt, add_bos=add_bos, add_eos=False)
+    if not prompt_ids:
+        raise ValueError("Prompt encoded to an empty token sequence.")
+
+    device = next(model.parameters()).device
+    input_tensor = torch.tensor(prompt_ids, dtype=torch.long, device=device)
+    output_ids = generate_tokens(
+        model=model,
+        input_ids=input_tensor,
+        max_new_tokens=max_new_tokens,
+        temperature=temperature,
+        top_k=top_k,
+        do_sample=do_sample,
+        eos_token_id=tokenizer.eos_token_id,
+        stop_on_eos=stop_on_eos,
+        generator=generator,
+    )
+    return tokenizer.decode(output_ids.tolist(), skip_special_tokens=skip_special_tokens)

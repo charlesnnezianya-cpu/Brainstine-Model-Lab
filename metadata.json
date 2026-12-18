@@ -1,0 +1,6 @@
+{
+  "name": "Brainstine Model Lab",
+  "description": "Independent decoder-only Transformer language model architecture, tokenizer, training loop, checkpointing, and tests (Phase 2).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
