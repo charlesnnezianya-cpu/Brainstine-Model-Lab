@@ -97,17 +97,32 @@ def _restore_python_rng(raw: str) -> None:
 
 
 def build_tokenizer_metadata(tokenizer: Any) -> Dict[str, Any]:
-    """Extract JSON-safe tokenizer compatibility metadata for checkpoints."""
-    return {
+    """Extract JSON-safe tokenizer compatibility metadata (specials + vocab hash) for checkpoints."""
+    meta: Dict[str, Any] = {
         "vocab_size": int(tokenizer.vocab_size),
         "max_vocab_size": int(getattr(tokenizer, "max_vocab_size", tokenizer.vocab_size)),
         "byte_fallback": bool(getattr(tokenizer, "byte_fallback", False)),
-        "format_version": 2 if getattr(tokenizer, "byte_fallback", False) else 1,
+        "format_version": int(
+            getattr(
+                tokenizer,
+                "format_version",
+                2 if getattr(tokenizer, "byte_fallback", False) else 1,
+            )
+        ),
+        "special_tokens": dict(getattr(tokenizer, "special_tokens", {})),
         "pad_token_id": int(tokenizer.pad_token_id),
         "unk_token_id": int(tokenizer.unk_token_id),
         "bos_token_id": int(tokenizer.bos_token_id),
         "eos_token_id": int(tokenizer.eos_token_id),
     }
+    for attr in ("system_token_id", "user_token_id", "assistant_token_id", "end_turn_token_id"):
+        val = getattr(tokenizer, attr, None)
+        if val is not None:
+            meta[attr] = int(val)
+    vocab_sha = getattr(tokenizer, "vocab_sha256", None)
+    if isinstance(vocab_sha, str) and vocab_sha:
+        meta["vocab_sha256"] = vocab_sha
+    return meta
 
 
 def migrate_checkpoint_dict(checkpoint: Dict[str, Any]) -> Dict[str, Any]:
@@ -300,15 +315,36 @@ def validate_checkpoint_compatibility(
         saved_tok = checkpoint.get("tokenizer_metadata") or {}
         if saved_tok:
             tok_mismatches: List[str] = []
-            for key in ("vocab_size", "byte_fallback", "pad_token_id", "bos_token_id", "eos_token_id"):
+            for key in (
+                "vocab_size",
+                "byte_fallback",
+                "pad_token_id",
+                "unk_token_id",
+                "bos_token_id",
+                "eos_token_id",
+                "special_tokens",
+                "vocab_sha256",
+            ):
                 if key in expected_tokenizer_metadata and key in saved_tok:
                     if saved_tok[key] != expected_tokenizer_metadata[key]:
                         tok_mismatches.append(
                             f"{key}: checkpoint={saved_tok[key]!r}, expected={expected_tokenizer_metadata[key]!r}"
                         )
+            # Legacy v1/v2 checkpoints did not reserve [SYSTEM]/[USER]/[ASSISTANT]/[END_TURN] at 4..7.
+            if (
+                "special_tokens" in expected_tokenizer_metadata
+                and "special_tokens" not in saved_tok
+                and saved_tok.get("format_version", 2) != expected_tokenizer_metadata.get("format_version")
+            ):
+                tok_mismatches.append(
+                    "special_tokens: legacy checkpoint lacks atomic v3 conversation special tokens "
+                    "([SYSTEM], [USER], [ASSISTANT], [END_TURN]); re-shard and pretrain from scratch "
+                    "using the v3 tokenizer."
+                )
             if tok_mismatches:
                 raise CheckpointCompatibilityError(
-                    "Checkpoint tokenizer metadata is incompatible: " + "; ".join(tok_mismatches)
+                    "Checkpoint tokenizer metadata is incompatible (re-train/migrate required when "
+                    "special-token IDs or vocabulary hash change): " + "; ".join(tok_mismatches)
                 )
 
     if model is not None:

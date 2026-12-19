@@ -509,11 +509,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_stages.add_argument("--batch-size", type=int, default=2)
     p_stages.add_argument("--seq-len", type=int, default=24)
     p_stages.add_argument("--grad-accum-steps", type=int, default=2)
-    p_stages.add_argument("--stage-b-steps", type=int, default=16)
-    p_stages.add_argument("--stage-b-max-tokens", type=int, default=1600)
-    p_stages.add_argument("--stage-c-steps", type=int, default=5000)
-    p_stages.add_argument("--stage-c-max-tokens", type=int, default=20000000)
-    p_stages.add_argument("--min-stage-c-tokens", type=int, default=100000)
+    p_stages.add_argument("--stage-b-steps", type=int, default=16, help="Optimizer steps for Stage B pilot.")
+    p_stages.add_argument("--stage-b-max-tokens", type=int, default=1600, help="Max processed non-pad tokens for Stage B pilot.")
+    p_stages.add_argument(
+        "--stage-c-steps",
+        type=int,
+        default=2442,
+        help="Optimizer steps for Stage C (default 2442 aligns with 20M processed tokens at 8,192 tok/step).",
+    )
+    p_stages.add_argument(
+        "--stage-c-max-tokens",
+        type=int,
+        default=20000000,
+        help="Hard cap on processed non-pad tokens for Stage C (default 20,000,000).",
+    )
+    p_stages.add_argument(
+        "--min-stage-c-tokens",
+        type=int,
+        default=100000,
+        help="Minimum unique training corpus tokens in dataset shards required to unlock Stage C.",
+    )
     p_stages.add_argument("--run-stage-c", action="store_true")
     p_stages.add_argument("--skip-resume-verify", action="store_true")
     p_stages.add_argument("--allow-undocumented-licenses", action="store_true")

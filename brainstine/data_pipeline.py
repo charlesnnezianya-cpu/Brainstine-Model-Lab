@@ -38,6 +38,7 @@ ALLOWED_LICENSES: Tuple[str, ...] = (
     "CC-BY-SA-4.0",
     "CC-BY-3.0",
     "CC-BY-SA-3.0",
+    "ODC-By-1.0",
     "MIT",
     "Apache-2.0",
     "BSD-2-Clause",
@@ -47,12 +48,25 @@ ALLOWED_LICENSES: Tuple[str, ...] = (
     "User-Provided-Permitted",
 )
 
+ATTRIBUTION_REQUIRED_LICENSES: Tuple[str, ...] = (
+    "ODC-By-1.0",
+    "CC-BY-4.0",
+    "CC-BY-SA-4.0",
+    "CC-BY-3.0",
+    "CC-BY-SA-3.0",
+)
+
 ALLOWED_SOURCE_TYPES: Tuple[str, ...] = (
     "public_domain",
     "permissive_educational",
     "open_scientific",
     "licensed_reference",
     "user_provided",
+)
+
+PROVENANCE_STATUS_VALUES: Tuple[str, ...] = (
+    "verified_external",
+    "project_self_asserted",
 )
 
 _DISALLOWED_LICENSE_KEYWORDS = (
@@ -65,6 +79,18 @@ _DISALLOWED_LICENSE_KEYWORDS = (
     "restricted",
     "non-commercial-only",
 )
+
+_GENERIC_PLACEHOLDERS = {
+    "",
+    "unknown",
+    "unclear",
+    "none",
+    "n/a",
+    "na",
+    "unspecified",
+    "tbd",
+    "-",
+}
 
 # Strict HTML tag whitelist so math/code expressions like `a < b` or `x < 5 and y > 2` stay intact.
 _HTML_BLOCK_SCRIPT_STYLE_RE = re.compile(
@@ -92,6 +118,26 @@ class DataImportError(ValueError):
     """Raised when a dataset file is unreadable, unsupported, or corrupt."""
 
 
+def classify_provenance_status(source_url: str, provenance_status: Optional[str] = None) -> str:
+    """Classify provenance as verified external URL vs project-asserted/local origin."""
+    cleaned_url = (source_url or "").strip().lower()
+    is_external_http = cleaned_url.startswith(("https://", "http://")) and not any(
+        local in cleaned_url for local in ("//localhost", "//127.0.0.1", "//example.com")
+    )
+    if provenance_status is not None:
+        status = provenance_status.strip()
+        if status not in PROVENANCE_STATUS_VALUES:
+            raise LicensingError(
+                f"Unsupported provenance_status {status!r}; allowed: {PROVENANCE_STATUS_VALUES}."
+            )
+        if status == "verified_external" and not is_external_http:
+            raise LicensingError(
+                f"provenance_status='verified_external' requires an external http(s):// source_url, got {source_url!r}."
+            )
+        return status
+    return "verified_external" if is_external_http else "project_self_asserted"
+
+
 @dataclass
 class DatasetSource:
     """Provenance and licensing metadata for a registered dataset source."""
@@ -107,6 +153,7 @@ class DatasetSource:
     source_type: str = "user_provided"
     local_path: Optional[str] = None
     sha256: Optional[str] = None
+    provenance_status: Optional[str] = None
 
     def __post_init__(self) -> None:
         self.validate()
@@ -116,17 +163,30 @@ class DatasetSource:
             raise LicensingError("Dataset source name must be non-empty.")
         if not self.source_url or not self.source_url.strip():
             raise LicensingError(f"Source {self.name!r} must include a source_url (or file:// URI).")
-        if not self.attribution or not self.attribution.strip():
-            raise LicensingError(f"Source {self.name!r} must specify attribution.")
+        if self.source_url.strip().lower() in _GENERIC_PLACEHOLDERS:
+            raise LicensingError(f"Source {self.name!r} has an invalid/placeholder source_url: {self.source_url!r}.")
+        if not self.attribution or self.attribution.strip().lower() in _GENERIC_PLACEHOLDERS:
+            raise LicensingError(f"Source {self.name!r} must specify non-generic attribution.")
         if not self.language or not self.language.strip():
             raise LicensingError(f"Source {self.name!r} must specify language.")
+        if not self.download_date or not self.download_date.strip():
+            raise LicensingError(f"Source {self.name!r} must specify download_date / retrieval date.")
         if not self.version or not self.version.strip():
             raise LicensingError(f"Source {self.name!r} must specify version.")
         if self.source_type not in ALLOWED_SOURCE_TYPES:
             raise LicensingError(
                 f"Unsupported source_type {self.source_type!r}; allowed: {ALLOWED_SOURCE_TYPES}."
             )
-        validate_license(self.license, source_name=self.name)
+        self.license = validate_license(
+            self.license,
+            source_name=self.name,
+            attribution=self.attribution,
+            source_url=self.source_url,
+            require_attribution=True,
+        )
+        self.provenance_status = classify_provenance_status(
+            self.source_url, provenance_status=self.provenance_status
+        )
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -136,8 +196,14 @@ class DatasetSource:
         return cls(**data)
 
 
-def validate_license(license_id: str, source_name: str = "") -> str:
-    """Reject missing, unclear, copyrighted, or non-allowlisted licenses."""
+def validate_license(
+    license_id: str,
+    source_name: str = "",
+    attribution: Optional[str] = None,
+    source_url: Optional[str] = None,
+    require_attribution: bool = False,
+) -> str:
+    """Reject missing, unclear, copyrighted, or non-allowlisted licenses and enforce attribution when required."""
     label = f" for source {source_name!r}" if source_name else ""
     if not isinstance(license_id, str) or not license_id.strip():
         raise LicensingError(f"Missing license{label}; unclear licensing is rejected.")
@@ -152,6 +218,19 @@ def validate_license(license_id: str, source_name: str = "") -> str:
         raise LicensingError(
             f"License {cleaned!r}{label} is not in ALLOWED_LICENSES {ALLOWED_LICENSES}."
         )
+    if cleaned in ATTRIBUTION_REQUIRED_LICENSES:
+        if require_attribution or attribution is not None:
+            attr_clean = (attribution or "").strip()
+            if not attr_clean or attr_clean.lower() in _GENERIC_PLACEHOLDERS:
+                raise LicensingError(
+                    f"License {cleaned!r}{label} requires explicit attribution metadata."
+                )
+        if require_attribution or source_url is not None:
+            url_clean = (source_url or "").strip()
+            if not url_clean or url_clean.lower() in _GENERIC_PLACEHOLDERS:
+                raise LicensingError(
+                    f"License {cleaned!r}{label} requires an explicit source_url."
+                )
     return cleaned
 
 
@@ -369,7 +448,7 @@ def import_dataset_file(
     tmp_path = out_path.with_name(f".{out_path.name}.tmp")
     stats = ImportStats(source_name=source.name, input_path=str(src_path), format=fmt)
 
-    def emit(handle: Any, raw_text: Optional[str], malformed: bool) -> None:
+    def emit(handle: Any, raw_text: Optional[str], malformed: bool, per_rec_meta: Optional[Dict[str, Any]] = None) -> None:
         stats.records_read += 1
         if malformed or raw_text is None:
             stats.malformed_records += 1
@@ -378,13 +457,59 @@ def import_dataset_file(
             stats.empty_records += 1
             return
         stats.records_written += 1
-        record = {
-            "doc_id": f"{source.name}:{stats.records_written:08d}",
-            "source": source.name,
-            "license": source.license,
-            "language": source.language,
+        meta = per_rec_meta or {}
+        rec_license = str(meta.get("license") or source.license).strip()
+        rec_attr = str(meta.get("attribution") or source.attribution).strip()
+        rec_url = str(meta.get("source_url") or source.source_url).strip()
+        # Enforce strict per-record license & attribution without relabeling (e.g., never rewrite CC-BY/ODC-By as CC0).
+        validate_license(
+            rec_license,
+            source_name=str(meta.get("source") or source.name),
+            attribution=rec_attr,
+            source_url=rec_url,
+            require_attribution=True,
+        )
+        record: Dict[str, Any] = {
+            "doc_id": str(meta.get("doc_id") or f"{source.name}:{stats.records_written:08d}"),
+            "source": str(meta.get("source") or meta.get("source_name") or source.name),
+            "source_url": rec_url,
+            "license": rec_license,
+            "attribution": rec_attr,
+            "download_date": str(meta.get("download_date") or source.download_date),
+            "language": str(meta.get("language") or source.language),
+            "provenance_status": classify_provenance_status(
+                rec_url, provenance_status=meta.get("provenance_status") or source.provenance_status
+            ),
+            "processing_history": [
+                *(list(meta.get("processing_history") or []) if isinstance(meta.get("processing_history"), list) else []),
+                {
+                    "stage": "import",
+                    "format": fmt,
+                    "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                },
+            ],
             "text": raw_text,
         }
+        for opt_key in (
+            "title",
+            "subject",
+            "domain",
+            "category_id",
+            "topic",
+            "collection",
+            "author_publisher",
+            "publication_date",
+            "pageid",
+            "revid",
+            "revision_timestamp",
+            "api_endpoint",
+            "fetched_at_utc",
+            "license_evidence_url",
+            "share_alike_required",
+            "commercial_use",
+        ):
+            if opt_key in meta and meta[opt_key] is not None and meta[opt_key] != "":
+                record[opt_key] = meta[opt_key]
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     with tmp_path.open("w", encoding="utf-8") as out_handle:
@@ -421,7 +546,7 @@ def import_dataset_file(
                     if isinstance(obj, str):
                         emit(out_handle, obj, False)
                     elif isinstance(obj, dict) and isinstance(obj.get(text_field), str):
-                        emit(out_handle, obj[text_field], False)
+                        emit(out_handle, obj[text_field], False, per_rec_meta=obj)
                     else:
                         emit(out_handle, None, True)
         elif fmt == "json":
@@ -617,11 +742,14 @@ def clean_corpus_stream(
     tmp_path = out_path.with_name(f".{out_path.name}.tmp")
 
     with tmp_path.open("w", encoding="utf-8") as handle:
+        clean_ts = datetime.now(timezone.utc).isoformat()
         for record in iter_jsonl_records(input_jsonl):
             cleaned = clean_text(record.get("text", ""), config=cfg, stats=stats)
             if cleaned is None:
                 continue
-            out_record = {**record, "text": cleaned}
+            history = list(record.get("processing_history") or [])
+            history.append({"stage": "clean", "timestamp_utc": clean_ts})
+            out_record = {**record, "text": cleaned, "processing_history": history}
             handle.write(json.dumps(out_record, ensure_ascii=False) + "\n")
 
     tmp_path.replace(out_path)
@@ -763,7 +891,10 @@ def deduplicate_corpus_stream(
                 continue
 
             stats.kept += 1
-            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+            history = list(record.get("processing_history") or [])
+            history.append({"stage": "deduplicate", "timestamp_utc": datetime.now(timezone.utc).isoformat()})
+            out_record = {**record, "processing_history": history}
+            handle.write(json.dumps(out_record, ensure_ascii=False) + "\n")
 
     tmp_path.replace(out_path)
     return stats
@@ -1135,9 +1266,32 @@ def build_shards_from_doc_jsonl(
     )
 
     sources_seen: Set[str] = set()
+    licenses_seen: Set[str] = set()
+    provenance_counts: Counter[str] = Counter()
+    retrieval_dates: Set[str] = set()
+    processing_stages: Set[str] = set()
     for rec in iter_jsonl_records(input_jsonl):
         if rec.get("source"):
             sources_seen.add(str(rec["source"]))
+        if rec.get("license"):
+            licenses_seen.add(
+                validate_license(
+                    str(rec["license"]),
+                    source_name=str(rec.get("source", "")),
+                    attribution=rec.get("attribution"),
+                    source_url=rec.get("source_url"),
+                    require_attribution=str(rec["license"]).strip() in ATTRIBUTION_REQUIRED_LICENSES,
+                )
+            )
+        if rec.get("download_date"):
+            retrieval_dates.add(str(rec["download_date"]))
+        if rec.get("provenance_status"):
+            provenance_counts[str(rec["provenance_status"])] += 1
+        elif rec.get("source_url"):
+            provenance_counts[classify_provenance_status(str(rec["source_url"]))] += 1
+        for evt in rec.get("processing_history") or []:
+            if isinstance(evt, dict) and evt.get("stage"):
+                processing_stages.add(str(evt["stage"]))
 
     source_metadata: List[Dict[str, Any]] = []
     if registry is not None:
@@ -1147,6 +1301,10 @@ def build_shards_from_doc_jsonl(
 
     dataset_meta = {
         "sources": sorted(sources_seen),
+        "licenses": sorted(licenses_seen),
+        "retrieval_dates": sorted(retrieval_dates),
+        "provenance_breakdown": dict(sorted(provenance_counts.items())),
+        "processing_history": sorted(processing_stages | {"shard"}),
         "source_details": source_metadata,
         "split_seed": seed,
         "val_fraction": val_fraction,

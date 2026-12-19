@@ -511,6 +511,7 @@ def build_dataset_coverage_report(
         "non_coding_majority": sft_audit["non_coding_majority"],
         "coding_fraction": sft_audit["coding_fraction"],
         "leakage_detected": sft_audit["leakage_report"]["leakage_detected"],
+        "token_masking_summary": sft_audit.get("token_masking_summary"),
         "underrepresented_domains": underrep_sft_domains,
         "underrepresented_categories": underrep_sft_categories,
         "data_expansion_strategy": expansion_strategy,

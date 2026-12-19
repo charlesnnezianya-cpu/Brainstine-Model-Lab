@@ -1,0 +1,246 @@
+{
+  "model_config": {
+    "vocab_size": 4096,
+    "context_length": 256,
+    "d_model": 256,
+    "n_layers": 6,
+    "n_heads": 8,
+    "d_ff": 1024,
+    "dropout": 0.1,
+    "bias": true,
+    "tie_weights": true,
+    "norm_eps": 1e-05,
+    "pos_encoding": "learned",
+    "pad_token_id": 0,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "init_std": 0.02
+  },
+  "training_config": {
+    "batch_size": 2,
+    "seq_len": 256,
+    "learning_rate": 0.001,
+    "min_learning_rate": 3e-05,
+    "warmup_steps": 0,
+    "lr_schedule": "cosine",
+    "grad_accum_steps": 1,
+    "weight_decay": 0.1,
+    "betas": [
+      0.9,
+      0.95
+    ],
+    "adam_eps": 1e-08,
+    "max_grad_norm": 1.0,
+    "max_steps": 5,
+    "max_tokens": null,
+    "eval_interval": 25,
+    "checkpoint_interval": 50,
+    "log_interval": 10,
+    "seed": 42,
+    "dataset_dir": "/app/applet/data/corpus_phase11/shards",
+    "train_manifest": null,
+    "val_manifest": null,
+    "tokenizer_path": null,
+    "checkpoint_dir": "/app/applet/data/corpus_phase11/pilot_test_ckpt",
+    "device": "cpu",
+    "mixed_precision": "none",
+    "isolate_documents": false
+  },
+  "device_info": {
+    "device": "cpu",
+    "cuda_available": false,
+    "torch_version": "2.16.0+cpu",
+    "bf16_supported": false
+  },
+  "result": {
+    "start_step": 0,
+    "final_step": 5,
+    "final_epoch": 0,
+    "total_micro_steps": 5,
+    "total_non_pad_tokens_seen": 2560,
+    "elapsed_sec": 25.8811,
+    "mean_tokens_per_sec": 98.91,
+    "resolved_device": "cpu",
+    "resolved_precision": "fp32",
+    "fallback_reason": null,
+    "peak_memory_mib": null,
+    "initial_val_metrics": {
+      "event": "eval",
+      "timestamp_utc": "2026-12-19T16:50:45.083736+00:00",
+      "step": 0,
+      "epoch": 0,
+      "val_loss": 8.397604,
+      "val_perplexity": 4436.422834,
+      "val_accuracy": 0.000303,
+      "val_correct_tokens": 10,
+      "val_num_non_pad_tokens": 32956,
+      "eval_time_sec": 13.81695,
+      "eval_tokens_per_sec": 2385.19
+    },
+    "final_val_metrics": {
+      "event": "eval",
+      "timestamp_utc": "2026-12-19T16:50:56.902661+00:00",
+      "step": 5,
+      "epoch": 0,
+      "val_loss": 6.286488,
+      "val_perplexity": 537.263387,
+      "val_accuracy": 0.387274,
+      "val_correct_tokens": 12763,
+      "val_num_non_pad_tokens": 32956,
+      "eval_time_sec": 8.835144,
+      "eval_tokens_per_sec": 3730.1
+    },
+    "latest_checkpoint": "/app/applet/data/corpus_phase11/pilot_test_ckpt/brainstine_step_000005.pt",
+    "metrics_log_path": "/app/applet/data/corpus_phase11/pilot_test_ckpt/train_metrics.jsonl",
+    "summary_path": "/app/applet/data/corpus_phase11/pilot_test_ckpt/run_summary.json",
+    "dataset_validation": {
+      "dataset_dir": "/app/applet/data/corpus_phase11/shards",
+      "vocab_size": 4096,
+      "splits": {
+        "train": {
+          "num_shards": 3,
+          "num_tokens": 294160
+        },
+        "val": {
+          "num_shards": 1,
+          "num_tokens": 33085
+        }
+      },
+      "valid": true
+    },
+    "leakage_report": {
+      "skipped": true
+    },
+    "train_history": [
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:50:45.710245+00:00",
+        "step": 1,
+        "epoch": 0,
+        "loss": 8.391112,
+        "perplexity": 4407.717795,
+        "grad_norm": 20.354258,
+        "learning_rate": 0.001,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 512,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.62534,
+        "tokens_per_sec": 818.75,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:50:46.312730+00:00",
+        "step": 2,
+        "epoch": 0,
+        "loss": 7.022761,
+        "perplexity": 1121.880243,
+        "grad_norm": 9.269506,
+        "learning_rate": 0.0008579467888754755,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 1024,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.601794,
+        "tokens_per_sec": 850.79,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:50:46.964401+00:00",
+        "step": 3,
+        "epoch": 0,
+        "loss": 6.48446,
+        "perplexity": 654.88515,
+        "grad_norm": 6.109005,
+        "learning_rate": 0.000515,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 1536,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.650915,
+        "tokens_per_sec": 786.59,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:50:47.508235+00:00",
+        "step": 4,
+        "epoch": 0,
+        "loss": 6.463608,
+        "perplexity": 641.370817,
+        "grad_norm": 5.512755,
+        "learning_rate": 0.0001720532111245245,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 2048,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.543117,
+        "tokens_per_sec": 942.71,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:50:48.067026+00:00",
+        "step": 5,
+        "epoch": 0,
+        "loss": 6.276227,
+        "perplexity": 531.778219,
+        "grad_norm": 5.877841,
+        "learning_rate": 3e-05,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 2560,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.55806,
+        "tokens_per_sec": 917.46,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      }
+    ],
+    "eval_history": [
+      {
+        "event": "eval",
+        "timestamp_utc": "2026-12-19T16:50:56.902661+00:00",
+        "step": 5,
+        "epoch": 0,
+        "val_loss": 6.286488,
+        "val_perplexity": 537.263387,
+        "val_accuracy": 0.387274,
+        "val_correct_tokens": 12763,
+        "val_num_non_pad_tokens": 32956,
+        "eval_time_sec": 8.835144,
+        "eval_tokens_per_sec": 3730.1
+      }
+    ],
+    "checkpoint_history": [
+      {
+        "step": 5,
+        "micro_step": 5,
+        "epoch": 0,
+        "tokens_seen": 2560,
+        "train_loss": 6.276227,
+        "val_loss": 6.286488,
+        "learning_rate": 3e-05,
+        "path": "/app/applet/data/corpus_phase11/pilot_test_ckpt/brainstine_step_000005.pt"
+      }
+    ],
+    "health_report": {
+      "non_finite_detected": false,
+      "non_finite_steps": [],
+      "loss_spike_steps": [],
+      "consecutive_val_rises": 0,
+      "overfitting_detected": false,
+      "leakage_detected": false,
+      "train_loss_delta": -2.114885,
+      "val_loss_delta": null,
+      "stable": true
+    },
+    "stop_reason": "max_steps_reached"
+  }
+}

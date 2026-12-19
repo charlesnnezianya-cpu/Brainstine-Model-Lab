@@ -278,3 +278,65 @@ def test_quality_reports_split_isolation_checksums_and_cli(tmp_path):
     shard0.write_bytes(bytes(data))
     with pytest.raises(DatasetError, match="Checksum mismatch"):
         validate_dataset_dir(work / "shards", verify_checksums=True)
+
+
+def test_licensing_provenance_classification_and_processing_history(tmp_path):
+    reg = DatasetRegistry()
+    ext_src = DatasetSource(
+        name="open_sci_odc",
+        source_url="https://example.org/datasets/open_science_odc",
+        license="ODC-By-1.0",
+        attribution="Open Science Collective (2026), licensed ODC-By-1.0.",
+        language="en",
+        download_date="2026-12-18",
+        version="1.0",
+        source_type="open_scientific",
+    )
+    assert ext_src.provenance_status == "verified_external"
+    reg.register(ext_src)
+
+    local_src = _make_source("local_fixture", "CC0-1.0")
+    assert local_src.provenance_status == "project_self_asserted"
+
+    # Generic placeholder attributions/URLs and empty attribution on ODC-By must be rejected.
+    with pytest.raises(LicensingError):
+        DatasetSource(
+            name="bad_placeholder",
+            source_url="https://example.org/ds",
+            license="ODC-By-1.0",
+            attribution="unknown",
+            language="en",
+            download_date="2026-12-18",
+            version="1.0",
+        )
+    with pytest.raises(LicensingError):
+        DatasetSource(
+            name="bad_url",
+            source_url="n/a",
+            license="CC0-1.0",
+            attribution="Brainstine Fixture Author",
+            language="en",
+            download_date="2026-12-18",
+            version="1.0",
+        )
+
+    raw = tmp_path / "raw_odc.jsonl"
+    raw.write_text(
+        json.dumps({"text": "Photosynthesis converts light energy into chemical energy inside plant chloroplasts."}) + "\n",
+        encoding="utf-8",
+    )
+    staged = tmp_path / "staged.jsonl"
+    cleaned = tmp_path / "cleaned.jsonl"
+    deduped = tmp_path / "deduped.jsonl"
+    import_dataset_file(raw, staged, source=ext_src)
+    clean_corpus_stream(staged, cleaned, config=CleaningConfig())
+    deduplicate_corpus_stream(cleaned, deduped, config=DeduplicationConfig())
+
+    records = list(iter_jsonl_records(deduped))
+    assert len(records) == 1
+    rec = records[0]
+    assert rec["license"] == "ODC-By-1.0"
+    assert rec["attribution"] == ext_src.attribution
+    assert rec["provenance_status"] == "verified_external"
+    steps = [entry.get("stage") for entry in rec["processing_history"]]
+    assert steps == ["import", "clean", "deduplicate"]

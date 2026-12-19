@@ -32,9 +32,9 @@ def tmp_deployment_fixture(tmp_path: Path):
     ckpt_dir = tmp_path / "checkpoints"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
 
-    config = BrainstineConfig.tiny_debug(vocab_size=260)
+    config = BrainstineConfig.tiny_debug(vocab_size=264)
     model = BrainstineLM(config)
-    tokenizer = BrainstineTokenizer(vocab_size=260, byte_fallback=True)
+    tokenizer = BrainstineTokenizer(vocab_size=264, byte_fallback=True)
 
     # Save checkpoint
     pt_path = save_checkpoint(
@@ -43,7 +43,7 @@ def tmp_deployment_fixture(tmp_path: Path):
         step=10,
         epoch=1,
         metrics={"val_loss": 3.5},
-        tokenizer_metadata={"vocab_size": 260, "byte_fallback": True},
+        tokenizer_metadata={"vocab_size": 264, "byte_fallback": True},
         name="brainstine_test_deploy",
     )
     tok_path = ckpt_dir / "tokenizer.json"
@@ -64,7 +64,7 @@ def test_valid_checkpoint_loading_and_integrity(tmp_deployment_fixture):
     report = verify_checkpoint_integrity(ckpt_path)
     assert report["valid"] is True
     assert report["step"] == 10
-    assert report["vocab_size"] == 260
+    assert report["vocab_size"] == 264
 
     engine = BrainstineInferenceEngine(
         checkpoint_path=ckpt_path,
@@ -97,8 +97,8 @@ def test_reject_invalid_or_missing_checkpoint(tmp_path):
 def test_tokenizer_and_model_compatibility(tmp_deployment_fixture):
     ckpt_path = tmp_deployment_fixture["checkpoint_path"]
     engine = BrainstineInferenceEngine(ckpt_path, device="cpu")
-    assert engine.tokenizer.vocab_size == 260
-    assert engine.config.vocab_size == 260
+    assert engine.tokenizer.vocab_size == 264
+    assert engine.config.vocab_size == 264
 
 
 def test_generate_response_and_parameters(tmp_deployment_fixture):

@@ -1,0 +1,491 @@
+{
+  "generated_at_utc": "2026-12-19T16:29:07.905497+00:00",
+  "training_run_result": {
+    "start_step": 0,
+    "final_step": 10,
+    "final_epoch": 0,
+    "total_micro_steps": 10,
+    "total_non_pad_tokens_seen": 5120,
+    "elapsed_sec": 28.9619,
+    "mean_tokens_per_sec": 176.78,
+    "resolved_device": "cpu",
+    "resolved_precision": "fp32",
+    "fallback_reason": null,
+    "peak_memory_mib": null,
+    "initial_val_metrics": {
+      "event": "eval",
+      "timestamp_utc": "2026-12-19T16:28:51.962547+00:00",
+      "step": 0,
+      "epoch": 0,
+      "val_loss": 8.397604,
+      "val_perplexity": 4436.422834,
+      "val_accuracy": 0.000303,
+      "val_correct_tokens": 10,
+      "val_num_non_pad_tokens": 32956,
+      "eval_time_sec": 11.414423,
+      "eval_tokens_per_sec": 2887.22
+    },
+    "final_val_metrics": {
+      "event": "eval",
+      "timestamp_utc": "2026-12-19T16:29:07.799700+00:00",
+      "step": 10,
+      "epoch": 0,
+      "val_loss": 5.780666,
+      "val_perplexity": 323.974881,
+      "val_accuracy": 0.387274,
+      "val_correct_tokens": 12763,
+      "val_num_non_pad_tokens": 32956,
+      "eval_time_sec": 9.711956,
+      "eval_tokens_per_sec": 3393.34
+    },
+    "latest_checkpoint": "/app/applet/data/corpus_phase13/progress_pilot_ckpt/brainstine_step_000010.pt",
+    "metrics_log_path": "/app/applet/data/corpus_phase13/progress_pilot_ckpt/train_metrics.jsonl",
+    "summary_path": "/app/applet/data/corpus_phase13/progress_pilot_ckpt/run_summary.json",
+    "dataset_validation": {
+      "dataset_dir": "/app/applet/data/corpus_phase13/shards",
+      "vocab_size": 4096,
+      "splits": {
+        "train": {
+          "num_shards": 3,
+          "num_tokens": 294160
+        },
+        "val": {
+          "num_shards": 1,
+          "num_tokens": 33085
+        }
+      },
+      "valid": true
+    },
+    "leakage_report": {
+      "skipped": true
+    },
+    "train_history": [
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:52.605991+00:00",
+        "step": 1,
+        "epoch": 0,
+        "loss": 8.391112,
+        "perplexity": 4407.717795,
+        "grad_norm": 20.354258,
+        "learning_rate": 0.001,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 512,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.642043,
+        "tokens_per_sec": 797.45,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:53.198422+00:00",
+        "step": 2,
+        "epoch": 0,
+        "loss": 7.022648,
+        "perplexity": 1121.752931,
+        "grad_norm": 9.26937,
+        "learning_rate": 0.0009707509210811656,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 1024,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.591712,
+        "tokens_per_sec": 865.29,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:53.814957+00:00",
+        "step": 3,
+        "epoch": 0,
+        "loss": 6.468818,
+        "perplexity": 644.721337,
+        "grad_norm": 6.093061,
+        "learning_rate": 0.0008865315549127043,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 1536,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.615731,
+        "tokens_per_sec": 831.53,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:54.475401+00:00",
+        "step": 4,
+        "epoch": 0,
+        "loss": 6.375831,
+        "perplexity": 587.473493,
+        "grad_norm": 5.407444,
+        "learning_rate": 0.0007575,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 2048,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.659727,
+        "tokens_per_sec": 776.08,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:55.058387+00:00",
+        "step": 5,
+        "epoch": 0,
+        "loss": 6.062941,
+        "perplexity": 429.636971,
+        "grad_norm": 5.605114,
+        "learning_rate": 0.0005992193661684613,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 2560,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.582317,
+        "tokens_per_sec": 879.25,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:55.687276+00:00",
+        "step": 6,
+        "epoch": 0,
+        "loss": 6.026902,
+        "perplexity": 414.429022,
+        "grad_norm": 5.074825,
+        "learning_rate": 0.00043078063383153876,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 3072,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.627905,
+        "tokens_per_sec": 815.41,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:56.263751+00:00",
+        "step": 7,
+        "epoch": 0,
+        "loss": 6.114712,
+        "perplexity": 452.465826,
+        "grad_norm": 4.559062,
+        "learning_rate": 0.00027250000000000006,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 3584,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.57562,
+        "tokens_per_sec": 889.48,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:56.882492+00:00",
+        "step": 8,
+        "epoch": 0,
+        "loss": 5.681325,
+        "perplexity": 293.337973,
+        "grad_norm": 5.369362,
+        "learning_rate": 0.00014346844508729572,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 4096,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.617777,
+        "tokens_per_sec": 828.78,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:57.462162+00:00",
+        "step": 9,
+        "epoch": 0,
+        "loss": 5.758628,
+        "perplexity": 316.913191,
+        "grad_norm": 5.104023,
+        "learning_rate": 5.924907891883447e-05,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 4608,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.578945,
+        "tokens_per_sec": 884.37,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      },
+      {
+        "event": "train_step",
+        "timestamp_utc": "2026-12-19T16:28:58.087272+00:00",
+        "step": 10,
+        "epoch": 0,
+        "loss": 5.940073,
+        "perplexity": 379.962671,
+        "grad_norm": 4.624513,
+        "learning_rate": 3e-05,
+        "num_tokens": 512,
+        "num_non_pad_tokens": 512,
+        "tokens_processed": 5120,
+        "num_micro_batches": 1,
+        "step_time_sec": 0.624363,
+        "tokens_per_sec": 820.04,
+        "precision": "fp32",
+        "peak_memory_mib": null
+      }
+    ],
+    "eval_history": [
+      {
+        "event": "eval",
+        "timestamp_utc": "2026-12-19T16:29:07.799700+00:00",
+        "step": 10,
+        "epoch": 0,
+        "val_loss": 5.780666,
+        "val_perplexity": 323.974881,
+        "val_accuracy": 0.387274,
+        "val_correct_tokens": 12763,
+        "val_num_non_pad_tokens": 32956,
+        "eval_time_sec": 9.711956,
+        "eval_tokens_per_sec": 3393.34
+      }
+    ],
+    "checkpoint_history": [
+      {
+        "step": 10,
+        "micro_step": 10,
+        "epoch": 0,
+        "tokens_seen": 5120,
+        "train_loss": 5.940073,
+        "val_loss": 5.780666,
+        "learning_rate": 3e-05,
+        "path": "/app/applet/data/corpus_phase13/progress_pilot_ckpt/brainstine_step_000010.pt"
+      }
+    ],
+    "health_report": {
+      "non_finite_detected": false,
+      "non_finite_steps": [],
+      "loss_spike_steps": [],
+      "consecutive_val_rises": 0,
+      "overfitting_detected": false,
+      "leakage_detected": false,
+      "train_loss_delta": -2.451039,
+      "val_loss_delta": null,
+      "stable": true
+    },
+    "stop_reason": "max_steps_reached"
+  },
+  "domain_coverage": {
+    "generated_at_utc": "2026-12-19T16:28:38.907969+00:00",
+    "total_training_documents": 647,
+    "total_training_tokens": 294160,
+    "domain_distribution": {
+      "chemistry": {
+        "tokens": 27897,
+        "percentage": 9.48
+      },
+      "biology": {
+        "tokens": 26709,
+        "percentage": 9.08
+      },
+      "physics": {
+        "tokens": 21058,
+        "percentage": 7.16
+      },
+      "mathematics": {
+        "tokens": 21037,
+        "percentage": 7.15
+      },
+      "programming": {
+        "tokens": 17520,
+        "percentage": 5.96
+      },
+      "geography": {
+        "tokens": 15631,
+        "percentage": 5.31
+      },
+      "history": {
+        "tokens": 13701,
+        "percentage": 4.66
+      },
+      "astronomy": {
+        "tokens": 12019,
+        "percentage": 4.09
+      },
+      "entertainment": {
+        "tokens": 10014,
+        "percentage": 3.4
+      },
+      "books": {
+        "tokens": 10005,
+        "percentage": 3.4
+      },
+      "economics": {
+        "tokens": 9904,
+        "percentage": 3.37
+      },
+      "computer_science": {
+        "tokens": 9862,
+        "percentage": 3.35
+      },
+      "law": {
+        "tokens": 9748,
+        "percentage": 3.31
+      },
+      "philosophy": {
+        "tokens": 9162,
+        "percentage": 3.11
+      },
+      "earth_science": {
+        "tokens": 7576,
+        "percentage": 2.58
+      },
+      "television": {
+        "tokens": 5875,
+        "percentage": 2.0
+      },
+      "visual": {
+        "tokens": 5804,
+        "percentage": 1.97
+      },
+      "music": {
+        "tokens": 5492,
+        "percentage": 1.87
+      },
+      "literature": {
+        "tokens": 5300,
+        "percentage": 1.8
+      },
+      "language_writing": {
+        "tokens": 5137,
+        "percentage": 1.75
+      },
+      "language": {
+        "tokens": 4794,
+        "percentage": 1.63
+      },
+      "art": {
+        "tokens": 4620,
+        "percentage": 1.57
+      },
+      "general": {
+        "tokens": 4333,
+        "percentage": 1.47
+      },
+      "everyday_practical": {
+        "tokens": 4213,
+        "percentage": 1.43
+      },
+      "history_civics": {
+        "tokens": 3607,
+        "percentage": 1.23
+      },
+      "films_television": {
+        "tokens": 3023,
+        "percentage": 1.03
+      },
+      "literature_reference": {
+        "tokens": 2545,
+        "percentage": 0.87
+      },
+      "medicine": {
+        "tokens": 2529,
+        "percentage": 0.86
+      },
+      "science": {
+        "tokens": 2486,
+        "percentage": 0.85
+      },
+      "linguistics": {
+        "tokens": 1952,
+        "percentage": 0.66
+      },
+      "video": {
+        "tokens": 1889,
+        "percentage": 0.64
+      },
+      "logic_reasoning": {
+        "tokens": 1638,
+        "percentage": 0.56
+      },
+      "educational_textbooks": {
+        "tokens": 1633,
+        "percentage": 0.56
+      },
+      "general_knowledge": {
+        "tokens": 1246,
+        "percentage": 0.42
+      },
+      "study_skills": {
+        "tokens": 612,
+        "percentage": 0.21
+      },
+      "nutrition_health": {
+        "tokens": 501,
+        "percentage": 0.17
+      },
+      "computing_concepts": {
+        "tokens": 493,
+        "percentage": 0.17
+      },
+      "agriculture_ecology": {
+        "tokens": 425,
+        "percentage": 0.14
+      },
+      "psychology_learning": {
+        "tokens": 395,
+        "percentage": 0.13
+      },
+      "everyday_reasoning": {
+        "tokens": 345,
+        "percentage": 0.12
+      },
+      "architecture_engineering": {
+        "tokens": 303,
+        "percentage": 0.1
+      },
+      "medicine_history": {
+        "tokens": 212,
+        "percentage": 0.07
+      },
+      "everyday_communication": {
+        "tokens": 210,
+        "percentage": 0.07
+      },
+      "philosophy_ethics": {
+        "tokens": 187,
+        "percentage": 0.06
+      },
+      "statistics_probability": {
+        "tokens": 126,
+        "percentage": 0.04
+      },
+      "music_acoustics": {
+        "tokens": 101,
+        "percentage": 0.03
+      },
+      "literature_rhetoric": {
+        "tokens": 96,
+        "percentage": 0.03
+      },
+      "art_design": {
+        "tokens": 87,
+        "percentage": 0.03
+      },
+      "climatology": {
+        "tokens": 58,
+        "percentage": 0.02
+      },
+      "civics_law": {
+        "tokens": 50,
+        "percentage": 0.02
+      }
+    }
+  }
+}

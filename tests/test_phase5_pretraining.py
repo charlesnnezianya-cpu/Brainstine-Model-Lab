@@ -134,6 +134,23 @@ def test_pretraining_dataset_verification_and_invalid_dataset_rejection(tmp_path
             require_eos_boundaries=False,
         )
 
+    # Reject stale v2 or mismatched vocab_sha256 shard manifests cleanly.
+    manifest_file = shard_dir / "manifest.json"
+    orig_manifest = manifest_file.read_text(encoding="utf-8")
+    stale_payload = json.loads(orig_manifest)
+    stale_payload["tokenizer"]["format_version"] = 2
+    stale_payload["tokenizer"]["special_tokens"] = {"<PAD>": 0, "<UNK>": 1, "<BOS>": 2, "<EOS>": 3}
+    manifest_file.write_text(json.dumps(stale_payload, indent=2), encoding="utf-8")
+    with pytest.raises(DatasetError, match="format_version|special_tokens"):
+        verify_pretraining_dataset(shard_dir, tokenizer=tok, model_config=cfg, verify_checksums=False)
+
+    bad_sha_payload = json.loads(orig_manifest)
+    bad_sha_payload["tokenizer"]["vocab_sha256"] = "f" * 64
+    manifest_file.write_text(json.dumps(bad_sha_payload, indent=2), encoding="utf-8")
+    with pytest.raises(DatasetError, match="vocab_sha256"):
+        verify_pretraining_dataset(shard_dir, tokenizer=tok, model_config=cfg, verify_checksums=False)
+    manifest_file.write_text(orig_manifest, encoding="utf-8")
+
     # Reject corrupt / checksum-mismatched shard cleanly.
     shard_file = shard_dir / "train_0000.bin"
     raw = bytearray(shard_file.read_bytes())
@@ -216,11 +233,16 @@ def test_token_budget_stopping_and_health_diagnostics(tmp_path):
     res = run_training_pipeline(cfg, tcfg, tokenizer=tok)
     assert res.stop_reason == "token_budget_reached"
     assert res.final_step < 20
-    assert res.total_non_pad_tokens_seen >= 50
+    assert res.total_non_pad_tokens_seen == 50
     assert res.latest_checkpoint is not None
     integrity = verify_checkpoint_integrity(res.latest_checkpoint)
     assert integrity["valid"] is True
-    assert integrity["total_tokens_seen"] == res.total_non_pad_tokens_seen
+    assert integrity["total_tokens_seen"] == 50
+
+    ckpt_meta = load_checkpoint(res.latest_checkpoint)
+    ds_meta = ckpt_meta.get("dataset_metadata", {})
+    assert ds_meta.get("manifest_sha256")
+    assert ds_meta.get("shard_sha256s", {}).get("train")
 
     # Health monitor detects NaN and consecutive val_loss overfitting cleanly.
     nan_health = analyze_training_health(
@@ -430,3 +452,36 @@ def test_cuda_gpu_mixed_precision_pretraining_step_and_memory(tmp_path):
     assert res.resolved_precision in ("bf16", "fp16")
     assert res.peak_memory_mib is not None and res.peak_memory_mib > 0.0
     assert math.isfinite(res.final_val_metrics["val_loss"])
+
+
+def test_stage_c_budget_reconciliation_and_grad_accum_exact_token_stop(tmp_path):
+    from brainstine import default_stage_c_scale
+
+    spec_c = default_stage_c_scale()
+    tokens_per_step = spec_c.batch_size * spec_c.seq_len * spec_c.grad_accum_steps
+    assert tokens_per_step == 8192
+    assert spec_c.max_steps == 2442
+    assert spec_c.max_tokens == 20_000_000
+    assert (spec_c.max_steps - 1) * tokens_per_step < spec_c.max_tokens <= spec_c.max_steps * tokens_per_step
+
+    tok, tok_path, _, _, shard_dir = _prepare_licensed_corpus(tmp_path)
+    cfg = BrainstineConfig.tiny_debug(vocab_size=tok.vocab_size)
+    tcfg = TrainingConfig(
+        batch_size=2,
+        seq_len=16,
+        grad_accum_steps=3,
+        max_steps=10,
+        max_tokens=70,
+        learning_rate=3e-3,
+        min_learning_rate=3e-4,
+        warmup_steps=1,
+        eval_interval=5,
+        checkpoint_interval=5,
+        dataset_dir=str(shard_dir),
+        tokenizer_path=str(tok_path),
+        checkpoint_dir=str(tmp_path / "accum_budget_ckpts"),
+        device="cpu",
+    )
+    res = run_training_pipeline(cfg, tcfg, tokenizer=tok)
+    assert res.stop_reason == "token_budget_reached"
+    assert res.total_non_pad_tokens_seen == 70

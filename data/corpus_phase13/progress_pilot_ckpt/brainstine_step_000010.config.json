@@ -1,0 +1,162 @@
+{
+  "format_version": 2,
+  "architecture": "brainstine_decoder_lm",
+  "architecture_spec": {
+    "family": "decoder_only_causal_transformer",
+    "normalization": "pre_norm_layernorm",
+    "pos_encoding": "learned",
+    "attention": "multi_head_causal_self_attention",
+    "ffn_activation": "gelu",
+    "tie_weights": true
+  },
+  "saved_at_utc": "2026-12-19T16:29:07.800239+00:00",
+  "step": 10,
+  "micro_step": 10,
+  "epoch": 0,
+  "total_tokens_seen": 5120,
+  "parameter_count": 5853184,
+  "has_optimizer_state": true,
+  "has_scheduler_state": true,
+  "has_scaler_state": false,
+  "model_config": {
+    "vocab_size": 4096,
+    "context_length": 256,
+    "d_model": 256,
+    "n_layers": 6,
+    "n_heads": 8,
+    "d_ff": 1024,
+    "dropout": 0.1,
+    "bias": true,
+    "tie_weights": true,
+    "norm_eps": 1e-05,
+    "pos_encoding": "learned",
+    "pad_token_id": 0,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "init_std": 0.02
+  },
+  "metrics": {
+    "train_loss": 5.940073013305664,
+    "train_perplexity": 379.96267085601505,
+    "grad_norm": 4.624513149261475,
+    "learning_rate": 3e-05,
+    "val_loss": 5.780666,
+    "val_perplexity": 323.974881,
+    "val_accuracy": 0.387274
+  },
+  "training_config": {
+    "batch_size": 2,
+    "seq_len": 256,
+    "learning_rate": 0.001,
+    "min_learning_rate": 3e-05,
+    "warmup_steps": 0,
+    "lr_schedule": "cosine",
+    "grad_accum_steps": 1,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.95
+    ],
+    "adam_eps": 1e-08,
+    "max_grad_norm": 1.0,
+    "max_steps": 10,
+    "max_tokens": null,
+    "eval_interval": 25,
+    "checkpoint_interval": 50,
+    "log_interval": 10,
+    "seed": 42,
+    "dataset_dir": "/app/applet/data/corpus_phase13/shards",
+    "train_manifest": null,
+    "val_manifest": null,
+    "tokenizer_path": null,
+    "checkpoint_dir": "/app/applet/data/corpus_phase13/progress_pilot_ckpt",
+    "device": "cpu",
+    "mixed_precision": "none",
+    "isolate_documents": false
+  },
+  "tokenizer_metadata": {
+    "vocab_size": 4096,
+    "max_vocab_size": 4096,
+    "byte_fallback": true,
+    "format_version": 3,
+    "special_tokens": {
+      "<PAD>": 0,
+      "<UNK>": 1,
+      "<BOS>": 2,
+      "<EOS>": 3,
+      "[SYSTEM]": 4,
+      "[USER]": 5,
+      "[ASSISTANT]": 6,
+      "[END_TURN]": 7
+    },
+    "pad_token_id": 0,
+    "unk_token_id": 1,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "system_token_id": 4,
+    "user_token_id": 5,
+    "assistant_token_id": 6,
+    "end_turn_token_id": 7,
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7"
+  },
+  "dataset_metadata": {
+    "dataset_dir": "/app/applet/data/corpus_phase13/shards",
+    "train_manifest": null,
+    "val_manifest": null,
+    "validation_summary": {
+      "train": {
+        "num_shards": 3,
+        "num_tokens": 294160
+      },
+      "val": {
+        "num_shards": 1,
+        "num_tokens": 33085
+      }
+    },
+    "leakage_doc_overlap": null,
+    "leakage_token_ngram_overlap": null,
+    "manifest_sha256": "c4af851d82a318f4e1d31fa9bfc135b33cc805adf3c3a081294e088904d624f2",
+    "shard_sha256s": {
+      "train": [
+        {
+          "filename": "train_0000.bin",
+          "sha256": "f303ee78790c9f0620988eefb54d03f67274cc4577b2aa99bf7b1c9432817ea1",
+          "num_tokens": 131072
+        },
+        {
+          "filename": "train_0001.bin",
+          "sha256": "259318001551a6a9f370cd63363af68ed9b3458a621cad51755cdaad446009b9",
+          "num_tokens": 131072
+        },
+        {
+          "filename": "train_0002.bin",
+          "sha256": "72f51fd87c7934c075114e60cd87418be019adc38cdbf59cd1379af9f7c77d70",
+          "num_tokens": 32016
+        }
+      ],
+      "val": [
+        {
+          "filename": "val_0000.bin",
+          "sha256": "dc6b1e21662e71e41dee3243ee6ab91357ef8bca594d94354403e50612acb17b",
+          "num_tokens": 33085
+        }
+      ]
+    }
+  },
+  "extra_metadata": {
+    "total_non_pad_tokens_seen": 5120,
+    "resolved_precision": "fp32",
+    "resolved_device": "cpu",
+    "checkpoint_history": [
+      {
+        "step": 10,
+        "micro_step": 10,
+        "epoch": 0,
+        "tokens_seen": 5120,
+        "train_loss": 5.940073,
+        "val_loss": 5.780666,
+        "learning_rate": 3e-05
+      }
+    ]
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "generated_at_utc": "2026-12-19T16:08:12.860880+00:00",
+  "target_train_tokens": 5000000,
+  "actual_train_tokens": 294160,
+  "target_reached": false,
+  "validate_dataset_dir": {
+    "dataset_dir": "/app/applet/data/corpus_phase11/shards",
+    "vocab_size": 4096,
+    "splits": {
+      "train": {
+        "num_shards": 3,
+        "num_tokens": 294160
+      },
+      "val": {
+        "num_shards": 1,
+        "num_tokens": 33085
+      }
+    },
+    "valid": true
+  },
+  "check_split_leakage": {
+    "dataset_dir": "/app/applet/data/corpus_phase11/shards",
+    "doc_hash_check_performed": true,
+    "train_doc_count": 647,
+    "val_doc_count": 72,
+    "doc_overlap_count": 0,
+    "token_ngram_size": 16,
+    "train_ngrams_sampled": 100000,
+    "val_ngrams_sampled": 33060,
+    "token_ngram_overlap_count": 9,
+    "token_ngram_overlap_rate_of_val": 0.000272,
+    "leakage_detected": false
+  },
+  "verify_pretraining_dataset": {
+    "verified": true,
+    "dataset_dir": "/app/applet/data/corpus_phase11/shards",
+    "vocab_size": 4096,
+    "byte_fallback": true,
+    "train_documents": 647,
+    "val_documents": 72,
+    "train_shards": 3,
+    "val_shards": 1,
+    "train_tokens": 294160,
+    "val_tokens": 33085,
+    "total_tokens": 327245,
+    "total_shard_bytes": 654602,
+    "eos_boundaries_train": 647,
+    "eos_boundaries_val": 72,
+    "document_isolation_ready": true,
+    "checksums_verified": true,
+    "leakage_report": {
+      "dataset_dir": "/app/applet/data/corpus_phase11/shards",
+      "doc_hash_check_performed": true,
+      "train_doc_count": 647,
+      "val_doc_count": 72,
+      "doc_overlap_count": 0,
+      "token_ngram_size": 16,
+      "train_ngrams_sampled": 100000,
+      "val_ngrams_sampled": 33060,
+      "token_ngram_overlap_count": 9,
+      "token_ngram_overlap_rate_of_val": 0.000272,
+      "leakage_detected": false
+    },
+    "permissions": {
+      "permissions_verified": true,
+      "licenses": [
+        "CC-BY-4.0",
+        "CC-BY-SA-4.0",
+        "CC0-1.0"
+      ],
+      "sources": [
+        {
+          "name": "brainstine_general_cc0",
+          "license": "CC0-1.0",
+          "source_url": "file:///app/applet/data/pretraining/brainstine_general_cc0.jsonl",
+          "attribution": "No legal requirement under CC0-1.0; project attribution: Original educational prose authored for Brainstine Model Lab.",
+          "download_date": "2026-12-19",
+          "provenance_status": "project_self_asserted",
+          "usage_restrictions": "Unrestricted redistribution and adaptation under CC0-1.0.",
+          "source_type": "public_domain"
+        },
+        {
+          "name": "pmc_oa_commercial_cc_by",
+          "license": "CC-BY-4.0",
+          "source_url": "https://pmc.ncbi.nlm.nih.gov/tools/openftlist/",
+          "attribution": "Per-article author, journal, PMC ID, DOI/URL, and specific CC license statement must be retained.",
+          "download_date": "2026-12-19",
+          "provenance_status": "verified_external",
+          "usage_restrictions": "ONLY articles inside the PMC Open Access Commercial-Use Allowed group (CC BY / CC0) are permitted. Strictly filter out CC BY-NC* and CC BY-ND* articles per record.",
+          "source_type": "licensed_reference"
+        },
+        {
+          "name": "simple_wikipedia_en",
+          "license": "CC-BY-SA-4.0",
+          "source_url": "https://simple.wikipedia.org/wiki/Main_Page",
+          "attribution": "Credit Simple English Wikipedia contributors, link to article URL (with pageid/revid) and CC BY-SA 4.0 license (https://creativecommons.org/licenses/by-sa/4.0/), and indicate modifications.",
+          "download_date": "2026-12-19",
+          "provenance_status": "verified_external",
+          "usage_restrictions": "ShareAlike (CC-BY-SA-4.0); Permitted for any purpose including commercial use subject to CC-BY-SA-4.0 attribution and ShareAlike obligations. Text only; embedded media files excluded.",
+          "source_type": "licensed_reference"
+        },
+        {
+          "name": "wikibooks_en",
+          "license": "CC-BY-SA-4.0",
+          "source_url": "https://en.wikibooks.org/wiki/Main_Page",
+          "attribution": "Credit Wikibooks contributors, preserve page URL/pageid/revid, link to CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), and note modifications.",
+          "download_date": "2026-12-19",
+          "provenance_status": "verified_external",
+          "usage_restrictions": "ShareAlike (CC-BY-SA-4.0); Permitted commercially and non-commercially under CC-BY-SA-4.0 attribution and ShareAlike obligations. Text only; embedded media excluded.",
+          "source_type": "licensed_reference"
+        },
+        {
+          "name": "wikipedia_en",
+          "license": "CC-BY-SA-4.0",
+          "source_url": "https://en.wikipedia.org/wiki/Main_Page",
+          "attribution": "Credit Wikipedia contributors, preserve per-article source_url, pageid, revid, revision_timestamp, link to CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), and note modifications.",
+          "download_date": "2026-12-19",
+          "provenance_status": "verified_external",
+          "usage_restrictions": "ShareAlike (CC-BY-SA-4.0); Permitted commercially and non-commercially under CC-BY-SA-4.0 attribution and ShareAlike conditions. Text only; embedded media files excluded.",
+          "source_type": "licensed_reference"
+        }
+      ],
+      "provenance_breakdown": {
+        "verified_external_sources": [
+          "pmc_oa_commercial_cc_by",
+          "simple_wikipedia_en",
+          "wikibooks_en",
+          "wikipedia_en"
+        ],
+        "project_self_asserted_sources": [
+          "brainstine_general_cc0"
+        ]
+      }
+    }
+  },
+  "pilot_result": {
+    "pilot_skipped": true
+  }
+}

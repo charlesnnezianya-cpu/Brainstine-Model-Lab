@@ -1,0 +1,137 @@
+{
+  "generated_at_utc": "2026-12-19T15:54:15.257542+00:00",
+  "original_untouched": {
+    "train_cc0_count": 72,
+    "val_cc0_count": 30
+  },
+  "outputs": {
+    "train_v2": "data/instruction/brainstine_sft_train_v2_cc0.jsonl",
+    "val_v2": "data/instruction/brainstine_sft_val_v2_cc0.jsonl",
+    "eval_phase10": "data/instruction/brainstine_sft_eval_phase10_cc0.jsonl"
+  },
+  "coverage": {
+    "train_v2": {
+      "total": 87,
+      "categories_covered": 20,
+      "total_categories": 20,
+      "missing_categories": [],
+      "counts": {
+        "qa": 6,
+        "explanation_teaching": 7,
+        "math": 9,
+        "science": 7,
+        "language_writing": 4,
+        "document_understanding": 4,
+        "summarization": 4,
+        "logical_reasoning": 4,
+        "multi_step_instruction": 5,
+        "structured_output": 4,
+        "multi_turn_dialogue": 5,
+        "context_dependent": 3,
+        "ambiguous_clarification": 4,
+        "refusal_safety": 5,
+        "nlu": 4,
+        "general_knowledge": 4,
+        "instruction_following": 4,
+        "quiz_generation": 1,
+        "tutoring": 2,
+        "content_creation": 1
+      }
+    },
+    "val_v2": {
+      "total": 36,
+      "categories_covered": 20,
+      "total_categories": 20,
+      "missing_categories": [],
+      "counts": {
+        "qa": 2,
+        "explanation_teaching": 2,
+        "math": 2,
+        "science": 2,
+        "language_writing": 2,
+        "document_understanding": 2,
+        "summarization": 2,
+        "logical_reasoning": 2,
+        "multi_step_instruction": 2,
+        "structured_output": 2,
+        "multi_turn_dialogue": 2,
+        "context_dependent": 1,
+        "ambiguous_clarification": 2,
+        "refusal_safety": 2,
+        "nlu": 2,
+        "general_knowledge": 2,
+        "instruction_following": 2,
+        "quiz_generation": 1,
+        "tutoring": 1,
+        "content_creation": 1
+      }
+    },
+    "eval_phase10": {
+      "total": 6,
+      "categories_covered": 6,
+      "total_categories": 20,
+      "missing_categories": [
+        "qa",
+        "explanation_teaching",
+        "language_writing",
+        "summarization",
+        "logical_reasoning",
+        "multi_step_instruction",
+        "structured_output",
+        "multi_turn_dialogue",
+        "context_dependent",
+        "ambiguous_clarification",
+        "refusal_safety",
+        "quiz_generation",
+        "tutoring",
+        "content_creation"
+      ],
+      "counts": {
+        "qa": 0,
+        "explanation_teaching": 0,
+        "math": 1,
+        "science": 1,
+        "language_writing": 0,
+        "document_understanding": 1,
+        "summarization": 0,
+        "logical_reasoning": 0,
+        "multi_step_instruction": 0,
+        "structured_output": 0,
+        "multi_turn_dialogue": 0,
+        "context_dependent": 0,
+        "ambiguous_clarification": 0,
+        "refusal_safety": 0,
+        "nlu": 1,
+        "general_knowledge": 1,
+        "instruction_following": 1,
+        "quiz_generation": 0,
+        "tutoring": 0,
+        "content_creation": 0
+      }
+    }
+  },
+  "three_way_leakage": {
+    "train_val_prompt_overlap": 0,
+    "train_eval_prompt_overlap": 0,
+    "val_eval_prompt_overlap": 0,
+    "train_val_id_overlap": 0,
+    "train_eval_id_overlap": 0,
+    "val_eval_id_overlap": 0
+  },
+  "all_zero_leakage": true,
+  "phase10_keyword_audit": {
+    "train_phase10": {
+      "records_with_keywords": 15,
+      "mismatches": []
+    },
+    "val_phase10": {
+      "records_with_keywords": 6,
+      "mismatches": []
+    },
+    "eval_phase10": {
+      "records_with_keywords": 6,
+      "mismatches": []
+    }
+  },
+  "all_phase10_keywords_aligned": true
+}

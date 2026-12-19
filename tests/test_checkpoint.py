@@ -189,3 +189,58 @@ def test_incompatible_checkpoint_raises_clear_error(tmp_path):
     opt_a = create_optimizer(model_a)
     with pytest.raises(CheckpointCompatibilityError, match="without optimizer_state_dict"):
         load_checkpoint(ckpt_path, model=model_a, optimizer=opt_a)
+
+
+def test_checkpoint_enforces_v3_tokenizer_specials_and_vocab_hash(tmp_path):
+    from brainstine import BrainstineTokenizer
+    from brainstine.checkpoint import build_tokenizer_metadata, validate_checkpoint_compatibility
+
+    tok = BrainstineTokenizer.train(
+        ["Quantum mechanics describes wavefunctions and energy quantization."],
+        vocab_size=320,
+        min_pair_freq=1,
+    )
+    cfg = BrainstineConfig.tiny_debug(vocab_size=tok.vocab_size)
+    model = BrainstineLM(cfg)
+    tok_meta = build_tokenizer_metadata(tok)
+    assert tok_meta["format_version"] == 3
+    assert tok_meta["vocab_sha256"] == tok.vocab_sha256
+    assert tok_meta["assistant_token_id"] == 6
+
+    ckpt_path = save_checkpoint(
+        tmp_path,
+        model=model,
+        step=1,
+        name="v3_tok_ckpt",
+        tokenizer_metadata=tok_meta,
+    )
+    meta = load_checkpoint(ckpt_path, model=model, expected_tokenizer_metadata=tok_meta)
+    assert meta["tokenizer_metadata"]["vocab_sha256"] == tok.vocab_sha256
+
+    # Reject legacy v2 metadata without conversation special tokens against v3 expected metadata.
+    legacy_ckpt = dict(meta)
+    legacy_ckpt["tokenizer_metadata"] = {
+        "vocab_size": tok.vocab_size,
+        "format_version": 2,
+        "special_tokens": {"<PAD>": 0, "<UNK>": 1, "<BOS>": 2, "<EOS>": 3},
+        "pad_token_id": 0,
+        "unk_token_id": 1,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+    }
+    with pytest.raises(CheckpointCompatibilityError, match="special_tokens"):
+        validate_checkpoint_compatibility(
+            legacy_ckpt,
+            model=model,
+            expected_tokenizer_metadata=tok_meta,
+        )
+
+    # Reject mismatched vocab_sha256 cleanly.
+    bad_hash_ckpt = dict(meta)
+    bad_hash_ckpt["tokenizer_metadata"] = {**tok_meta, "vocab_sha256": "0" * 64}
+    with pytest.raises(CheckpointCompatibilityError, match="vocab_sha256"):
+        validate_checkpoint_compatibility(
+            bad_hash_ckpt,
+            model=model,
+            expected_tokenizer_metadata=tok_meta,
+        )

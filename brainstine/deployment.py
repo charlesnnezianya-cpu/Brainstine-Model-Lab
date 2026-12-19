@@ -34,7 +34,7 @@ from .instruction import (
 )
 from .instruction_trainer import generate_instruction_reply
 from .model import BrainstineLM
-from .tokenizer import BrainstineTokenizer
+from .tokenizer import BrainstineTokenizer, MIN_BYTE_FALLBACK_VOCAB_SIZE
 
 logger = logging.getLogger("brainstine.deployment")
 if not logger.handlers:
@@ -131,7 +131,7 @@ class BrainstineInferenceEngine:
                 texts,
                 vocab_size=target_vocab_size,
                 min_pair_freq=1,
-                byte_fallback=(target_vocab_size >= 260),
+                byte_fallback=(target_vocab_size >= MIN_BYTE_FALLBACK_VOCAB_SIZE),
             )
             try:
                 save_path = self.checkpoint_path.parent / "tokenizer.json"
@@ -140,7 +140,10 @@ class BrainstineInferenceEngine:
                 pass
             return tok
 
-        return BrainstineTokenizer(vocab_size=target_vocab_size, byte_fallback=(target_vocab_size >= 260))
+        return BrainstineTokenizer(
+            vocab_size=target_vocab_size,
+            byte_fallback=(target_vocab_size >= MIN_BYTE_FALLBACK_VOCAB_SIZE),
+        )
 
     def get_readiness_report(self) -> Dict[str, Any]:
         """Return operational readiness and checkpoint metadata report."""

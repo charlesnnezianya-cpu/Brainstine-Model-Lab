@@ -610,10 +610,12 @@ def test_cuda_gpu_phase6_amp_sft_step_and_memory(tmp_path):
 
 
 def test_phase6_generation_prompt_alignment_special_tokens_and_stopping(tmp_path):
-    """Verify exact prompt<->training token alignment across all 49 SFT records and clean stop detection."""
+    """Verify exact prompt<->training token alignment across all 102 SFT records and clean stop detection."""
+    from brainstine import SPECIAL_TOKENS
+
     corpus_texts = [r["text"] for r in iter_jsonl_records(REPO_ROOT / "data" / "pretraining" / "brainstine_general_cc0.jsonl")]
     tok = BrainstineTokenizer.train(corpus_texts, vocab_size=4096, min_pair_freq=1)
-    assert tok.special_tokens == {"<PAD>": 0, "<UNK>": 1, "<BOS>": 2, "<EOS>": 3}
+    assert tok.special_tokens == SPECIAL_TOKENS
 
     train_ex, _ = load_conversation_dataset(REPO_ROOT / "data" / "instruction" / "brainstine_sft_train_cc0.jsonl", strict=True)
     val_ex, _ = load_conversation_dataset(REPO_ROOT / "data" / "instruction" / "brainstine_sft_val_cc0.jsonl", strict=True)
@@ -708,4 +710,37 @@ def test_phase6_regression_undertrained_whitespace_prior_vs_converged_reply(tmp_
     assert len(gen["reply"]) > 10
     assert "water" in gen["reply"].lower() or "moderate" in gen["reply"].lower() or "temperatures" in gen["reply"].lower()
     assert "[SYSTEM]" not in gen["reply"] and "[USER]" not in gen["reply"] and "[END_TURN]" not in gen["reply"]
+
+
+def test_phase6_sft_17_categories_and_lossless_segmentation():
+    from brainstine import SFT_IGNORE_INDEX, segment_conversation_example, verify_instruction_dataset
+    from brainstine.instruction_trainer import _check_probe_behavior
+
+    corpus_texts = [r["text"] for r in iter_jsonl_records(REPO_ROOT / "data" / "pretraining" / "brainstine_general_cc0.jsonl")]
+    tok = BrainstineTokenizer.train(corpus_texts, vocab_size=4096, min_pair_freq=1)
+    train_ex, _ = load_conversation_dataset(REPO_ROOT / "data" / "instruction" / "brainstine_sft_train_cc0.jsonl", strict=True)
+    val_ex, _ = load_conversation_dataset(REPO_ROOT / "data" / "instruction" / "brainstine_sft_val_cc0.jsonl", strict=True)
+
+    assert len(train_ex) == 72 and len(val_ex) == 30
+    assert {e.task_category for e in val_ex} == {e.task_category for e in train_ex}
+    assert len({e.task_category for e in val_ex}) == 17
+
+    audit = verify_instruction_dataset(train_ex, val_ex, tokenizer=tok, max_seq_len=256)
+    assert audit["verified"] is True
+    assert audit["token_masking_summary"]["segmentation_policy"] == "turn_and_sentence_segmented"
+    assert audit["token_masking_summary"]["rejected_examples"] == 0
+    assert audit["token_masking_summary"]["eos_preserved_examples"] == 102
+
+    # Every example exceeding max_seq_len=256 preserves <EOS> and assistant endings without truncation.
+    long_ex = next(e for e in val_ex if e.example_id == "eval-ctx-01")
+    segs, meta = segment_conversation_example(long_ex, tok, max_seq_len=256)
+    assert meta["status"] in ("retained", "segmented")
+    assert meta["preserves_eos"] is True
+    assert any(tok.eos_token_id in tgt and t != SFT_IGNORE_INDEX for _, tgt in segs for t in tgt)
+
+    # Verify gold probe matches 100% of val examples (0 contradictory expected_keywords).
+    for ex in val_ex:
+        if ex.expected_keywords:
+            probe = _check_probe_behavior(ex, ex.final_assistant_response())
+            assert probe["keyword_recall"] == 1.0, f"Contradictory expected_keywords on {ex.example_id}: {probe}"
 

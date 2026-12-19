@@ -82,6 +82,7 @@ except ModuleNotFoundError as _exc:
         "CC-BY-SA-4.0",
         "CC-BY-3.0",
         "CC-BY-SA-3.0",
+        "ODC-By-1.0",
         "MIT",
         "Apache-2.0",
         "BSD-2-Clause",

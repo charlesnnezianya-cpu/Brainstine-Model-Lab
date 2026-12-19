@@ -518,11 +518,17 @@ def prepare_sharded_dataset_from_splits(
         "vocab_size": tokenizer.vocab_size,
         "max_vocab_size": tokenizer.max_vocab_size,
         "byte_fallback": tokenizer.byte_fallback,
-        "format_version": 2 if tokenizer.byte_fallback else 1,
+        "format_version": getattr(tokenizer, "format_version", 2 if tokenizer.byte_fallback else 1),
+        "special_tokens": dict(getattr(tokenizer, "special_tokens", {})),
+        "vocab_sha256": getattr(tokenizer, "vocab_sha256", None),
         "pad_token_id": tokenizer.pad_token_id,
         "unk_token_id": tokenizer.unk_token_id,
         "bos_token_id": tokenizer.bos_token_id,
         "eos_token_id": tokenizer.eos_token_id,
+        "system_token_id": getattr(tokenizer, "system_token_id", None),
+        "user_token_id": getattr(tokenizer, "user_token_id", None),
+        "assistant_token_id": getattr(tokenizer, "assistant_token_id", None),
+        "end_turn_token_id": getattr(tokenizer, "end_turn_token_id", None),
     }
     created_at = datetime.now(timezone.utc).isoformat()
     common_meta: Dict[str, Any] = {

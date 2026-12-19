@@ -3,12 +3,17 @@
 import pytest
 
 from brainstine import (
+    ASSISTANT_TOKEN,
+    BASE_SPECIAL_TOKENS,
     BOS_TOKEN,
     BrainstineTokenizer,
+    END_TURN_TOKEN,
     EOS_TOKEN,
     PAD_TOKEN,
     SPECIAL_TOKENS,
+    SYSTEM_TOKEN,
     UNK_TOKEN,
+    USER_TOKEN,
 )
 
 
@@ -121,7 +126,7 @@ def test_load_legacy_v1_tokenizer_json(tmp_path):
         "format_version": 1,
         "tokenizer_type": "brainstine_bpe",
         "max_vocab_size": 32,
-        "special_tokens": SPECIAL_TOKENS,
+        "special_tokens": BASE_SPECIAL_TOKENS,
         "token_to_id": {
             PAD_TOKEN: 0,
             UNK_TOKEN: 1,
@@ -143,13 +148,10 @@ def test_load_legacy_v1_tokenizer_json(tmp_path):
 def test_load_rejects_corrupted_vocab_exceeding_max_size():
     with pytest.raises(ValueError, match="exceeding max_vocab_size"):
         BrainstineTokenizer(
-            vocab_size=4,
+            vocab_size=8,
             token_to_id={
-                PAD_TOKEN: 0,
-                UNK_TOKEN: 1,
-                BOS_TOKEN: 2,
-                EOS_TOKEN: 3,
-                "extra": 4,
+                **SPECIAL_TOKENS,
+                "extra": 8,
             },
         )
     with pytest.raises(ValueError, match="contiguous"):
@@ -163,5 +165,35 @@ def test_load_rejects_corrupted_vocab_exceeding_max_size():
                 "gap": 9,
             },
         )
-    with pytest.raises(ValueError, match="at least 260"):
+    with pytest.raises(ValueError, match="at least 264"):
         BrainstineTokenizer(vocab_size=100, byte_fallback=True)
+
+
+def test_v3_conversation_special_tokens_and_vocab_sha256(tmp_path):
+    tok = BrainstineTokenizer.train(SAMPLE_TEXTS, vocab_size=320, min_pair_freq=1)
+    assert tok.format_version == 3
+    assert tok.token_to_id[SYSTEM_TOKEN] == 4
+    assert tok.token_to_id[USER_TOKEN] == 5
+    assert tok.token_to_id[ASSISTANT_TOKEN] == 6
+    assert tok.token_to_id[END_TURN_TOKEN] == 7
+
+    prompt = f"{SYSTEM_TOKEN}Be brief.\n{END_TURN_TOKEN}{USER_TOKEN}Hi\n{END_TURN_TOKEN}{ASSISTANT_TOKEN}"
+    ids = tok.encode(prompt, add_bos=True, add_eos=False)
+    assert ids[0] == tok.bos_token_id
+    assert ids[1] == 4
+    assert 7 in ids and 5 in ids
+    assert ids[-1] == 6
+
+    p = tmp_path / "tok_v3.json"
+    tok.save(p)
+    import json
+
+    payload = json.loads(p.read_text(encoding="utf-8"))
+    # Mutate a non-byte, non-special token while keeping vocab count within max_vocab_size.
+    target_tok = next(k for k, v in payload["token_to_id"].items() if v >= 264)
+    target_id = payload["token_to_id"].pop(target_tok)
+    payload["token_to_id"][f"{target_tok}_tampered"] = target_id
+    bad_p = tmp_path / "tok_tampered.json"
+    bad_p.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="vocab_sha256 mismatch"):
+        BrainstineTokenizer.load(bad_p)

@@ -1,0 +1,112 @@
+{
+  "generated_at_utc": "2026-12-19T15:54:16.967250+00:00",
+  "offline_mode": true,
+  "download_plans": [
+    {
+      "source_id": "simple_wikipedia_en",
+      "license_id": "CC-BY-SA-4.0",
+      "approval_decision": "APPROVED",
+      "expected_download_bytes": 1500000,
+      "expected_extracted_bytes": 1000000,
+      "estimated_usable_text_bytes": 900000,
+      "estimated_ram_mib": 64.0,
+      "required_disk_bytes": 5000000,
+      "available_disk_bytes": 405332307968,
+      "max_download_bytes": 15728640,
+      "sampling_strategy": "220 curated educational articles via MediaWiki API",
+      "within_limits": true,
+      "blockers": []
+    },
+    {
+      "source_id": "wikibooks_en",
+      "license_id": "CC-BY-SA-4.0",
+      "approval_decision": "APPROVED",
+      "expected_download_bytes": 1200000,
+      "expected_extracted_bytes": 800000,
+      "estimated_usable_text_bytes": 600000,
+      "estimated_ram_mib": 64.0,
+      "required_disk_bytes": 4000000,
+      "available_disk_bytes": 405332307968,
+      "max_download_bytes": 15728640,
+      "sampling_strategy": "38 curated open-textbook overview chapters via MediaWiki API",
+      "within_limits": true,
+      "blockers": []
+    }
+  ],
+  "fetch_reports": {},
+  "local_adapter_reports": {
+    "brainstine_general_cc0": {
+      "source_id": "brainstine_general_cc0",
+      "adapter": "local_jsonl",
+      "records_read": 224,
+      "records_accepted": 224,
+      "records_rejected_license": 0,
+      "records_rejected_provenance": 0,
+      "records_rejected_malformed": 0,
+      "records_skipped_duplicate": 0,
+      "bytes_written": 265523,
+      "errors": []
+    },
+    "wikipedia_en": {
+      "source_id": "wikipedia_en",
+      "adapter": "local_jsonl",
+      "records_read": 269,
+      "records_accepted": 268,
+      "records_rejected_license": 0,
+      "records_rejected_provenance": 0,
+      "records_rejected_malformed": 0,
+      "records_skipped_duplicate": 1,
+      "bytes_written": 867587,
+      "errors": []
+    },
+    "simple_wikipedia_en": {
+      "source_id": "simple_wikipedia_en",
+      "adapter": "local_jsonl",
+      "records_read": 208,
+      "records_accepted": 208,
+      "records_rejected_license": 0,
+      "records_rejected_provenance": 0,
+      "records_rejected_malformed": 0,
+      "records_skipped_duplicate": 0,
+      "bytes_written": 565072,
+      "errors": []
+    },
+    "wikibooks_en": {
+      "source_id": "wikibooks_en",
+      "adapter": "local_jsonl",
+      "records_read": 18,
+      "records_accepted": 18,
+      "records_rejected_license": 0,
+      "records_rejected_provenance": 0,
+      "records_rejected_malformed": 0,
+      "records_skipped_duplicate": 0,
+      "bytes_written": 40988,
+      "errors": []
+    }
+  },
+  "cleaning_stats": {
+    "total_seen": 718,
+    "kept": 718,
+    "dropped_empty": 0,
+    "dropped_too_short": 0,
+    "dropped_corrupted_unicode": 0,
+    "dropped_repetitive": 0,
+    "duplicate_paragraphs_removed": 0,
+    "html_artifacts_stripped": 0,
+    "dropped_reasons": {},
+    "boilerplate_stripped_docs": 0,
+    "nav_lines_removed_total": 0,
+    "headings_normalized_total": 0,
+    "language_distribution": {
+      "en": 718
+    }
+  },
+  "dedup_stats": {
+    "total_seen": 718,
+    "kept": 718,
+    "exact_duplicates": 0,
+    "near_duplicates": 0
+  },
+  "seen_hashes_ledger": "data/corpus_phase10/seen_hashes.txt",
+  "seen_hashes_count": 718
+}

@@ -36,7 +36,7 @@ All dimensions are configurable through `BrainstineConfig`. Two additional prese
 | Module | Component | Role |
 | :--- | :--- | :--- |
 | `brainstine/config.py` | `BrainstineConfig`, `TrainingConfig` | Stores and validates hyperparameters; computes exact parameter counts and memory estimates |
-| `brainstine/tokenizer.py` | `BrainstineTokenizer` | Independent pure-Python subword BPE tokenizer with special tokens (`<PAD>=0`, `<UNK>=1`, `<BOS>=2`, `<EOS>=3`) |
+| `brainstine/tokenizer.py` | `BrainstineTokenizer` | Independent pure-Python subword BPE tokenizer with UTF-8 byte fallback (`v3`: `<PAD>=0`, `<UNK>=1`, `<BOS>=2`, `<EOS>=3`, `[SYSTEM]=4`, `[USER]=5`, `[ASSISTANT]=6`, `[END_TURN]=7`) |
 | `brainstine/model.py` | `LearnedPositionalEmbedding` / `SinusoidalPositionalEncoding` | Adds token position information so the Transformer knows word order |
 | `brainstine/model.py` | `CausalSelfAttention` | Multi-head attention with a lower-triangular mask blocking future tokens |
 | `brainstine/model.py` | `FeedForward` | Two-layer GELU MLP transforming each position independently |

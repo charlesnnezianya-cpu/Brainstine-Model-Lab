@@ -21,6 +21,7 @@ import hashlib
 import json
 from pathlib import Path
 import random
+import re
 from typing import Any, Dict, Iterable, List, Literal, Optional, Sequence, Set, Tuple, Union
 
 import torch
@@ -642,6 +643,254 @@ def encode_conversation_example(
     return input_ids, masked_targets
 
 
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def _split_text_units(text: str) -> List[str]:
+    """Split text cleanly along sentence/newline boundaries while keeping original separators."""
+    units: List[str] = []
+    last = 0
+    for match in _SENTENCE_SPLIT_RE.finditer(text):
+        end = match.end()
+        piece = text[last:end]
+        if piece:
+            units.append(piece)
+        last = end
+    tail = text[last:]
+    if tail:
+        units.append(tail)
+    return units or [text]
+
+
+def _compact_prompt_segments(
+    system_prompt: Optional[str],
+    context: str,
+    prior_turns: Sequence[ConversationTurn],
+    user_content: str,
+    tokenizer: BrainstineTokenizer,
+    prompt_budget: int,
+) -> List[int]:
+    """Build a prompt prefix up to ``prompt_budget`` preserving <BOS>, final [USER], and [ASSISTANT]."""
+    core_user_text = f"{USER_MARKER}{user_content}\n{END_TURN_MARKER}{ASSISTANT_MARKER}"
+    core_ids = tokenizer.encode(core_user_text, add_bos=False, add_eos=False)
+
+    # Minimum possible prompt is <BOS> + trimmed user + [ASSISTANT]\n
+    if 1 + len(core_ids) > prompt_budget:
+        asst_ids = tokenizer.encode(ASSISTANT_MARKER, add_bos=False, add_eos=False)
+        user_marker_ids = tokenizer.encode(USER_MARKER, add_bos=False, add_eos=False)
+        end_turn_ids = tokenizer.encode(f"\n{END_TURN_MARKER}", add_bos=False, add_eos=False)
+        body_ids = tokenizer.encode(user_content, add_bos=False, add_eos=False)
+        avail = max(1, prompt_budget - 1 - len(user_marker_ids) - len(end_turn_ids) - len(asst_ids))
+        return [tokenizer.bos_token_id] + user_marker_ids + body_ids[-avail:] + end_turn_ids + asst_ids
+
+    sys_str = f"{SYSTEM_MARKER}{system_prompt}\n{END_TURN_MARKER}" if system_prompt else ""
+    prefix_str = ""
+    if sys_str and 1 + len(tokenizer.encode(sys_str + core_user_text, add_bos=False, add_eos=False)) <= prompt_budget:
+        prefix_str = sys_str
+
+    # Include context (full if possible, else tail sentences) attached cleanly to first user turn or prefix.
+    ctx_clean = context.strip()
+    if prior_turns:
+        # Context sits on Turn 0 if prior turns exist; otherwise directly before current user_content.
+        kept_prior: List[str] = []
+        for idx in range(len(prior_turns) - 1, -1, -1):
+            turn = prior_turns[idx]
+            marker = USER_MARKER if turn.role == "user" else ASSISTANT_MARKER
+            body = f"Context:\n{ctx_clean}\n\n{turn.content}" if (idx == 0 and ctx_clean) else turn.content
+            t_str = f"{marker}{body}\n{END_TURN_MARKER}"
+            test_text = prefix_str + t_str + "".join(kept_prior) + core_user_text
+            if 1 + len(tokenizer.encode(test_text, add_bos=False, add_eos=False)) <= prompt_budget:
+                kept_prior.insert(0, t_str)
+            else:
+                break
+        if kept_prior:
+            cand_ids = [tokenizer.bos_token_id] + tokenizer.encode(
+                prefix_str + "".join(kept_prior) + core_user_text, add_bos=False, add_eos=False
+            )
+            if len(cand_ids) <= prompt_budget:
+                return cand_ids
+
+    if ctx_clean:
+        full_user_body = f"Context:\n{ctx_clean}\n\n{user_content}"
+        cand_text = f"{prefix_str}{USER_MARKER}{full_user_body}\n{END_TURN_MARKER}{ASSISTANT_MARKER}"
+        cand_ids = [tokenizer.bos_token_id] + tokenizer.encode(cand_text, add_bos=False, add_eos=False)
+        if len(cand_ids) <= prompt_budget:
+            return cand_ids
+        ctx_units = _split_text_units(ctx_clean)
+        kept_ctx = list(ctx_units)
+        while kept_ctx:
+            trimmed_body = f"Context:\n{''.join(kept_ctx).strip()}\n\n{user_content}"
+            cand_text = f"{prefix_str}{USER_MARKER}{trimmed_body}\n{END_TURN_MARKER}{ASSISTANT_MARKER}"
+            cand_ids = [tokenizer.bos_token_id] + tokenizer.encode(cand_text, add_bos=False, add_eos=False)
+            if len(cand_ids) <= prompt_budget:
+                return cand_ids
+            kept_ctx.pop(0)
+
+    final_ids = [tokenizer.bos_token_id] + tokenizer.encode(prefix_str + core_user_text, add_bos=False, add_eos=False)
+    if len(final_ids) <= prompt_budget:
+        return final_ids
+    return [tokenizer.bos_token_id] + core_ids
+
+
+def segment_conversation_example(
+    example: ConversationExample,
+    tokenizer: BrainstineTokenizer,
+    max_seq_len: Optional[int] = None,
+    ignore_index: int = SFT_IGNORE_INDEX,
+) -> Tuple[List[Tuple[List[int], List[int]]], Dict[str, Any]]:
+    """Convert a conversation into >=1 non-truncated ``(input_ids, targets)`` segments.
+
+    Short conversations (``len(tokens) <= max_seq_len + 1``) are retained verbatim as a single
+    segment. Longer multi-turn or long-context conversations are split along turn and sentence
+    boundaries so assistant responses and final ``[END_TURN]<EOS>`` supervision are preserved
+    rather than silently truncated.
+    """
+    full_tokens: List[int] = [tokenizer.bos_token_id]
+    full_flags: List[bool] = [False]
+    for seg_text, is_trained, add_eos in serialize_conversation_segments(example):
+        seg_ids = tokenizer.encode(seg_text, add_bos=False, add_eos=add_eos)
+        full_tokens.extend(seg_ids)
+        full_flags.extend([is_trained] * len(seg_ids))
+
+    orig_len = len(full_tokens)
+    if max_seq_len is None or orig_len <= max_seq_len + 1:
+        inp = full_tokens[:-1]
+        tgt = [tok if f else ignore_index for tok, f in zip(full_tokens[1:], full_flags[1:])]
+        trained_toks = sum(1 for t in tgt if t != ignore_index)
+        return [(inp, tgt)], {
+            "example_id": example.example_id,
+            "status": "retained",
+            "original_tokens": orig_len,
+            "segment_count": 1,
+            "preserves_eos": tokenizer.eos_token_id in tgt,
+            "trained_assistant_tokens": trained_toks,
+            "rejected_reason": None,
+        }
+
+    if max_seq_len < 16:
+        return [], {
+            "example_id": example.example_id,
+            "status": "rejected",
+            "original_tokens": orig_len,
+            "segment_count": 0,
+            "preserves_eos": False,
+            "trained_assistant_tokens": 0,
+            "rejected_reason": f"max_seq_len={max_seq_len} is too small (< 16) for segmentation.",
+        }
+
+    window = max_seq_len + 1
+    end_turn_eos_ids = tokenizer.encode(f"\n{END_TURN_FINAL_TEXT}", add_bos=False, add_eos=True)
+    min_asst_room = max(16, len(end_turn_eos_ids) + 8)
+    max_prompt_budget = window - min_asst_room
+
+    system_prompt = example.system_prompt
+    dialogue = [t for t in example.messages if t.role != "system"]
+    pairs: List[Tuple[int, ConversationTurn, ConversationTurn]] = []
+    idx = 0
+    while idx < len(dialogue) - 1:
+        if dialogue[idx].role == "user" and dialogue[idx + 1].role == "assistant":
+            pairs.append((idx, dialogue[idx], dialogue[idx + 1]))
+            idx += 2
+        else:
+            idx += 1
+
+    segments_out: List[Tuple[List[int], List[int]]] = []
+    all_eos_preserved = True
+
+    for pair_pos, (d_idx, user_turn, asst_turn) in enumerate(pairs):
+        include_ctx = example.context if pair_pos == 0 or len(pairs) > 1 else ""
+        prior_turns = dialogue[:d_idx]
+        prompt_ids = _compact_prompt_segments(
+            system_prompt=system_prompt,
+            context=include_ctx,
+            prior_turns=prior_turns,
+            user_content=user_turn.content,
+            tokenizer=tokenizer,
+            prompt_budget=max_prompt_budget,
+        )
+        asst_full_ids = tokenizer.encode(asst_turn.content, add_bos=False, add_eos=False) + end_turn_eos_ids
+        if len(prompt_ids) + len(asst_full_ids) <= window:
+            seq = prompt_ids + asst_full_ids
+            flags = ([False] * len(prompt_ids)) + ([True] * len(asst_full_ids))
+            inp = seq[:-1]
+            tgt = [tok if f else ignore_index for tok, f in zip(seq[1:], flags[1:])]
+            if tokenizer.eos_token_id not in tgt:
+                all_eos_preserved = False
+            segments_out.append((inp, tgt))
+            continue
+
+        # Assistant response exceeds window; split by sentence/token units preserving EOS on terminal chunk.
+        asst_room = window - len(prompt_ids) - len(end_turn_eos_ids)
+        if asst_room < 4:
+            compact_prompt = _compact_prompt_segments(
+                system_prompt=None,
+                context="",
+                prior_turns=(),
+                user_content=user_turn.content,
+                tokenizer=tokenizer,
+                prompt_budget=max(8, window - len(end_turn_eos_ids) - 16),
+            )
+            prompt_ids = compact_prompt
+            asst_room = window - len(prompt_ids) - len(end_turn_eos_ids)
+        if asst_room < 1:
+            all_eos_preserved = False
+            continue
+
+        units = _split_text_units(asst_turn.content)
+        unit_token_lists: List[List[int]] = []
+        for unit in units:
+            u_ids = tokenizer.encode(unit, add_bos=False, add_eos=False)
+            if len(u_ids) <= asst_room:
+                if u_ids:
+                    unit_token_lists.append(u_ids)
+            else:
+                for start in range(0, len(u_ids), asst_room):
+                    unit_token_lists.append(u_ids[start : start + asst_room])
+
+        chunks: List[List[int]] = []
+        cur_chunk: List[int] = []
+        for u_ids in unit_token_lists:
+            if cur_chunk and len(cur_chunk) + len(u_ids) > asst_room:
+                chunks.append(cur_chunk)
+                cur_chunk = list(u_ids)
+            else:
+                cur_chunk.extend(u_ids)
+        if cur_chunk:
+            chunks.append(cur_chunk)
+
+        for chunk_ids in chunks:
+            full_chunk_asst = chunk_ids + end_turn_eos_ids
+            seq = prompt_ids + full_chunk_asst
+            flags = ([False] * len(prompt_ids)) + ([True] * len(full_chunk_asst))
+            inp = seq[:-1]
+            tgt = [tok if f else ignore_index for tok, f in zip(seq[1:], flags[1:])]
+            if tokenizer.eos_token_id not in tgt:
+                all_eos_preserved = False
+            segments_out.append((inp, tgt))
+
+    if not segments_out:
+        return [], {
+            "example_id": example.example_id,
+            "status": "rejected",
+            "original_tokens": orig_len,
+            "segment_count": 0,
+            "preserves_eos": False,
+            "trained_assistant_tokens": 0,
+            "rejected_reason": f"No valid segments fit within max_seq_len={max_seq_len}.",
+        }
+
+    total_trained = sum(sum(1 for t in tgt if t != ignore_index) for _, tgt in segments_out)
+    return segments_out, {
+        "example_id": example.example_id,
+        "status": "segmented",
+        "original_tokens": orig_len,
+        "segment_count": len(segments_out),
+        "preserves_eos": all_eos_preserved,
+        "trained_assistant_tokens": total_trained,
+        "rejected_reason": None,
+    }
+
+
 def encode_instruction_example(
     example: InstructionExample,
     tokenizer: BrainstineTokenizer,
@@ -759,12 +1008,16 @@ def prepare_conversation_batch(
     if max_seq_len < 2:
         raise ValueError(f"max_seq_len must be >= 2, got {max_seq_len}.")
 
-    encoded_rows = [
-        encode_conversation_example(
+    encoded_rows: List[Tuple[List[int], List[int]]] = []
+    for ex in examples:
+        segs, _ = segment_conversation_example(
             ex, tokenizer=tokenizer, max_seq_len=max_seq_len, ignore_index=ignore_index
         )
-        for ex in examples
-    ]
+        encoded_rows.extend(segs)
+    if not encoded_rows:
+        raise ValueError(
+            f"All {len(examples)} conversation examples were rejected within max_seq_len={max_seq_len}."
+        )
 
     packed_rows: List[Tuple[List[int], List[int], List[int]]] = []
     if not pack_conversations:
@@ -952,13 +1205,42 @@ def verify_instruction_dataset(
         total_input_tokens = 0
         trained_assistant_tokens = 0
         masked_prompt_tokens = 0
+        retained_examples = 0
+        segmented_examples = 0
+        rejected_examples = 0
+        total_segments = 0
+        eos_preserved_examples = 0
+        eos_preserved_segments = 0
         for ex in all_examples:
-            inp, tgt = encode_conversation_example(ex, tokenizer=tokenizer, max_seq_len=max_seq_len)
-            total_input_tokens += len(inp)
-            trained = sum(1 for t in tgt if t != SFT_IGNORE_INDEX)
-            trained_assistant_tokens += trained
-            masked_prompt_tokens += len(tgt) - trained
+            segs, seg_info = segment_conversation_example(
+                ex, tokenizer=tokenizer, max_seq_len=max_seq_len
+            )
+            st = seg_info["status"]
+            if st == "retained":
+                retained_examples += 1
+            elif st == "segmented":
+                segmented_examples += 1
+            else:
+                rejected_examples += 1
+            if seg_info.get("preserves_eos"):
+                eos_preserved_examples += 1
+            for inp, tgt in segs:
+                total_segments += 1
+                total_input_tokens += len(inp)
+                trained = sum(1 for t in tgt if t != SFT_IGNORE_INDEX)
+                trained_assistant_tokens += trained
+                masked_prompt_tokens += len(tgt) - trained
+                if tokenizer.eos_token_id in tgt:
+                    eos_preserved_segments += 1
         token_summary = {
+            "segmentation_policy": "turn_and_sentence_segmented",
+            "max_seq_len": max_seq_len,
+            "retained_examples": retained_examples,
+            "segmented_examples": segmented_examples,
+            "rejected_examples": rejected_examples,
+            "total_segments": total_segments,
+            "eos_preserved_examples": eos_preserved_examples,
+            "eos_preserved_segments": eos_preserved_segments,
             "total_sequence_positions": total_input_tokens,
             "trained_assistant_tokens": trained_assistant_tokens,
             "masked_prompt_tokens": masked_prompt_tokens,

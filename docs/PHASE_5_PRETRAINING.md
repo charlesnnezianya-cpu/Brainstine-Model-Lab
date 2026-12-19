@@ -15,7 +15,7 @@ Brainstine preserves the verified Phase 2–4 decoder-only Transformer (`AUTHORI
 - **Attention:** Multi-Head Causal Self-Attention (`CausalSelfAttention`) with lower-triangular causal masking and `build_document_ids` EOS boundary isolation (`isolate_documents=True`)
 - **Feed-forward network:** Two-layer `GELU` MLP (`d_ff = 4 × d_model`)
 - **Embeddings & head:** Weight-tied `lm_head.weight = token_emb.weight`
-- **Tokenizer:** Pure-Python BPE with lossless UTF-8 byte fallback (`format_version=2`, `PAD=0, UNK=1, BOS=2, EOS=3`, 256 byte tokens `4..259`)
+- **Tokenizer:** Pure-Python BPE with lossless UTF-8 byte fallback (`format_version=3`, `PAD=0, UNK=1, BOS=2, EOS=3, [SYSTEM]=4, [USER]=5, [ASSISTANT]=6, [END_TURN]=7`, 256 byte tokens `8..263`, `MIN_BYTE_FALLBACK_VOCAB_SIZE=264`)
 - **Presets:**
   - `tiny_debug` (`101,888` params at `vocab_size=512`, `ctx=32, d=64, L=2, H=4`) — fast CPU smoke configuration
   - `colab_starter` (`5,853,184` params at `vocab_size=4096`, `ctx=256, d=256, L=6, H=8`) — verified on CPU micro-check and target initial Colab T4 GPU configuration
@@ -39,7 +39,8 @@ Before any pretraining step executes, `verify_pretraining_dataset()` (`brainstin
 ## 3. Training Configuration & Controlled Stages
 
 ### Configurable Controls (`TrainingConfig` & `PretrainingStageSpec`)
-- **Step and token budgets:** `max_steps` and optional `max_tokens` (`TrainingConfig.max_tokens`) stop training cleanly once either budget is met.
+- **Step and token budgets:** `max_steps` (optimizer steps) and optional `max_tokens` (`TrainingConfig.max_tokens`, hard cap on processed non-pad supervised tokens) stop training cleanly without overshooting across `grad_accum_steps` by trimming the final micro-batch to exact remaining tokens.
+- **Stage C budget reconciliation:** `default_stage_c_scale()` uses `batch_size=8, seq_len=256, grad_accum_steps=4` (`8,192` tokens per optimizer step), so `max_steps=2,442` reconciles directly with `max_tokens=20,000,000` processed tokens (`2,441 × 8,192 = 19,996,672`, finishing at exact `20,000,000` on step `2,442`), distinct from `min_corpus_tokens_required=100,000` unique dataset tokens.
 - **Batch & accumulation:** `batch_size`, `seq_len`, and `grad_accum_steps` with token-weighted micro-batch gradient normalization.
 - **Optimizer & schedule:** `AdamW` (weight decay excluded from 1D biases/LayerNorms), linear `warmup_steps` + `cosine` (or `constant`) decay to `min_learning_rate`, plus `max_grad_norm` gradient clipping.
 - **Hardware & AMP fallback:** `device="auto"` and `mixed_precision="auto"` resolve `bf16` (no scaler) or `fp16` (`GradScaler`) on CUDA, and fall back safely to `fp32` on CPU with explicit `fallback_reason`.
@@ -48,7 +49,7 @@ Before any pretraining step executes, `verify_pretraining_dataset()` (`brainstin
 ### Three-Stage Pretraining Protocol
 - **Stage A (`stage_a_smoke`):** Minimal smoke test verifying data loading, loss decrease, evaluation, and checkpoint writing.
 - **Stage B (`stage_b_pilot`):** Controlled pilot run on the verified real corpus with mid-run interruption recovery check (`stop_after_step` → `resume_from="latest"`).
-- **Stage C (`stage_c_scale`):** Longer pretraining run strictly **gated** by `evaluate_stage_c_readiness()`: requires `pilot_report.health_report["stable"] == True`, sufficient corpus token volume (`train_tokens >= min_corpus_tokens_required`), and CUDA GPU availability when `require_cuda=True`.
+- **Stage C (`stage_c_scale`):** Longer pretraining run strictly **gated** by `evaluate_stage_c_readiness()`: requires `pilot_report.health_report["stable"] == True`, sufficient unique corpus token volume (`train_tokens >= min_corpus_tokens_required`), and CUDA GPU availability when `require_cuda=True`.
 
 ---
 
@@ -78,7 +79,8 @@ brainstine-train pretrain-stages --dataset-dir <SHARDS_DIR> --tokenizer <TOKENIZ
 
 ## 5. Resuming Training & Interpreting Metrics
 
-- **Checkpoints (`CHECKPOINT_FORMAT_VERSION = 2`):** Saved atomically (`.tmp` → `replace`) under `weights_only=True`-compatible PyTorch bundles + `<stem>.config.json` sidecar. Stores `model_state_dict`, `optimizer_state_dict`, `scheduler_state_dict`, `scaler_state_dict` (when enabled), `rng_state` (CPU/Python/CUDA), `model_config`, `training_config`, `tokenizer_metadata`, `dataset_metadata`, `step`, `micro_step`, `epoch`, `total_tokens_seen`, and `checkpoint_history`.
+- **Checkpoints (`CHECKPOINT_FORMAT_VERSION = 2`):** Saved atomically (`.tmp` → `replace`) under `weights_only=True`-compatible PyTorch bundles + `<stem>.config.json` sidecar. Stores `model_state_dict`, `optimizer_state_dict`, `scheduler_state_dict`, `scaler_state_dict` (when enabled), `rng_state` (CPU/Python/CUDA), `model_config`, `training_config`, `tokenizer_metadata` (including `format_version=3`, `special_tokens`, conversation IDs `4..7`, and `vocab_sha256`), `dataset_metadata` (including `manifest_sha256`, `train_manifest_sha256`, `val_manifest_sha256`, and `shard_sha256s`), `step`, `micro_step`, `epoch`, `total_tokens_seen`, and `checkpoint_history`.
+- **Tokenizer v3 Migration Note:** Checkpoints built with legacy `v1`/`v2` tokenizers (where `[SYSTEM]`/`[USER]`/`[ASSISTANT]`/`[END_TURN]` were unreserved multi-token text and byte fallback began at ID `4`) are **explicitly incompatible** with `v3` (`CheckpointCompatibilityError`). Re-shard datasets with a `v3` tokenizer and start pretraining cleanly from scratch rather than resuming old `v1`/`v2` checkpoints under a `v3` tokenizer.
 - **Resuming:** Pass `--resume-from latest` (or an explicit `.pt` path). `EpochBatchCursor` jumps deterministically to the exact next `micro_step` batch, restoring LR schedule progress and token totals without restarting from step 0.
 - **Interpreting metrics:** Decreasing loss confirms gradient updates fit frequent tokens and subwords cleanly on starter corpora, **not** full Stage C world knowledge or reasoning.
 
@@ -109,7 +111,7 @@ Executed via `notebooks/brainstine_colab.ipynb` Part I on `data/pretraining/brai
 ## 7. Known Limitations & Outstanding Stage C Work
 
 1. **Scaled GPU pretraining still outstanding:** CUDA AMP (`bf16`/`fp16` `GradScaler`) and multi-hour GPU training runs require an external CUDA runtime (e.g., Google Colab T4).
-2. **Corpus volume still starter-scale:** `15,777` tokens (`132` documents) verify `colab_starter` end-to-end mechanics cleanly, but serious general-purpose pretraining for a `5.85M` model still requires ingesting curated public-domain/permissive corpora totaling **millions to tens of millions of tokens** via `brainstine-data` before unlocking `stage_c_scale`.
-3. **Pure-Python BPE & deduplicator:** Suitable up to tens of MB; multi-GB corpora should use a native BPE trainer while preserving the `v2` tokenizer JSON format.
+2. **Corpus volume still starter-scale:** Current `data/pretraining/brainstine_general_cc0.jsonl` holds `224` documents (`59,128` chars, `19,885` tokens under `v3` `vocab_size=4096`), verifying `colab_starter` end-to-end mechanics cleanly, while serious general-purpose pretraining for a `5.85M` model still requires ingesting curated public-domain/permissive corpora totaling **millions to tens of millions of tokens** via `brainstine-data` before unlocking `stage_c_scale`.
+3. **Pure-Python BPE & deduplicator:** `BrainstineTokenizer.train()` uses an incremental `pair_to_words` + lazy max-heap (`~0.32s` vs `~26.6s` prior full rescan on `brainstine_general_cc0.jsonl` at `vocab_size=4096`); multi-GB corpora can scale further with a native BPE trainer preserving the `v3` tokenizer JSON format.
 4. **Google Drive & GitHub remotes external to shell:** Drive mounting (`/content/drive`) runs inside Colab, and this container has no initialized `.git` repository or remote.
 

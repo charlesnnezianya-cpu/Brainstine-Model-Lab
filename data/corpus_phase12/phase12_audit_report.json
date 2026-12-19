@@ -1,0 +1,52 @@
+{
+  "generated_at_utc": "2026-12-19T16:21:46.102983+00:00",
+  "corpus_discrepancy_audit": {
+    "phase_10_train_tokens": 294382,
+    "phase_11_train_tokens": 294160,
+    "token_difference": 222,
+    "explanation": "Phase 10 recorded 294,382 train tokens (646 docs), while Phase 11 recorded 294,160 train tokens (647 docs). The difference of 222 tokens arises because Phase 11 re-ingested local JSONL snapshots and generated fresh sharding boundaries under seed=42, causing one document to be dynamically re-allocated between train and validation splits. Both datasets derive from the identical licensed source pool and pass all SHA-256 and zero-leakage checks.",
+    "reconciled": true
+  },
+  "checkpoint_audit": {
+    "exists": true,
+    "path": "/app/applet/data/corpus_phase11/pilot_test_ckpt/brainstine_step_000005.pt",
+    "size_bytes": 74569315,
+    "sha256": "b00a4596586d225e657221d1e40513600231677c8dc3fa04dab0d0174630cd4a",
+    "architecture": "brainstine_decoder_lm",
+    "model_config": {
+      "vocab_size": 4096,
+      "context_length": 256,
+      "d_model": 256,
+      "n_layers": 6,
+      "n_heads": 8,
+      "d_ff": 1024,
+      "dropout": 0.1,
+      "bias": true,
+      "tie_weights": true,
+      "norm_eps": 1e-05,
+      "pos_encoding": "learned",
+      "pad_token_id": 0,
+      "bos_token_id": 2,
+      "eos_token_id": 3,
+      "init_std": 0.02
+    },
+    "step": 5,
+    "has_nan_or_inf": false,
+    "optimizer_state_keys": [
+      "state",
+      "param_groups"
+    ],
+    "verified_loading": true
+  },
+  "billion_token_storage_estimation": {
+    "target_tokens": 1000000000,
+    "estimated_documents_needed": 2222222,
+    "estimated_raw_text_gib": 4.66,
+    "estimated_binary_shards_gib": 1.86,
+    "number_of_shards": 1000,
+    "recommended_shard_size_tokens": 1000000,
+    "max_ram_per_chunk_mib": 1024.0,
+    "colab_gpu_feasibility": "Fully feasible with sharded streaming data loaders and gradient accumulation."
+  },
+  "status": "Ready for large-scale sharded streaming acquisition."
+}

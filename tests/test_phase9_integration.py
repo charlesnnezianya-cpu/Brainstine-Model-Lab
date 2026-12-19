@@ -24,9 +24,9 @@ from brainstine import (
 def mock_checkpoint_and_tokenizer(tmp_path):
     ckpt_dir = tmp_path / "checkpoints"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
-    config = BrainstineConfig.tiny_debug(vocab_size=260)
+    config = BrainstineConfig.tiny_debug(vocab_size=264)
     model = BrainstineLM(config)
-    tokenizer = BrainstineTokenizer(vocab_size=260, byte_fallback=True)
+    tokenizer = BrainstineTokenizer(vocab_size=264, byte_fallback=True)
     pt_path = save_checkpoint(
         checkpoint_dir=ckpt_dir,
         model=model,

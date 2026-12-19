@@ -36,6 +36,7 @@ from .dataset import (
     DatasetError,
     MANIFEST_FORMAT_VERSION,
     ShardedTokenDataset,
+    compute_file_sha256,
     prepare_causal_lm_batch,
     validate_dataset_dir,
 )
@@ -106,6 +107,91 @@ def _verify_manifest_file(manifest_path: Union[str, Path], expected_split: str) 
             f"Manifest {path} declares split={manifest['split']!r}, expected {expected_split!r}."
         )
     return manifest
+
+
+def _build_dataset_checksum_metadata(ds_dir: Path, train_manifest: Optional[str], val_manifest: Optional[str]) -> Dict[str, Any]:
+    """Extract manifest and per-shard SHA-256 digests for checkpoint provenance."""
+    out: Dict[str, Any] = {}
+    manifest_path = ds_dir / "manifest.json"
+    if manifest_path.is_file():
+        out["manifest_sha256"] = compute_file_sha256(manifest_path)
+        try:
+            manifest_data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            manifest_data = {}
+        splits = manifest_data.get("splits") or {}
+        if isinstance(splits, dict):
+            shard_hashes: Dict[str, List[Dict[str, Any]]] = {}
+            for split_name, entries in splits.items():
+                if not isinstance(entries, list):
+                    continue
+                shard_hashes[split_name] = [
+                    {
+                        "filename": entry.get("filename"),
+                        "sha256": entry.get("sha256"),
+                        "num_tokens": entry.get("num_tokens"),
+                    }
+                    for entry in entries
+                    if isinstance(entry, dict)
+                ]
+            out["shard_sha256s"] = shard_hashes
+    if train_manifest and Path(train_manifest).is_file():
+        out["train_manifest_sha256"] = compute_file_sha256(train_manifest)
+    if val_manifest and Path(val_manifest).is_file():
+        out["val_manifest_sha256"] = compute_file_sha256(val_manifest)
+    return out
+
+
+def _trim_batch_to_token_budget(
+    batch: PreparedBatch,
+    remaining_tokens: int,
+    ignore_index: int,
+) -> Tuple[PreparedBatch, int]:
+    """Mask excess non-ignored target tokens so accumulated step never overshoots max_tokens."""
+    non_pad = int((batch.targets != ignore_index).sum().item())
+    if remaining_tokens < 0:
+        remaining_tokens = 0
+    if non_pad <= remaining_tokens:
+        return batch, non_pad
+
+    trimmed_targets = batch.targets.clone()
+    if remaining_tokens == 0:
+        trimmed_targets.fill_(ignore_index)
+        return (
+            PreparedBatch(
+                input_ids=batch.input_ids[:0],
+                targets=trimmed_targets[:0],
+                attention_mask=batch.attention_mask[:0] if batch.attention_mask is not None else None,
+                document_ids=batch.document_ids[:0] if batch.document_ids is not None else None,
+            ),
+            0,
+        )
+
+    valid_positions = (trimmed_targets != ignore_index).nonzero(as_tuple=False)
+    excess_positions = valid_positions[remaining_tokens:]
+    if excess_positions.numel() > 0:
+        trimmed_targets[excess_positions[:, 0], excess_positions[:, 1]] = ignore_index
+
+    keep_rows = (trimmed_targets != ignore_index).any(dim=1)
+    if bool(keep_rows.all()):
+        return (
+            PreparedBatch(
+                input_ids=batch.input_ids,
+                targets=trimmed_targets,
+                attention_mask=batch.attention_mask,
+                document_ids=batch.document_ids,
+            ),
+            remaining_tokens,
+        )
+    return (
+        PreparedBatch(
+            input_ids=batch.input_ids[keep_rows],
+            targets=trimmed_targets[keep_rows],
+            attention_mask=batch.attention_mask[keep_rows] if batch.attention_mask is not None else None,
+            document_ids=batch.document_ids[keep_rows] if batch.document_ids is not None else None,
+        ),
+        remaining_tokens,
+    )
 
 
 def check_split_leakage(
@@ -459,6 +545,36 @@ def _validate_vocab_and_specials(
             raise DatasetError(
                 f"Tokenizer eos_token_id ({tokenizer.eos_token_id}) != model ({model_config.eos_token_id})."
             )
+        manifest_path = Path(train_ds.dataset_dir) / "manifest.json"
+        if manifest_path.is_file():
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                manifest = {}
+            if not manifest.get("synthetic", False):
+                manifest_tok = manifest.get("tokenizer") or {}
+                tok_ver = int(getattr(tokenizer, "format_version", 2 if tokenizer.byte_fallback else 1))
+                man_ver = manifest_tok.get("format_version")
+                if man_ver is None or int(man_ver) != tok_ver:
+                    raise DatasetError(
+                        f"Stale or incompatible dataset tokenizer format_version={man_ver!r} "
+                        f"(expected {tok_ver}); re-shard corpus with current tokenizer."
+                    )
+                man_specials = manifest_tok.get("special_tokens")
+                if man_specials is not None and man_specials != tokenizer.special_tokens:
+                    raise DatasetError(
+                        f"Dataset manifest special_tokens {man_specials!r} do not match active tokenizer."
+                    )
+                if tok_ver >= 3 and man_specials != tokenizer.special_tokens:
+                    raise DatasetError(
+                        "Dataset manifest missing v3 conversation special_tokens; re-shard with v3 tokenizer."
+                    )
+                tok_sha = getattr(tokenizer, "vocab_sha256", None)
+                man_sha = manifest_tok.get("vocab_sha256")
+                if tok_sha and man_sha != tok_sha:
+                    raise DatasetError(
+                        f"Dataset manifest vocab_sha256 ({man_sha!r}) != tokenizer ({tok_sha!r})."
+                    )
 
 
 def run_training_pipeline(
@@ -533,6 +649,11 @@ def run_training_pipeline(
     tokenizer_meta = (
         build_tokenizer_metadata(effective_tokenizer) if effective_tokenizer is not None else {}
     )
+    checksum_meta = _build_dataset_checksum_metadata(
+        effective_ds_dir,
+        training_config.train_manifest,
+        training_config.val_manifest,
+    )
     dataset_meta: Dict[str, Any] = {
         "dataset_dir": str(effective_ds_dir),
         "train_manifest": training_config.train_manifest,
@@ -540,6 +661,7 @@ def run_training_pipeline(
         "validation_summary": validation_report.get("splits", {}),
         "leakage_doc_overlap": leakage_report.get("doc_overlap_count"),
         "leakage_token_ngram_overlap": leakage_report.get("token_ngram_overlap_count"),
+        **checksum_meta,
     }
 
     metrics_log_path: Optional[Path] = None
@@ -676,9 +798,30 @@ def run_training_pipeline(
                 stop_reason = "token_budget_reached"
                 break
             micro_batches: List[PreparedBatch] = []
+            step_tokens_accumulated = 0
             for _ in range(training_config.grad_accum_steps):
-                micro_step += 1
-                micro_batches.append(cursor.get_batch(micro_step))
+                if max_tokens_budget is not None:
+                    remaining_budget = max_tokens_budget - (total_tokens_seen + step_tokens_accumulated)
+                    if remaining_budget <= 0:
+                        break
+                    micro_step += 1
+                    raw_mb = cursor.get_batch(micro_step)
+                    clipped_mb, mb_tokens = _trim_batch_to_token_budget(
+                        raw_mb,
+                        remaining_tokens=remaining_budget,
+                        ignore_index=model_config.pad_token_id,
+                    )
+                    if mb_tokens <= 0:
+                        break
+                    micro_batches.append(clipped_mb)
+                    step_tokens_accumulated += mb_tokens
+                else:
+                    micro_step += 1
+                    micro_batches.append(cursor.get_batch(micro_step))
+
+            if not micro_batches:
+                stop_reason = "token_budget_reached"
+                break
 
             current_epoch = cursor.epoch_for_micro_step(micro_step)
             step_metrics = train_accumulation_step(

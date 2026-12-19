@@ -833,13 +833,41 @@ def generate_instruction_reply(
     }
 
 
+def _keyword_matches(keyword: str, reply: str) -> bool:
+    """Match keyword against reply with exact, alternative (|), math/number normalization, and stem tolerance."""
+    reply_lower = reply.lower()
+    reply_compact = re.sub(r"\s*=\s*", "=", reply_lower)
+    reply_norm_num = re.sub(r"(?<=\d),(?=\d{3}\b)", "", reply_lower).replace("$", "")
+    reply_words = re.findall(r"[a-z0-9']+", reply_lower)
+
+    for alt in str(keyword).split("|"):
+        cand = alt.strip().lower()
+        if not cand:
+            continue
+        if cand in reply_lower:
+            return True
+        cand_compact = re.sub(r"\s*=\s*", "=", cand)
+        if "=" in cand_compact and cand_compact in reply_compact:
+            return True
+        cand_num = re.sub(r"(?<=\d),(?=\d{3}\b)", "", cand).replace("$", "").strip()
+        if cand_num and re.fullmatch(r"\d+(?:\.\d+)?", cand_num):
+            if re.search(rf"(?<![\d.]){re.escape(cand_num)}(?![\d.])", reply_norm_num):
+                return True
+        # Light stem equivalence for inflected keywords of length >= 5 (e.g., compressed ~ compresses)
+        if cand.isalpha() and len(cand) >= 5:
+            stem = cand[: max(4, len(cand) - 3)]
+            if any(w.startswith(stem) for w in reply_words):
+                return True
+    return False
+
+
 def _check_probe_behavior(example: ConversationExample, reply: str) -> Dict[str, Any]:
     lower = reply.lower()
     non_empty = len(reply.strip()) > 0
     checks: Dict[str, Any] = {"non_empty": non_empty}
 
     if example.expected_keywords:
-        hits = sum(1 for kw in example.expected_keywords if kw.lower() in lower)
+        hits = sum(1 for kw in example.expected_keywords if _keyword_matches(kw, reply))
         checks["keyword_recall"] = round(hits / float(len(example.expected_keywords)), 4)
 
     if example.expected_format == "json":

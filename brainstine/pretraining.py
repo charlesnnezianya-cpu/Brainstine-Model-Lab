@@ -29,7 +29,13 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from .checkpoint import verify_checkpoint_integrity
 from .config import BrainstineConfig, PrecisionMode, TrainingConfig, estimate_parameter_count
-from .data_pipeline import DatasetRegistry, LicensingError, validate_license
+from .data_pipeline import (
+    ATTRIBUTION_REQUIRED_LICENSES,
+    DatasetRegistry,
+    LicensingError,
+    classify_provenance_status,
+    validate_license,
+)
 from .dataset import (
     DatasetError,
     MANIFEST_FORMAT_VERSION,
@@ -107,7 +113,10 @@ def _verify_documented_permissions(
                 {
                     "name": src.name,
                     "license": src.license,
+                    "source_url": src.source_url,
                     "attribution": src.attribution,
+                    "download_date": src.download_date,
+                    "provenance_status": src.provenance_status,
                     "usage_restrictions": src.usage_restrictions,
                     "source_type": src.source_type,
                 }
@@ -119,9 +128,16 @@ def _verify_documented_permissions(
         name = str(entry.get("name", "")).strip()
         lic = str(entry.get("license", "")).strip()
         attribution = str(entry.get("attribution", "")).strip()
+        source_url = str(entry.get("source_url", "")).strip()
         usage_restrictions = str(entry.get("usage_restrictions", "")).strip()
         if lic:
-            validate_license(lic, source_name=name or "manifest")
+            validate_license(
+                lic,
+                source_name=name or "manifest",
+                attribution=attribution if require_documented_permissions else None,
+                source_url=source_url if (require_documented_permissions and lic in ATTRIBUTION_REQUIRED_LICENSES) else None,
+                require_attribution=bool(require_documented_permissions and lic in ATTRIBUTION_REQUIRED_LICENSES),
+            )
         elif require_documented_permissions:
             raise LicensingError(
                 f"Manifest source {name or '<unnamed>'!r} is missing a license."
@@ -134,17 +150,25 @@ def _verify_documented_permissions(
             seen_sources.add(name)
             if lic:
                 licenses.append(lic)
+            prov = (
+                classify_provenance_status(source_url, provenance_status=entry.get("provenance_status"))
+                if source_url
+                else "project_self_asserted"
+            )
             sources_info.append(
                 {
                     "name": name or "manifest_source",
                     "license": lic,
+                    "source_url": source_url,
                     "attribution": attribution,
+                    "download_date": entry.get("download_date"),
+                    "provenance_status": prov,
                     "usage_restrictions": usage_restrictions or "None beyond license terms.",
                     "source_type": str(entry.get("source_type", "unspecified")),
                 }
             )
 
-    # Also check split JSONL document records when present for per-record license consistency.
+    # Also check split JSONL document records when present for per-record license & attribution consistency.
     split_licenses: set[str] = set()
     for split_file in ("train_docs.jsonl", "val_docs.jsonl"):
         doc_path = dataset_dir / "splits" / split_file
@@ -162,7 +186,19 @@ def _verify_documented_permissions(
                         ) from exc
                     rec_lic = rec.get("license")
                     if isinstance(rec_lic, str) and rec_lic.strip():
-                        split_licenses.add(validate_license(rec_lic, source_name=split_file))
+                        split_licenses.add(
+                            validate_license(
+                                rec_lic,
+                                source_name=split_file,
+                                attribution=rec.get("attribution"),
+                                source_url=rec.get("source_url"),
+                                require_attribution=bool(
+                                    require_documented_permissions
+                                    and rec_lic.strip() in ATTRIBUTION_REQUIRED_LICENSES
+                                    and not sources_info
+                                ),
+                            )
+                        )
                     elif require_documented_permissions and not sources_info:
                         raise LicensingError(
                             f"Document in {doc_path} line {line_no} is missing 'license' metadata."
@@ -178,10 +214,16 @@ def _verify_documented_permissions(
             "Dataset sources lack documented attribution/usage permissions."
         )
 
+    verified_external = [s["name"] for s in sources_info if s.get("provenance_status") == "verified_external"]
+    project_self_asserted = [s["name"] for s in sources_info if s.get("provenance_status") != "verified_external"]
     return {
         "permissions_verified": bool(all_licenses),
         "licenses": all_licenses,
         "sources": sources_info,
+        "provenance_breakdown": {
+            "verified_external_sources": verified_external,
+            "project_self_asserted_sources": project_self_asserted,
+        },
     }
 
 
@@ -292,6 +334,31 @@ def verify_pretraining_dataset(
             raise DatasetError(
                 f"Tokenizer byte_fallback ({tokenizer.byte_fallback}) != manifest ({manifest_tok['byte_fallback']})."
             )
+        if not manifest.get("synthetic", False):
+            tok_ver = int(getattr(tokenizer, "format_version", 2 if tokenizer.byte_fallback else 1))
+            man_ver = manifest_tok.get("format_version")
+            if man_ver is None or int(man_ver) != tok_ver:
+                raise DatasetError(
+                    f"Stale or incompatible dataset tokenizer format_version={man_ver!r} "
+                    f"(expected {tok_ver}); re-shard corpus with the current v{tok_ver} tokenizer."
+                )
+            man_specials = manifest_tok.get("special_tokens")
+            if man_specials is not None and man_specials != tokenizer.special_tokens:
+                raise DatasetError(
+                    f"Dataset manifest special_tokens {man_specials!r} do not match active tokenizer "
+                    f"special_tokens {tokenizer.special_tokens!r}."
+                )
+            if tok_ver >= 3 and man_specials != tokenizer.special_tokens:
+                raise DatasetError(
+                    "Dataset manifest is missing v3 conversation special_tokens; re-shard with v3 tokenizer."
+                )
+            tok_sha = getattr(tokenizer, "vocab_sha256", None)
+            man_sha = manifest_tok.get("vocab_sha256")
+            if tok_sha and man_sha != tok_sha:
+                raise DatasetError(
+                    f"Dataset manifest tokenizer vocab_sha256 ({man_sha!r}) does not match active "
+                    f"tokenizer ({tok_sha!r}); re-shard corpus with the exact training tokenizer."
+                )
 
     if model_config is not None:
         if model_config.vocab_size != manifest_vocab:
@@ -363,7 +430,15 @@ def verify_pretraining_dataset(
 
 @dataclass
 class PretrainingStageSpec:
-    """Configurable budget and hyperparameters for a controlled pretraining stage."""
+    """Configurable budget and hyperparameters for a controlled pretraining stage.
+
+    Budget semantics:
+    - ``max_steps``: Optimizer update steps (each spans ``grad_accum_steps`` micro-batches,
+      up to ``batch_size * seq_len * grad_accum_steps`` supervised tokens per step).
+    - ``max_tokens``: Hard cap on processed supervised (non-pad) tokens across the stage,
+      distinct from dataset corpus size; micro-batches are clipped to avoid overshooting.
+    - ``min_corpus_tokens_required``: Minimum unique training tokens in the sharded dataset.
+    """
 
     stage_id: str
     description: str
@@ -441,11 +516,17 @@ def default_stage_b_pilot(
 
 def default_stage_c_scale(
     seq_len: int = 256,
-    max_steps: int = 5000,
+    max_steps: int = 2442,
     max_tokens: Optional[int] = 20_000_000,
     min_corpus_tokens_required: int = 100_000,
 ) -> PretrainingStageSpec:
-    """Stage C: Extended pretraining run gated on stable Stage B, GPU hardware, and corpus size."""
+    """Stage C: Extended pretraining run gated on stable Stage B, GPU hardware, and corpus size.
+
+    At ``batch_size=8, seq_len=256, grad_accum_steps=4`` (``8,192`` supervised tokens per
+    optimizer step), ``2,442`` optimizer steps align directly with a ``20,000,000`` processed
+    token budget without conflicting step/token limits, while ``min_corpus_tokens_required``
+    governs minimum unique corpus tokens in ``train`` shards.
+    """
     return PretrainingStageSpec(
         stage_id="stage_c_scale",
         description="Longer base pretraining run gated on pilot stability, GPU availability, and corpus volume.",
@@ -533,6 +614,9 @@ def evaluate_stage_c_readiness(
         "corpus_train_tokens": train_tokens,
         "min_corpus_tokens_required": min_corpus_tokens,
         "require_cuda": require_cuda,
+        "stage_c_default_optimizer_steps": 2442,
+        "stage_c_default_processed_token_budget": 20_000_000,
+        "stage_c_tokens_per_optimizer_step": 8192,
     }
 
 

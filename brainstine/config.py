@@ -186,7 +186,12 @@ PrecisionMode = Literal["none", "auto", "fp16", "bf16"]
 
 @dataclass
 class TrainingConfig:
-    """Configurable hyperparameters and runtime settings for Brainstine training."""
+    """Configurable hyperparameters and runtime settings for Brainstine training.
+
+    ``max_steps`` counts optimizer update steps (each aggregating ``grad_accum_steps``
+    micro-batches), whereas ``max_tokens`` caps processed non-pad target tokens cleanly
+    without overshooting across micro-batches.
+    """
 
     batch_size: int = 16
     seq_len: int = 256

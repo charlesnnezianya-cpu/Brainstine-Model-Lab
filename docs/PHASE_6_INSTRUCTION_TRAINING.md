@@ -27,8 +27,8 @@ Phase 6 implements Brainstine's complete independent **Supervised Instruction Fi
 
 ### Files
 - `data/instruction/README.md` — Dataset policy, schema, category distribution, and balance rules.
-- `data/instruction/brainstine_sft_train_cc0.jsonl` — `36` verified `CC0-1.0` single-turn and multi-turn training conversations.
-- `data/instruction/brainstine_sft_val_cc0.jsonl` — `13` strictly held-out `CC0-1.0` validation & behavioral evaluation conversations (`0` conversation overlap, `0` user-prompt overlap with training).
+- `data/instruction/brainstine_sft_train_cc0.jsonl` — `72` verified `CC0-1.0` single-turn and multi-turn training conversations across `17` categories.
+- `data/instruction/brainstine_sft_val_cc0.jsonl` — `30` strictly held-out `CC0-1.0` validation & behavioral evaluation conversations covering all `17/17` training task categories (`0` conversation overlap, `0` user-prompt overlap, `0` contradictory `expected_keywords`).
 
 ### Schema (`ConversationTurn` & `ConversationExample`)
 Each JSONL row validates cleanly via `load_conversation_dataset(path, strict=True)`:
@@ -38,8 +38,8 @@ Each JSONL row validates cleanly via `load_conversation_dataset(path, strict=Tru
 - Optional evaluation probe hints (`expected_keywords`, `expected_format`, `expects_clarification`, `expects_refusal`)
 
 ### General-Purpose Educational Mix (Minimal Coding)
-Covers all required non-coding categories (`coding_fraction = 0.0204` — 1 of 49 total records):
-- Direct factual QA, educational explanations, math step-by-step reasoning, science, language & writing improvement, document understanding, summarization, logical reasoning, multi-step constraint following, structured JSON/numbered-list outputs, multi-turn contextual dialogue (`6` multi-turn conversations), context-dependent reading comprehension, ambiguous prompt clarification requests (`3`), and safe refusal/missing-information honesty (`4`), plus quiz/tutoring/content creation.
+Covers all `17` non-coding general-purpose categories (`coding_fraction = 0.0` in current `102`-record train/val splits):
+- Direct factual QA, educational explanations, math step-by-step reasoning, science, language & writing improvement, document understanding, summarization, logical reasoning, multi-step constraint following, structured JSON/numbered-list outputs, multi-turn contextual dialogue, context-dependent reading comprehension, ambiguous prompt clarification requests, and safe refusal/missing-information honesty, plus quiz generation, tutoring, and content creation.
 
 ---
 
@@ -55,14 +55,11 @@ Covers all required non-coding categories (`coding_fraction = 0.0204` — 1 of 4
 ```
 
 For causal next-token targets (`input_ids = tokens[:-1]`, `targets = tokens[1:]`):
+- Under `v3` tokenization (`[SYSTEM]=4, [USER]=5, [ASSISTANT]=6, [END_TURN]=7`), each role marker encodes atomically to a single token ID without merging into adjacent text.
 - `<BOS>`, `[SYSTEM]`, system content, `[USER]`, document context, user content, turn delimiters after system/user, `[ASSISTANT]`, and padding receive `target = -100` (`SFT_IGNORE_INDEX`).
 - **Only** assistant turn content tokens, assistant `[END_TURN]` delimiters, and final `<EOS>` receive real next-token target IDs.
-- When `pack_conversations=True`, `prepare_conversation_batch()` packs multiple conversations up to `max_seq_len`, inserts `<EOS> -> <BOS>` transitions with `target = -100` across conversation boundaries, and passes explicit `document_ids` into `BrainstineLM` attention so no token in Conversation B can attend to tokens from Conversation A.
-
-Measured masking audit across all `49` Phase 6 conversations (`vocab_size=4096`, `max_seq_len=256`):
-- Total sequence positions: `11,013`
-- **Trained assistant tokens:** `4,534` (`41.17%`)
-- **Masked non-assistant tokens (`-100`):** `6,479` (`58.83%`)
+- Long conversations exceeding `max_seq_len` (`6/72` train and `2/30` val at `max_seq_len=256` under `v3`) are handled by `segment_conversation_example()`, which splits along turn and sentence boundaries while preserving full assistant responses and final `[END_TURN]<EOS>` supervision rather than silently truncating answers mid-reply.
+- When `pack_conversations=True`, `prepare_conversation_batch()` packs segmented sequences up to `max_seq_len`, inserts `<EOS> -> <BOS>` transitions with `target = -100` across boundaries, and passes explicit `document_ids` into `BrainstineLM` attention so no token in Conversation B can attend to tokens from Conversation A.
 
 ---
 
