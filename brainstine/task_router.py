@@ -259,58 +259,112 @@ class RoutingDecision:
     retrieval_top_k: int
     math_result: Optional[Dict[str, Any]] = None
     comparison_subjects: List[str] = field(default_factory=list)
+    preferred_subjects: List[str] = field(default_factory=list)
+    is_ambiguous: bool = False
     notes: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
 
-def _infer_target_categories(text: str, task_type: str) -> List[str]:
+def _infer_target_categories(text: str, task_type: str) -> Tuple[List[str], List[str], bool]:
     lower = text.lower()
     cats: List[str] = []
+    subjs: List[str] = []
+    is_ambiguous = False
 
-    def _add(cat_id: str) -> None:
+    def _add_cat(cat_id: str) -> None:
         canonical = resolve_category_id(cat_id)
         if canonical not in cats:
             cats.append(canonical)
 
-    if task_type in ("image_generation", "image_understanding"):
-        _add("visual_image_knowledge")
-    if task_type in ("video_generation", "video_understanding"):
-        _add("video_motion_knowledge")
-    if task_type == "mathematical":
-        _add("mathematics")
-    if task_type == "programming":
-        _add("programming_engineering")
-        _add("technology_cs")
-    if task_type == "historical":
-        _add("history_geography")
-    if task_type == "entertainment":
-        if re.search(r"\b(?:film|movie|tv|series|episode|season|s\d{1,2}e\d{1,2}|director|cast|showrunner)\b", lower):
-            _add("films_television")
-        if re.search(r"\b(?:book|novel|author|chapter|literary)\b", lower):
-            _add("books_literature")
-        if re.search(r"\b(?:song|album|music|painting|artist|museum|composer)\b", lower):
-            _add("art_music_culture")
-        _add("entertainment_pop_culture")
+    def _add_subj(subj: str) -> None:
+        s = subj.strip().lower()
+        if s and s not in subjs:
+            subjs.append(s)
 
-    if re.search(r"\b(?:cell|dna|rna|protein|fertilization|photosynthesis|vaccine|immune|disease|biology|anatomy|medical)\b", lower):
-        _add("biology_medicine")
-    if re.search(r"\b(?:atom|molecule|physics|chemistry|force|gravity|energy|quantum|doppler|entropy|acid|electron|reaction)\b", lower):
-        _add("physics_chemistry")
-    if re.search(r"\b(?:planet|galaxy|climate|tectonic|earthquake|science|scientific|discovery)\b", lower):
-        _add("science_discoveries")
-    if re.search(r"\b(?:law|statute|constitution|court|contract|philosophy|ethics|logic|poem|poetry)\b", lower):
-        _add("literature_philosophy")
-    if re.search(r"\b(?:economy|economics|market|inflation|gdp|tax|budget|business|revenue|finance|trade)\b", lower):
-        _add("business_economics")
-    if re.search(r"\b(?:grammar|verb|noun|syntax|punctuation|linguistics|language|etymology)\b", lower):
-        _add("languages_linguistics")
-    if re.search(r"\b(?:recipe|cooking|first aid|maintenance|cleaning|gardening|travel|practical)\b", lower):
-        _add("everyday_practical")
+    if task_type in ("image_generation", "image_understanding"):
+        _add_cat("visual_image_knowledge")
+    if task_type in ("video_generation", "video_understanding"):
+        _add_cat("video_motion_knowledge")
+    if task_type == "mathematical":
+        _add_cat("mathematics")
+        _add_subj("mathematics")
+    if task_type == "programming":
+        _add_cat("programming_engineering")
+        _add_cat("technology_cs")
+        _add_subj("programming")
+        _add_subj("computer_science")
+    if task_type == "historical":
+        _add_cat("history_geography")
+        _add_subj("history")
+        _add_subj("history_civics")
+    if task_type == "entertainment":
+        if re.search(r"\b(?:film|films|movie|movies|cinema|television|tv|tv show|tv series|series|episode|episodes|season|seasons|s\d{1,2}e\d{1,2}|director|cast|showrunner|sitcom|pilot)\b", lower):
+            _add_cat("films_television")
+            _add_subj("films_television")
+            _add_subj("television")
+        if re.search(r"\b(?:book|books|novel|novels|author|authors|chapter|literary)\b", lower):
+            _add_cat("books_literature")
+            _add_subj("books")
+        if re.search(r"\b(?:song|album|music|painting|artist|museum|composer)\b", lower):
+            _add_cat("art_music_culture")
+            _add_subj("art_music_culture")
+        _add_cat("entertainment_pop_culture")
+
+    # Domain concept routing (works for definition, explanation, research, and general QA)
+    if re.search(r"\b(?:computer|computers|computing|artificial intelligence|\bai\b|machine learning|neural network|transformer|algorithm|data structure|database|sql|operating system|internet|network|encryption|cybersecurity|hardware|software|cpu|binary)\b", lower):
+        _add_cat("technology_cs")
+        _add_subj("computer_science")
+        _add_subj("computing_concepts")
+    if re.search(r"\b(?:math|mathematics|mathematical|arithmetic|algebra|geometry|calculus|trigonometry|probability|statistics|theorem|equation|matrix|fraction|prime number)\b", lower):
+        _add_cat("mathematics")
+        _add_subj("mathematics")
+    if re.search(r"\b(?:cell|cells|dna|rna|protein|enzyme|fertilization|zygote|gamete|photosynthesis|chloroplast|vaccine|immune|disease|biology|biological|anatomy|medical|medicine|evolution|mitosis|meiosis|respiration|neuron|organism)\b", lower):
+        _add_cat("biology_medicine")
+        _add_subj("biology")
+    if re.search(r"\b(?:atom|atoms|molecule|molecules|physics|chemistry|chemical|force|gravity|gravitation|energy|quantum|doppler|entropy|acid|base|electron|reaction|thermodynamics|newton|ohm|voltage|optics|magnetism|electromagnetism|periodic table)\b", lower):
+        _add_cat("physics_chemistry")
+        if re.search(r"\b(?:chemistry|chemical|atom|atoms|molecule|molecules|acid|base|reaction|periodic table|bond|ph|oxidation)\b", lower):
+            _add_subj("chemistry")
+        if re.search(r"\b(?:physics|force|gravity|gravitation|energy|quantum|doppler|entropy|thermodynamics|newton|ohm|voltage|optics|magnetism)\b", lower):
+            _add_subj("physics")
+    if re.search(r"\b(?:scientific method|science|scientific|discovery|astronomy|planet|galaxy|climate|tectonic|earthquake|geology|earth science|fossil|ocean|water cycle)\b", lower):
+        _add_cat("science_discoveries")
+        _add_subj("science")
+        _add_subj("earth_science")
+        _add_subj("astronomy")
+    if re.search(r"\b(?:law|laws|legal|statute|statutes|constitution|constitutional|court|courts|contract|tort|criminal|civil|jurisdiction|legislation|judiciary|due process|rule of law|rights|civics)\b", lower):
+        # Distinguish scientific laws ("Newton's law", "Ohm's law") from legal/civic law!
+        is_sci_law = bool(re.search(r"\b(?:newton'?s|ohm'?s|boyle'?s|kepler'?s|conservation|thermodynamics|universal|ideal gas|snell'?s|faraday'?s|physical|scientific)\s+law", lower))
+        if not is_sci_law:
+            _add_cat("literature_philosophy")
+            _add_subj("law")
+            _add_subj("civics_law")
+            _add_subj("law_civics")
+            # Bare "law" can refer to both legal systems and scientific laws — mark ambiguous so retrieval does not hard-lock one category.
+            if re.fullmatch(r"\s*(?:what\s+(?:is|are)\s+(?:a|an|the)?\s*)?laws?\s*\??\s*", lower):
+                is_ambiguous = True
+                _add_cat("physics_chemistry")
+    if re.search(r"\b(?:philosophy|ethics|logic|epistemology|metaphysics|stoicism|fallacy|moral)\b", lower):
+        _add_cat("literature_philosophy")
+        _add_subj("philosophy")
+    if re.search(r"\b(?:economy|economics|market|inflation|gdp|tax|budget|business|revenue|finance|trade|supply|demand|macroeconomics|microeconomics)\b", lower):
+        _add_cat("business_economics")
+        _add_subj("economics")
+    if re.search(r"\b(?:grammar|verb|noun|syntax|punctuation|linguistics|language|languages|etymology|phonology|semantics)\b", lower):
+        _add_cat("languages_linguistics")
+        _add_subj("language")
+        _add_subj("linguistics")
+    if re.search(r"\b(?:geography|continent|river|mountain|desert|latitude|longitude|capital|ocean)\b", lower):
+        _add_cat("history_geography")
+        _add_subj("geography")
+    if re.search(r"\b(?:recipe|cooking|first aid|maintenance|cleaning|gardening|travel|practical|hygiene|sleep|exercise)\b", lower):
+        _add_cat("everyday_practical")
+        _add_subj("everyday_practical")
     if not cats:
-        _add("general_knowledge")
-    return cats
+        _add_cat("general_knowledge")
+    return cats, subjs, is_ambiguous
 
 
 def route_request(request: str, has_context: bool = False) -> RoutingDecision:
@@ -411,7 +465,9 @@ def route_request(request: str, has_context: bool = False) -> RoutingDecision:
         pathway = "knowledge_grounded_qa"
         retrieval_top_k = 4
 
-    target_categories = _infer_target_categories(text, task_type)
+    target_categories, preferred_subjects, is_ambiguous = _infer_target_categories(text, task_type)
+    if is_ambiguous:
+        notes.append("Ambiguous term detected; using multi-category retrieval and sense separation.")
     return RoutingDecision(
         request=text,
         task_type=task_type,
@@ -424,6 +480,8 @@ def route_request(request: str, has_context: bool = False) -> RoutingDecision:
         retrieval_top_k=retrieval_top_k,
         math_result=math_res,
         comparison_subjects=comp_subjects,
+        preferred_subjects=preferred_subjects,
+        is_ambiguous=is_ambiguous,
         notes=notes,
     )
 
@@ -513,6 +571,29 @@ def construct_grounded_response(
         )
     else:
         lines.append("Partial evidence found in internal knowledge base (answer may be incomplete):")
+
+    # Sense-separated formatting when an ambiguous term has multiple retrieved meanings (e.g., legal law vs scientific law)
+    sense_groups: Dict[str, List[RetrievedPassage]] = {}
+    for p in passages:
+        if p.sense_label:
+            sense_groups.setdefault(p.sense_label, []).append(p)
+    if len(sense_groups) >= 2 and decision.task_type == "definition":
+        lines.append("Multiple meanings found in internal knowledge base (extractive evidence):")
+        for sense_name, group_p in sense_groups.items():
+            chosen_g = _select_best_evidence_sentences(decision.request, group_p, max_sentences=2)
+            if not chosen_g:
+                chosen_g = [(group_p[0].snippet, group_p[0])]
+            lines.append(f"\n[{sense_name}]")
+            for sent, p in chosen_g:
+                lines.append(f"- {sent} [Source: {p.title} — {p.source_name}, {p.license}]")
+        if conflicts:
+            lines.append("")
+            lines.append("Note — potentially conflicting evidence detected across sources:")
+            for c in conflicts:
+                lines.append(f"- {c.description}")
+        if related_topics:
+            lines.append(f"\nRelated topics in knowledge base: {', '.join(related_topics[:5])}")
+        return "\n".join(lines)
 
     chosen = _select_best_evidence_sentences(decision.request, passages, max_sentences=max_sentences)
     if not chosen:

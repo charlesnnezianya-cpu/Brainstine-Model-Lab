@@ -457,15 +457,23 @@ class BrainstineAPIHandler(http.server.BaseHTTPRequestHandler):
                 return
             try:
                 if parsed_path == "/v1/knowledge/search":
+                    from .task_router import route_request
                     query = str(body.get("query", "")).strip()
                     if not query:
                         self._send_json(400, {"error": "Missing or empty 'query'."})
                         return
+                    dec = route_request(query)
+                    explicit_cat = body.get("category_id")
+                    explicit_cats = body.get("category_ids")
+                    explicit_subj = body.get("subject")
                     hits = self.knowledge_engine.retrieve(
                         query,
                         top_k=int(body.get("top_k", 5)),
-                        subject=body.get("subject"),
-                        category_id=body.get("category_id"),
+                        subject=explicit_subj,
+                        category_id=explicit_cat,
+                        category_ids=explicit_cats,
+                        preferred_categories=None if (explicit_cat or explicit_cats or explicit_subj) else dec.target_categories,
+                        preferred_subjects=None if (explicit_cat or explicit_cats or explicit_subj) else dec.preferred_subjects,
                         source_name=body.get("source_name"),
                         doc_ids=body.get("doc_ids"),
                         use_tfidf=bool(body.get("use_tfidf", True)),
@@ -474,25 +482,36 @@ class BrainstineAPIHandler(http.server.BaseHTTPRequestHandler):
                     self._send_json(200, {
                         "query": query,
                         "result_count": len(hits),
+                        "routing": dec.to_dict(),
                         "results": [h.to_dict() for h in hits],
                     })
                 elif parsed_path == "/v1/knowledge/ask":
+                    from .task_router import route_request
                     question = str(body.get("question") or body.get("prompt") or "").strip()
                     if not question:
                         self._send_json(400, {"error": "Missing or empty 'question'."})
                         return
+                    dec = route_request(question)
+                    explicit_cat = body.get("category_id")
+                    explicit_cats = body.get("category_ids")
+                    explicit_subj = body.get("subject")
                     ans = self.knowledge_engine.answer(
                         question,
-                        top_k=int(body.get("top_k", 4)),
-                        subject=body.get("subject"),
-                        category_id=body.get("category_id"),
+                        top_k=int(body.get("top_k", max(4, dec.retrieval_top_k))),
+                        subject=explicit_subj,
+                        category_id=explicit_cat,
+                        category_ids=explicit_cats,
+                        preferred_categories=None if (explicit_cat or explicit_cats or explicit_subj) else dec.target_categories,
+                        preferred_subjects=None if (explicit_cat or explicit_cats or explicit_subj) else dec.preferred_subjects,
                         source_name=body.get("source_name"),
                         doc_ids=body.get("doc_ids"),
                         use_tfidf=bool(body.get("use_tfidf", True)),
                         use_model=bool(body.get("use_model", True)),
                         include_neighbors=bool(body.get("include_neighbors", False)),
                     )
-                    self._send_json(200, ans.to_dict())
+                    payload = ans.to_dict()
+                    payload["routing"] = dec.to_dict()
+                    self._send_json(200, payload)
                 else:
                     text = str(body.get("text", ""))
                     source_name = str(body.get("source_name", "user_upload")).strip()

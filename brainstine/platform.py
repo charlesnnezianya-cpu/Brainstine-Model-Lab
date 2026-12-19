@@ -393,14 +393,20 @@ class BrainstinePlatform:
 
         # Tutoring / general conceptual explanation: use internal knowledge engine when attached and no isolated context was supplied
         if not has_ctx and self.knowledge_engine is not None:
+            pref_cats = None if subject else routing.target_categories
+            pref_subjs = None if subject else routing.preferred_subjects
             kb_answer = self.knowledge_engine.answer(
                 request,
-                top_k=4,
+                top_k=max(4, routing.retrieval_top_k),
                 subject=subject,
+                preferred_categories=pref_cats,
+                preferred_subjects=pref_subjs,
                 doc_ids=doc_ids,
                 use_model=(self.model is not None and self.tokenizer is not None),
             )
             kb_status = "ok" if kb_answer.evidence_status != "insufficient" else "insufficient_context"
+            payload = kb_answer.to_dict()
+            payload["routing"] = routing.to_dict()
             return PlatformResponse(
                 intent=intent,
                 modality="text",
@@ -413,7 +419,7 @@ class BrainstinePlatform:
                     "answer_mode": kb_answer.answer_mode,
                     "conflict_count": len(kb_answer.conflicts),
                 },
-                structured_payload=kb_answer.to_dict(),
+                structured_payload=payload,
                 model_status=model_status,
             )
 

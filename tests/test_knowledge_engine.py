@@ -41,7 +41,7 @@ from brainstine.knowledge import (
 
 
 def _build_minimal_pdf(text_lines: list[str], compress: bool = True) -> bytes:
-    """Create a valid minimal text-based PDF file using pure Python stdlib."""
+    """Create a valid PDF 1.4 text-based file with xref/trailer using pure Python stdlib."""
     ops = ["BT", "/F1 12 Tf", "72 720 Td"]
     for i, line in enumerate(text_lines):
         escaped = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
@@ -57,15 +57,29 @@ def _build_minimal_pdf(text_lines: list[str], compress: bool = True) -> bytes:
         stream_data = stream_raw
         stream_dict = f"<< /Length {len(stream_data)} >>"
 
-    parts = [
-        b"%PDF-1.4\n",
-        b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
-        b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
-        b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj\n",
-        f"4 0 obj {stream_dict}\nstream\n".encode("ascii") + stream_data + b"\nendstream\nendobj\n",
-        b"%%EOF\n",
+    objects = [
+        b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+        b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n",
+        f"4 0 obj\n{stream_dict}\nstream\n".encode("ascii") + stream_data + b"\nendstream\nendobj\n",
+        b"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
     ]
-    return b"".join(parts)
+
+    buf = bytearray(b"%PDF-1.4\n")
+    offsets: list[int] = [0]
+    for obj in objects:
+        offsets.append(len(buf))
+        buf.extend(obj)
+
+    xref_pos = len(buf)
+    buf.extend(f"xref\n0 {len(offsets)}\n".encode("ascii"))
+    buf.extend(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        buf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    buf.extend(
+        f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+    )
+    return bytes(buf)
 
 
 class TestInternalKnowledgeEngine(unittest.TestCase):

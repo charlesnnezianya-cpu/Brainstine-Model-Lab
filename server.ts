@@ -40,7 +40,53 @@ async function startServer() {
       );
     });
 
+  const runIntelligenceCli = (taskType: "summarizer" | "quiz", text: string): Promise<any> =>
+    new Promise((resolve, reject) => {
+      const pyScript =
+        taskType === "summarizer"
+          ? "import json,sys; from brainstine.intelligence import summarize_document; t=sys.stdin.read().strip(); r=summarize_document(t, max_sentences=3); print(json.dumps({'text': r.summary, 'answer_mode': 'extractive_summarizer', 'quality': r.quality.to_dict()}))"
+          : "import json,sys; from brainstine.intelligence import generate_quiz; t=sys.stdin.read().strip(); r=generate_quiz(t, num_questions=3, num_choices=4); out='\\n\\n'.join(f'Q{i}: {q.question}\\n'+'\\n'.join(f'  {chr(65+j)}) {o}' for j,o in enumerate(q.options))+f'\\nAnswer: {chr(65+q.correct_index)}\\nExplanation: {q.explanation}' for i,q in enumerate(r.questions,1)); print(json.dumps({'text': out or 'Insufficient source text to generate grounded quiz questions.', 'answer_mode': 'grounded_quiz_generator', 'quality': r.quality.to_dict()}))";
+      const proc = execFile(
+        pythonBin,
+        ["-c", pyScript],
+        { cwd: __dirname, maxBuffer: 4 * 1024 * 1024 },
+        (err, stdout, stderr) => {
+          if (err) {
+            return reject(new Error((stderr || err.message || "Intelligence task failed").trim()));
+          }
+          try {
+            resolve(JSON.parse(stdout));
+          } catch {
+            reject(new Error("Invalid JSON output from Brainstine intelligence engine."));
+          }
+        }
+      );
+      proc.stdin?.write(text);
+      proc.stdin?.end();
+    });
+
   let pythonServerProcess: ChildProcess | null = null;
+  let pythonServerReady = false;
+
+  const fetchPythonServer = async (urlPath: string, init?: RequestInit): Promise<Response | null> => {
+    if (!pythonServerProcess || !pythonServerReady) {
+      return null;
+    }
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        return await fetch(`http://127.0.0.1:3001${urlPath}`, {
+          ...init,
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+    } catch {
+      return null;
+    }
+  };
   try {
     const ckptPath = path.join(__dirname, "artifacts", "checkpoints", "brainstine_best_phase7.pt");
 
@@ -57,22 +103,34 @@ async function startServer() {
 
       pythonServerProcess.on("error", (err) => {
         console.warn("[Brainstine Engine] Spawn error handled:", err.message);
+        pythonServerReady = false;
         pythonServerProcess = null;
       });
 
       pythonServerProcess.on("exit", (code, signal) => {
         console.log(`[Brainstine Engine] Process exited with code ${code}, signal ${signal}`);
+        pythonServerReady = false;
         pythonServerProcess = null;
       });
 
       pythonServerProcess.stdout?.on("data", (data) => {
-        console.log(`[Brainstine Engine]: ${data.toString().trim()}`);
+        const msg = data.toString().trim();
+        if (msg.includes("listening on")) {
+          pythonServerReady = true;
+        }
+        console.log(`[Brainstine Engine]: ${msg}`);
       });
       pythonServerProcess.stderr?.on("data", (data) => {
-        console.error(`[Brainstine Engine Log]: ${data.toString().trim()}`);
+        const msg = data.toString().trim();
+        if (msg.includes("listening on")) {
+          pythonServerReady = true;
+        }
+        console.error(`[Brainstine Engine Log]: ${msg}`);
       });
     } else {
-      console.warn(`Warning: Checkpoint not found at ${ckptPath}. Python inference engine will start when checkpoint is available.`);
+      console.info(
+        `[Brainstine Engine] No neural checkpoint at ${ckptPath}. Serving via local pure-Python Internal Knowledge Engine (${knowledgeDbPath}).`
+      );
     }
   } catch (err) {
     console.error("Failed to spawn Python inference server:", err);
@@ -104,23 +162,23 @@ async function startServer() {
   });
 
   app.get("/api/readiness", async (req, res) => {
-    try {
-      const response = await fetch("http://127.0.0.1:3001/readiness");
-      if (response.ok) {
-        const data = await response.json();
-        return res.json(data);
-      }
-    } catch (e) {
-      // Fallback readiness
+    const pyResp = await fetchPythonServer("/readiness");
+    if (pyResp && pyResp.ok) {
+      return res.json(await pyResp.json());
     }
+    const kbExists = fs.existsSync(knowledgeDbPath);
     res.json({
-      status: "ready",
-      model_loaded: pythonServerProcess !== null,
-      provider: "brainstine-independent-transformer",
+      status: kbExists ? "ready" : "degraded",
+      model_loaded: false,
+      neural_checkpoint_online: false,
+      knowledge_engine_ready: kbExists,
+      knowledge_db: knowledgeDbPath,
+      provider: "brainstine-internal-knowledge-engine",
       parameter_count: 5853184,
       vocab_size: 4096,
-      checkpoint: "brainstine_best_phase7.pt",
+      checkpoint: null,
       architecture: "pre_norm_layernorm + sinusoidal/learned + mha + gelu",
+      note: "Neural checkpoint server is not running; serving grounded answers via Brainstine's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine.",
     });
   });
 
@@ -191,41 +249,82 @@ async function startServer() {
     }
 
     if (provider === "brainstine") {
-      try {
-        const pyResp = await fetch("http://127.0.0.1:3001/v1/generate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            prompt,
-            system_prompt,
-            max_new_tokens: Number(max_new_tokens),
-            temperature: Number(temperature),
-            top_k: Number(top_k),
-            top_p: Number(top_p),
-          }),
-        });
+      const startedAt = Date.now();
+      const taskType = typeof req.body?.task_type === "string" ? req.body.task_type : "chat";
+
+      // 1. Use live neural Transformer server if it is actually running and ready.
+      const pyResp = await fetchPythonServer("/v1/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt,
+          system_prompt,
+          max_new_tokens: Number(max_new_tokens),
+          temperature: Number(temperature),
+          top_k: Number(top_k),
+          top_p: Number(top_p),
+        }),
+      });
+      if (pyResp) {
         if (pyResp.ok) {
           const pyData = await pyResp.json();
           return res.json({
             status: "success",
             provider: "brainstine",
             model: "brainstine-decoder-transformer-v0.6.0",
+            neural_checkpoint_online: true,
             ...pyData,
           });
-        } else {
-          const errData = await pyResp.json().catch(() => ({}));
-          return res.status(pyResp.status).json({
-            status: "error",
-            provider: "brainstine",
-            error: errData.error || `Brainstine inference server responded with status ${pyResp.status}`,
-          });
         }
-      } catch (err: any) {
-        console.error("Brainstine inference server communication error:", err);
-        return res.status(503).json({
+        const errData = await pyResp.json().catch(() => ({}));
+        return res.status(pyResp.status).json({
           status: "error",
           provider: "brainstine",
-          error: `Brainstine inference engine is offline or unreachable: ${err.message}. No fake responses substituted.`,
+          error: errData.error || `Brainstine inference server responded with status ${pyResp.status}`,
+        });
+      }
+
+      // 2. When no neural checkpoint server is attached, serve honestly via the local pure-Python engine.
+      try {
+        if (taskType === "summarizer" || taskType === "quiz") {
+          const intel = await runIntelligenceCli(taskType, prompt.trim());
+          return res.json({
+            status: "success",
+            provider: "brainstine",
+            model: "brainstine-local-intelligence-v2.0",
+            neural_checkpoint_online: false,
+            model_used: false,
+            latency_ms: Date.now() - startedAt,
+            reply: intel.text,
+            ...intel,
+          });
+        }
+
+        const kbResult = await runKnowledgeCli(["ask", "--question", prompt.trim()]);
+        const isVisual = Boolean(kbResult?.visual_plan);
+        const textOut = isVisual
+          ? `${kbResult.visual_plan.honest_disclosure}\n\nPrepared instruction:\n${kbResult.visual_plan.structured_prompt}`
+          : String(kbResult.task_formatted_answer || kbResult.answer || "No grounded evidence found.");
+
+        return res.json({
+          status: "success",
+          provider: "brainstine",
+          model: "brainstine-knowledge-engine-v2.0",
+          neural_checkpoint_online: false,
+          model_used: false,
+          answer_mode: isVisual ? "visual_plan_no_backend" : kbResult.answer_mode,
+          evidence_status: kbResult.evidence_status || null,
+          sources: kbResult.sources || [],
+          routing: kbResult.routing || null,
+          latency_ms: Date.now() - startedAt,
+          text: textOut,
+          reply: textOut,
+        });
+      } catch (err: any) {
+        return res.status(500).json({
+          status: "error",
+          provider: "brainstine",
+          error: `Local Brainstine engine error: ${err.message}`,
         });
       }
     }
@@ -243,7 +342,7 @@ async function startServer() {
   // ---------------------------------------------------------------------------
   app.get("/api/knowledge/stats", async (_req, res) => {
     try {
-      const pyResp = await fetch("http://127.0.0.1:3001/v1/knowledge/stats").catch(() => null);
+      const pyResp = await fetchPythonServer("/v1/knowledge/stats");
       if (pyResp && pyResp.ok) return res.json(await pyResp.json());
       const data = await runKnowledgeCli(["stats"]);
       return res.json(data);
@@ -254,7 +353,7 @@ async function startServer() {
 
   app.get("/api/knowledge/health", async (_req, res) => {
     try {
-      const pyResp = await fetch("http://127.0.0.1:3001/v1/knowledge/health").catch(() => null);
+      const pyResp = await fetchPythonServer("/v1/knowledge/health");
       if (pyResp && pyResp.ok) return res.json(await pyResp.json());
       const data = await runKnowledgeCli(["check"]);
       return res.json(data);
@@ -282,11 +381,11 @@ async function startServer() {
       return res.status(400).json({ error: "Missing or empty 'query'." });
     }
     try {
-      const pyResp = await fetch("http://127.0.0.1:3001/v1/knowledge/search", {
+      const pyResp = await fetchPythonServer("/v1/knowledge/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query, top_k, subject, doc_ids, use_tfidf }),
-      }).catch(() => null);
+      });
       if (pyResp && pyResp.ok) return res.json(await pyResp.json());
 
       const args = ["search", "--query", query.trim(), "--top-k", String(Math.min(Math.max(Number(top_k) || 5, 1), 50))];
@@ -311,11 +410,11 @@ async function startServer() {
       return res.status(400).json({ error: "Missing or empty 'question'." });
     }
     try {
-      const pyResp = await fetch("http://127.0.0.1:3001/v1/knowledge/ask", {
+      const pyResp = await fetchPythonServer("/v1/knowledge/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question, top_k, subject, doc_ids, use_tfidf, use_model }),
-      }).catch(() => null);
+      });
       if (pyResp && pyResp.ok) return res.json(await pyResp.json());
 
       const args = ["ask", "--question", question.trim(), "--top-k", String(Math.min(Math.max(Number(top_k) || 4, 1), 20))];
@@ -370,11 +469,11 @@ async function startServer() {
     }
 
     try {
-      const pyResp = await fetch("http://127.0.0.1:3001/v1/knowledge/ingest", {
+      const pyResp = await fetchPythonServer("/v1/knowledge/ingest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, title, source_name, license, attribution, subject, topic, source_url }),
-      }).catch(() => null);
+      });
       if (pyResp) {
         const body = await pyResp.json().catch(() => ({}));
         return res.status(pyResp.status).json(body);
@@ -413,7 +512,7 @@ async function startServer() {
 
   app.get("/api/knowledge/categories", async (_req, res) => {
     try {
-      const pyResp = await fetch("http://127.0.0.1:3001/v1/knowledge/categories").catch(() => null);
+      const pyResp = await fetchPythonServer("/v1/knowledge/categories");
       if (pyResp && pyResp.ok) return res.json(await pyResp.json());
       return res.json(await runKnowledgeCli(["categories"]));
     } catch (err: any) {
@@ -423,7 +522,7 @@ async function startServer() {
 
   app.get("/api/knowledge/coverage", async (_req, res) => {
     try {
-      const pyResp = await fetch("http://127.0.0.1:3001/v1/knowledge/coverage").catch(() => null);
+      const pyResp = await fetchPythonServer("/v1/knowledge/coverage");
       if (pyResp && pyResp.ok) return res.json(await pyResp.json());
       return res.json(await runKnowledgeCli(["coverage"]));
     } catch (err: any) {
@@ -459,11 +558,11 @@ async function startServer() {
     const text = String(request || prompt || "").trim();
     if (!text) return res.status(400).json({ error: "Missing or empty 'request'." });
     try {
-      const pyResp = await fetch("http://127.0.0.1:3001/v1/route", {
+      const pyResp = await fetchPythonServer("/v1/route", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ request: text, has_context: Boolean(has_context) }),
-      }).catch(() => null);
+      });
       if (pyResp && pyResp.ok) return res.json(await pyResp.json());
       const args = ["route", "--request", text];
       if (has_context) args.push("--has-context");
@@ -480,11 +579,11 @@ async function startServer() {
     const safeMod = modality === "video" ? "video" : "image";
     const safeOp = operation === "understanding" ? "understanding" : "generation";
     try {
-      const pyResp = await fetch("http://127.0.0.1:3001/v1/visual/plan", {
+      const pyResp = await fetchPythonServer("/v1/visual/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ request: text, modality: safeMod, operation: safeOp }),
-      }).catch(() => null);
+      });
       if (pyResp && pyResp.ok) return res.json(await pyResp.json());
       return res.json(
         await runKnowledgeCli(["visual-plan", "--request", text, "--modality", safeMod, "--operation", safeOp])

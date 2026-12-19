@@ -325,6 +325,10 @@ _SUBJECT_TO_CATEGORY_ALIAS: Dict[str, str] = {
     "art_design": "art_music_culture",
     "climatology": "science_discoveries",
     "statistics_probability": "mathematics",
+    "law_civics": "literature_philosophy",
+    "tv_seasons_episodes": "films_television",
+    "tv_episodes": "films_television",
+    "media": "films_television",
 }
 
 # Lightweight keyword lexicons used when a document has no explicit subject metadata.
@@ -704,12 +708,92 @@ def extract_entities(text: str, title: str = "", max_entities: int = 30) -> List
     return ranked[:max_entities]
 
 
+_RELATED_NOISE_WORDS = frozenset({
+    "nearly", "checking", "alternates", "break", "shifted", "sharply", "due", "open",
+    "uses", "used", "using", "forms", "form", "makes", "make", "helps", "help",
+    "shows", "show", "gives", "give", "allows", "allow", "provides", "provide",
+    "states", "state", "describes", "describe", "explains", "explain", "involves",
+    "involve", "creates", "create", "becomes", "become", "means", "mean", "refers",
+    "refer", "includes", "include", "including", "common", "commonly", "usually",
+    "often", "sometimes", "always", "never", "across", "within", "through", "between",
+    "different", "distinct", "similar", "various", "several", "many", "much", "more",
+    "most", "less", "least", "very", "high", "low", "large", "small", "long", "short",
+    "early", "late", "first", "second", "third", "major", "minor", "main", "general",
+    "specific", "basic", "simple", "complex", "important", "significant", "related",
+    "known", "called", "named", "found", "made", "take", "takes", "part", "type",
+    "types", "kind", "kinds", "example", "examples", "process", "system", "systems",
+    "public", "private", "good", "well", "better", "best", "like", "alike", "around",
+    "over", "under", "into", "onto", "from", "with", "without", "upon", "because",
+    "however", "therefore", "thus", "whereas", "while", "since", "until", "during",
+    "before", "after", "about", "against", "among", "along", "toward", "towards",
+    "both", "either", "neither", "each", "every", "other", "another", "same", "such",
+    "only", "also", "even", "still", "just", "here", "there", "where", "when",
+    "notice", "change", "changes", "number", "numbers", "point", "points", "level",
+    "levels", "rate", "rates", "work", "works", "study", "studies", "field", "area",
+    "based", "human", "world", "modern", "single", "multiple", "new", "old", "true",
+    "false", "real", "natural", "physical", "social", "key", "core", "clear",
+    "strong", "weak", "broad", "wide", "full", "total", "fixed", "direct", "simple",
+    "term", "terms", "word", "words", "fact", "facts", "idea", "ideas", "way", "ways",
+    "time", "year", "years", "century", "day", "days", "place", "thing", "things",
+    "person", "people", "group", "groups", "value", "values", "case", "cases",
+    "set", "sets", "line", "lines", "list", "lists", "note", "notes", "page", "pages",
+    "source", "sources", "article", "section", "overview", "introduction", "history",
+    "definition", "concept", "concepts", "meaning",
+    "represent", "independently", "functions", "organic",
+    "typically", "usually", "became", "become", "created", "programmed", "acquiring",
+    "concerned", "medium", "advertising", "age", "greek", "rule", "rules", "areas",
+    "machine", "using", "based", "related", "known", "called", "generally", "widely",
+    "largely", "mostly", "mainly", "primarily", "frequently", "commonly", "actually",
+    "especially", "particularly", "simply", "readily", "quickly", "slowly", "directly",
+    "indirectly", "formally", "informally", "originally", "initially", "eventually",
+    "recently", "currently", "traditionally", "historically", "conventionally",
+    "systematic", "discipline", "branch", "deals", "builds", "holds", "governs",
+    "applies", "occurs", "exists", "remains", "contains", "consists", "produces",
+    "requires", "supports", "depends", "allows", "enables", "prevents", "causes",
+    "determines", "measures", "defines", "describes", "explains", "provides",
+})
+
+
+def _is_valid_topic_term(term: str) -> bool:
+    cleaned = term.strip().lower()
+    if len(cleaned) < 3 or len(cleaned) > 48:
+        return False
+    if "_" in cleaned:
+        # Reject internal DB category/subject keys (e.g. earth_science, history_civics)
+        return False
+    if cleaned.isdigit():
+        return False
+    toks = cleaned.split()
+    if not toks or len(toks) > 3:
+        return False
+    # Reject single noise adjectives/verbs/stopwords or adverbs ending in -ly
+    if len(toks) == 1 and (
+        toks[0] in _STOPWORDS
+        or toks[0] in _RELATED_NOISE_WORDS
+        or (len(toks[0]) > 5 and toks[0].endswith("ly"))
+    ):
+        return False
+    if all(t in _STOPWORDS or t in _RELATED_NOISE_WORDS for t in toks):
+        return False
+    # Reject trailing participle/verb noise in multi-word phrases (e.g. "rules created", "machine programmed")
+    if len(toks) >= 2 and toks[-1].endswith(("ed", "ing")) and len(toks[-1]) >= 6:
+        if toks[-1] not in {"learning", "computing", "programming", "engineering", "processing", "modeling", "networking", "broadcasting", "streaming", "recording", "printing", "painting", "building", "reasoning", "training", "testing", "mining", "imaging", "mapping", "writing", "reading", "speaking", "thinking"}:
+            return False
+    return True
+
+
 def _clean_rel_term(raw: str) -> Optional[str]:
-    toks = _content_tokens(raw)
-    if not toks or len(toks) > 4:
+    toks = [
+        t for t in _content_tokens(raw)
+        if t not in _RELATED_NOISE_WORDS
+        and len(t) >= 3
+        and not t.isdigit()
+        and not (len(t) > 5 and t.endswith("ly"))
+    ]
+    if not toks or len(toks) > 3:
         return None
     term = " ".join(toks[:3])
-    return term if len(term) >= 3 else None
+    return term if _is_valid_topic_term(term) else None
 
 
 def extract_topic_relations(
@@ -718,7 +802,10 @@ def extract_topic_relations(
     subject: str = "",
     max_relations: int = 24,
 ) -> List[Tuple[str, str, str, float]]:
-    """Extract lightweight (source_term, relation, target_term, weight) edges locally."""
+    """Extract clean (source_term, relation, target_term, weight) edges locally.
+
+    Avoids indexing filler words/verbs or internal underscore subject keys as noisy topics.
+    """
     edges: Dict[Tuple[str, str, str], float] = {}
 
     for rel_name, pat in _REL_PATTERNS:
@@ -729,24 +816,41 @@ def extract_topic_relations(
                 key = (src, rel_name, tgt)
                 edges[key] = max(edges.get(key, 0.0), 1.0)
 
-    # Link top content concepts inside the document via co-occurrence so related-topic discovery works across subjects
-    tok_counts = Counter(_content_tokens(f"{title} {text}"))
-    top_terms = [t for t, c in tok_counts.most_common(6) if len(t) >= 3 and (c >= 2 or t in title.lower())]
-    if not top_terms:
-        top_terms = [t for t, _ in tok_counts.most_common(4) if len(t) >= 3]
+    title_toks = [
+        t for t in _content_tokens(title)
+        if t not in _RELATED_NOISE_WORDS and len(t) >= 3 and not t.isdigit() and "_" not in t and not (len(t) > 5 and t.endswith("ly"))
+    ]
+    tok_counts = Counter(
+        t for t in _content_tokens(f"{title} {text}")
+        if t not in _RELATED_NOISE_WORDS and len(t) >= 3 and not t.isdigit() and "_" not in t and not (len(t) > 5 and t.endswith("ly"))
+    )
+    # Prefer title concepts and genuinely repeated domain concepts
+    top_terms: List[str] = []
+    for t in title_toks:
+        if t not in top_terms:
+            top_terms.append(t)
+    for t, c in tok_counts.most_common(8):
+        if t not in top_terms and c >= 2:
+            top_terms.append(t)
+    top_terms = [t for t in top_terms[:6] if _is_valid_topic_term(t)]
+
     for i in range(len(top_terms)):
         for j in range(i + 1, min(len(top_terms), i + 4)):
             a, b = sorted((top_terms[i], top_terms[j]))
             if a != b:
                 key = (a, "related_to", b)
-                weight = round(min(0.95, 0.35 + 0.1 * min(tok_counts[a], tok_counts[b])), 3)
+                freq_boost = 0.1 * min(tok_counts[a], tok_counts[b])
+                title_boost = 0.15 if (a in title_toks and b in title_toks) else 0.0
+                weight = round(min(0.95, 0.35 + freq_boost + title_boost), 3)
                 edges[key] = max(edges.get(key, 0.0), weight)
 
+    # Link cleanly to human-readable subject only (skip internal underscore keys like earth_science)
     if subject and top_terms:
         norm_subj = subject.strip().lower()
-        for t in top_terms[:3]:
-            if t != norm_subj:
-                edges[(t, "in_domain", norm_subj)] = 0.6
+        if _is_valid_topic_term(norm_subj):
+            for t in top_terms[:3]:
+                if t != norm_subj:
+                    edges[(t, "in_domain", norm_subj)] = 0.5
 
     ranked = sorted(edges.items(), key=lambda item: (-item[1], item[0][0], item[0][2]))
     return [(k[0], k[1], k[2], v) for k, v in ranked[:max_relations]]
@@ -831,10 +935,29 @@ def _query_terms(query: str) -> List[str]:
 
 
 def _stem_light(token: str) -> str:
-    """Simple suffix normalization matching common English inflections for TF-IDF."""
+    """Simple suffix normalization matching common English inflections for TF-IDF.
+
+    Avoids destructive over-stemming that merges distinct concepts such as
+    ``fertilization`` and ``fertility`` or ``science`` and ``scientific`` loosely.
+    """
+    if len(token) == 4 and token.endswith("s") and not token.endswith(("ss", "us", "is", "as")):
+        return token[:-1]  # laws -> law, days -> day, arts -> art
     if len(token) <= 4:
         return token
-    for suffix in ("ization", "ational", "ication", "ations", "ation", "ments", "ment", "ness", "ities", "ity", "ing", "ies", "ed", "es", "s"):
+    # Keep distinct biological/scientific noun forms separated from adjective/other nouns
+    if token.endswith("ization") and len(token) > 8:
+        return token[:-5]  # fertilization -> fertiliz (distinct from fertility -> fertil)
+    if token.endswith("ize") and len(token) > 4:
+        return token[:-1]  # fertilize -> fertiliz
+    if token.endswith("ized") and len(token) > 5:
+        return token[:-2]  # fertilized -> fertiliz
+    if token.endswith("izing") and len(token) > 6:
+        return token[:-3]  # fertilizing -> fertiliz
+    if token.endswith("ity") and len(token) > 5:
+        return token  # preserve fertility, density, velocity distinct from -ization
+    if token.endswith("ities") and len(token) > 6:
+        return token[:-3] + "y"
+    for suffix in ("ational", "ication", "ations", "ation", "ments", "ment", "ness", "ing", "ies", "ed", "es", "s"):
         if token.endswith(suffix) and len(token) - len(suffix) >= 3:
             base = token[: -len(suffix)]
             if suffix == "ies":
@@ -851,6 +974,210 @@ def _tfidf_tokens(text: str) -> List[str]:
             continue
         out.append(_stem_light(w_clean))
     return out
+
+
+# ---------------------------------------------------------------------------
+# Definition detection, sentence-level relevance, and polysemy helpers
+# ---------------------------------------------------------------------------
+
+_DEF_QUERY_RE = re.compile(
+    r"^\s*(?:what\s+(?:is|are|was|were)\s+(?:(?:a|an|the)\s+)?|"
+    r"define\s+(?:(?:a|an|the)\s+)?|"
+    r"(?:what\s+is\s+)?the\s+meaning\s+of\s+(?:(?:a|an|the)\s+)?|"
+    r"what\s+does\s+(?:(?:a|an|the)\s+)?)",
+    re.IGNORECASE,
+)
+
+_DEF_PREDICATE_RE = re.compile(
+    r"\b(?:is|are|was|were|refers?\s+to|is\s+defined\s+as|defined\s+as|means?|"
+    r"describes?|consists?\s+of|involves?|represents?|denotes?|encompasses?|"
+    r"comprises?|is\s+a\s+type\s+of|is\s+an?\s+branch|is\s+a\s+field|"
+    r"is\s+the\s+process|is\s+a\s+process|is\s+a\s+system|is\s+the\s+system|"
+    r"is\s+an?\s+discipline|is\s+the\s+systematic|is\s+an?\s+area|"
+    r"is\s+the\s+study|is\s+an?\s+electronic|is\s+a\s+machine|is\s+a\s+device|"
+    r"is\s+a\s+set\s+of|is\s+an?\s+installment|is\s+an?\s+episode|"
+    r"is\s+a\s+telecommunication|is\s+the\s+fusion|is\s+a\s+biological|"
+    r"is\s+an?\s+empirical|studies?|examines?|transforms?|converts?|"
+    r"sustains?)\b",
+    re.IGNORECASE,
+)
+
+# Known ambiguous bare terms mapped to sense keywords (never hardcoded answers — used strictly for disambiguation & ranking!)
+_AMBIGUOUS_TERM_SENSES: Dict[str, List[Tuple[str, Tuple[str, ...]]]] = {
+    "law": [
+        ("Legal System", ("court", "statute", "constitution", "legal", "rules", "enforced", "government", "legislation", "judicial", "rights", "jurisdiction", "contract", "tort", "criminal", "civil", "attorney", "justice")),
+        ("Scientific / Physical Law", ("physics", "thermodynamics", "newton", "ohm", "entropy", "voltage", "force", "mass", "acceleration", "motion", "equation", "conservation", "universal", "empirical", "physical")),
+    ],
+    "cell": [
+        ("Biology", ("organism", "membrane", "nucleus", "dna", "mitochondria", "life", "tissue", "organelle", "biological", "eukaryotic", "prokaryotic")),
+        ("Technology / Computing", ("battery", "spreadsheet", "grid", "cellular", "tower", "table", "excel", "fuel cell")),
+    ],
+    "wave": [
+        ("Physics / Acoustics", ("frequency", "wavelength", "amplitude", "oscillation", "energy", "medium", "sound", "light", "electromagnetic")),
+        ("Oceanography", ("ocean", "water", "wind", "crest", "shore", "tsunami", "surface")),
+    ],
+}
+
+_SCIENTIFIC_LAW_MODIFIER_RE = re.compile(
+    r"\b(?:newton'?s|ohm'?s|boyle'?s|kepler'?s|hooke'?s|coulomb'?s|faraday'?s|snell'?s|"
+    r"second|first|third|zeroth|conservation|thermodynamics|gravity|gravitation|"
+    r"universal|ideal\s+gas|moore'?s|hubbles?'?s|physical|scientific)\s+law\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_definition_target(question: str) -> Optional[str]:
+    """Return the target concept phrase if `question` asks for a definition, else None."""
+    q = question.strip().rstrip("?.!")
+    if not _DEF_QUERY_RE.match(q):
+        return None
+    stripped = _DEF_QUERY_RE.sub("", q).strip()
+    stripped = re.sub(r"\s+mean$", "", stripped, flags=re.IGNORECASE).strip()
+    # Trim trailing secondary question clause (e.g. "What are enzymes and how do they work?")
+    stripped = re.sub(r",?\s+(?:and|or)\s+(?:how|why|what|where|when|which)\b.*$", "", stripped, flags=re.IGNORECASE).strip()
+    stripped = re.sub(r"\s*\([^)]*\)\s*", " ", stripped).strip()
+    # Skip "what is the difference between..." or "what is the capital of..."
+    if re.match(r"^(?:difference|differences|similarity|similarities|capital|population|date|year|distance|height|weight|price|cost|speed|formula\s+for)\b", stripped, re.IGNORECASE):
+        return None
+    if re.search(r"^\d", stripped):
+        return None
+    target_terms = _query_terms(stripped)
+    if not target_terms or len(target_terms) > 5:
+        return None
+    return " ".join(target_terms)
+
+
+def _phrase_regex(terms: Sequence[str]) -> str:
+    """Build a regex matching consecutive content terms with optional short stopword connectors."""
+    if not terms:
+        return ""
+    sep = r"(?:\s+(?:of|the|a|an|in|for|on|to|and))?\s+"
+    return sep.join(re.escape(w) for w in terms)
+
+
+def _sentence_is_definitional(sentence: str, target_phrase: str) -> Tuple[bool, float]:
+    """Assess whether `sentence` genuinely defines/explains `target_phrase` (not an incidental mention)."""
+    s_clean = re.sub(r"\s+", " ", sentence).strip()
+    if len(s_clean) < 20:
+        return False, 0.0
+    s_low = s_clean.lower()
+    t_low = target_phrase.strip().lower()
+    t_terms = _query_terms(t_low)
+    if not t_terms:
+        return False, 0.0
+
+    # Check word-boundary occurrence of target terms
+    s_words_list = [w.lower().strip("'-’") for w in _WORD_RE.findall(s_low)]
+    s_words = set(s_words_list)
+    exact_hits = sum(1 for t in t_terms if t in s_words)
+    stem_hits = sum(1 for t in t_terms if t in s_words or _stem_light(t) in {_stem_light(w) for w in s_words})
+    if exact_hits == 0 and stem_hits < len(t_terms):
+        return False, 0.0
+    if len(t_terms) >= 2 and (stem_hits / float(len(t_terms))) < 1.0:
+        return False, 0.0
+
+    # Penalty if target appears inside a different named compound law when asking bare "law"
+    if t_low == "law" and _SCIENTIFIC_LAW_MODIFIER_RE.search(s_low):
+        # It defines a specific physical law, NOT the general concept of legal law.
+        return False, 0.05
+
+    # Strong pattern: sentence starts with (optional "The/A/An") + target phrase + definitional predicate
+    escaped_phrase = _phrase_regex(t_terms)
+    # Also tolerate light singular/plural on final word
+    lead_pat = re.compile(
+        rf"^(?:(?:in\s+[a-z]+(?:,\s+)|generally,?\s+|broadly,?\s+)?)"
+        rf"(?:the|a|an)?\s*(?:[\w'-]+\s+){{0,2}}{escaped_phrase}(?:s|es)?\s*(?:\([^)]{{1,60}}\)\s*)?"
+        rf"(?:is|are|was|were|refers?\s+to|means?|denotes?|describes?|consists?\s+of|involves?|"
+        rf"represents?|encompasses?|comprises?|studies?|examines?|transforms?|converts?|sustains?)\b",
+        re.IGNORECASE,
+    )
+    if lead_pat.match(s_clean):
+        # Check the term itself isn't buried inside "X and <target> alike"
+        prefix_before = s_clean.lower().split(t_terms[0], 1)[0]
+        if not re.search(r",\s*and\s+$", prefix_before):
+            return True, 1.0
+
+    # Secondary pattern: exact phrase followed quickly by a definitional predicate within the first 60% of the sentence
+    mid_pat = re.compile(
+        rf"\b{escaped_phrase}(?:s|es)?\b\s*(?:\([^)]{{1,60}}\)\s*)?(?:,\s*[^,]{{1,45}},\s*)?"
+        rf"(?:is|are|refers?\s+to|is\s+defined\s+as|defined\s+as|means?|describes?|consists?\s+of|"
+        rf"involves?|represents?|encompasses?|comprises?)\b",
+        re.IGNORECASE,
+    )
+    m = mid_pat.search(s_clean)
+    if m:
+        # Ensure it's not a passing list item like "...travel, and science alike"
+        before = s_low[: m.start()]
+        if before.count(",") <= 1 and len(before) <= max(60, int(len(s_low) * 0.45)):
+            if not re.search(r"\b(?:across|such\s+as|including|alike|foundation\s+for)\b", before):
+                return True, 0.85
+
+    # Tertiary: target phrase appears in the very beginning of the sentence as main topic
+    if len(t_terms) >= 2 and re.search(rf"\b{escaped_phrase}\b", s_low[:90]) and _DEF_PREDICATE_RE.search(s_clean[:140]):
+        return True, 0.65
+
+    return False, 0.0
+
+
+def _best_definition_signal(question: str, text: str, title: str = "") -> Tuple[bool, float]:
+    """Return `(has_definition_sentence, best_score)` for a candidate passage."""
+    target = _extract_definition_target(question)
+    if not target:
+        return False, 0.0
+    t_terms = _query_terms(target)
+    title_low = (title or "").lower().strip()
+    title_words = [w.lower().strip("'-’") for w in _WORD_RE.findall(title_low)]
+    # Exact title match boost (e.g., Wikipedia article literally titled "Science", "Law", "Fertilization")
+    exact_title_hit = (
+        title_low == target
+        or title_low == f"the {target}"
+        or (len(t_terms) >= 1 and title_words == t_terms)
+    )
+    best_ok = False
+    best_sc = 0.0
+    for sent in split_sentences(text):
+        ok, sc = _sentence_is_definitional(sent, target)
+        if sc > best_sc:
+            best_sc = sc
+            best_ok = ok
+    if exact_title_hit and best_ok:
+        return True, min(1.0, best_sc + 0.15)
+    if exact_title_hit and not best_ok and len(text.strip()) >= 40:
+        # Even if sentence phrasing is unusual (e.g. "Science — the study of..."), exact title + body mentioning target qualifies lightly
+        body_words = {w.lower().strip("'-’") for w in _WORD_RE.findall(text.lower())}
+        if all(t in body_words or _stem_light(t) in {_stem_light(w) for w in body_words} for t in t_terms):
+            return True, 0.72
+    # Qualified head-noun title match for compound queries such as "What is a television episode?" -> article "Episode"
+    if (not best_ok) and len(t_terms) >= 2 and title_words and title_words[-1] == t_terms[-1] and len(title_words) == 1:
+        body_words = {w.lower().strip("'-’") for w in _WORD_RE.findall(text.lower())}
+        body_stems = {_stem_light(w) for w in body_words}
+        modifiers = t_terms[:-1]
+        if all(m in body_words or _stem_light(m) in body_stems for m in modifiers):
+            head_best = 0.0
+            for sent in split_sentences(text):
+                ok_h, sc_h = _sentence_is_definitional(sent, title_words[0])
+                if ok_h and sc_h > head_best:
+                    head_best = sc_h
+            if head_best > 0.0:
+                return True, round(min(0.88, head_best * 0.85), 4)
+    return best_ok, round(best_sc, 4)
+
+
+def _classify_passage_sense(term: str, passage_text: str, title: str = "", subject: str = "") -> str:
+    """Identify which meaning of a known ambiguous term a passage belongs to."""
+    senses = _AMBIGUOUS_TERM_SENSES.get(term.lower())
+    if not senses:
+        return ""
+    blob = f"{title} {subject} {passage_text}".lower()
+    words = set(_WORD_RE.findall(blob))
+    best_label = ""
+    best_hits = 0
+    for label, kws in senses:
+        hits = sum(1 for kw in kws if (kw in blob if " " in kw else kw in words))
+        if hits > best_hits:
+            best_hits = hits
+            best_label = label
+    return best_label if best_hits >= 1 else ""
 
 
 def _compute_file_sha256(path: Path) -> str:
@@ -975,6 +1302,11 @@ class RetrievedPassage:
     retrieval_confidence: float = 0.0
     author_publisher: str = ""
     publication_date: str = ""
+    definition_match: bool = False
+    title_match: float = 0.0
+    term_coverage: float = 0.0
+    preferred_category_match: bool = False
+    sense_label: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -2181,43 +2513,93 @@ class KnowledgeDatabase:
         related = self.get_related_topics(entity_name, limit=min(10, limit))
         return {"entity": entity_name, "documents": docs, "related_topics": related}
 
-    def get_related_topics(self, topic_or_query: str, limit: int = 10) -> List[Dict[str, Any]]:
-        """Discover related topics and concepts from the internal `topic_relations` graph."""
-        terms = _query_terms(topic_or_query)
+    def get_related_topics(
+        self,
+        topic_or_query: str,
+        limit: int = 10,
+        *,
+        evidence_doc_ids: Optional[Sequence[str]] = None,
+        min_weight: float = 0.45,
+    ) -> List[Dict[str, Any]]:
+        """Discover genuinely related topics from `topic_relations`.
+
+        Uses exact normalized concept matching (no loose LIKE substring matching that
+        previously mapped 'science' -> 'earth_science' -> unrelated geology terms) and
+        filters out filler adjectives, internal underscore keys, and weak relations.
+        When `evidence_doc_ids` is supplied, restricts relationships to supporting
+        evidence documents so unrelated corpus terms cannot leak in.
+        """
+        terms = [t for t in _query_terms(topic_or_query) if len(t) >= 3]
         if not terms:
             return []
+        doc_id_set = [str(d) for d in evidence_doc_ids if str(d).strip()] if evidence_doc_ids is not None else None
+        if doc_id_set is not None and not doc_id_set:
+            return []
+
         agg: Dict[str, Dict[str, Any]] = {}
         query_set = set(terms)
+        query_stems = {_stem_light(t) for t in terms}
+
         for term in terms[:6]:
             stem = _stem_light(term)
+            params: List[Any] = [term, term, stem, stem, float(min_weight)]
+            doc_clause = ""
+            if doc_id_set:
+                ph = ",".join("?" for _ in doc_id_set)
+                doc_clause = f"AND r.doc_id IN ({ph})"
+                params.extend(doc_id_set)
             rows = self._conn.execute(
-                """
-                SELECT source_term, relation, target_term, weight, doc_id
-                FROM topic_relations
-                WHERE source_term = ? OR target_term = ? OR source_term LIKE ? OR target_term LIKE ?
-                ORDER BY weight DESC
-                LIMIT 50
+                f"""
+                SELECT r.source_term, r.relation, r.target_term, r.weight, r.doc_id,
+                       d.source_quality_score
+                FROM topic_relations r
+                JOIN documents d ON d.doc_id = r.doc_id
+                WHERE (r.source_term = ? OR r.target_term = ? OR r.source_term = ? OR r.target_term = ?)
+                  AND r.weight >= ?
+                  AND r.relation != 'in_domain'
+                  {doc_clause}
+                ORDER BY r.weight DESC, d.source_quality_score DESC
+                LIMIT 80
                 """,
-                (term, term, f"%{stem}%", f"%{stem}%"),
+                params,
             ).fetchall()
             for r in rows:
-                s, t, rel, w = r["source_term"], r["target_term"], r["relation"], float(r["weight"])
-                candidates = []
-                if term in s or stem in s:
+                s = str(r["source_term"]).strip().lower()
+                t = str(r["target_term"]).strip().lower()
+                rel = str(r["relation"])
+                w = float(r["weight"])
+                qual = float(r["source_quality_score"]) if r["source_quality_score"] is not None else 0.7
+                candidates: List[str] = []
+                if s == term or s == stem:
                     candidates.append(t)
-                if term in t or stem in t:
+                if t == term or t == stem:
                     candidates.append(s)
                 for cand in candidates:
-                    if cand in query_set or len(cand) < 3:
+                    if not _is_valid_topic_term(cand):
                         continue
+                    cand_toks = cand.split()
+                    if cand in query_set or all(_stem_light(ct) in query_stems for ct in cand_toks):
+                        continue
+                    rel_bonus = 1.25 if rel in ("is_a", "part_of", "causes", "used_for", "written_by") else 1.0
+                    edge_score = w * rel_bonus * (0.6 + 0.4 * qual)
                     slot = agg.get(cand)
                     if slot is None:
-                        agg[cand] = {"topic": cand, "score": w, "relations": {rel}, "doc_ids": {r["doc_id"]}}
+                        agg[cand] = {
+                            "topic": cand,
+                            "score": edge_score,
+                            "relations": {rel},
+                            "doc_ids": {r["doc_id"]},
+                        }
                     else:
-                        slot["score"] += w
+                        slot["score"] += edge_score * 0.65
                         slot["relations"].add(rel)
                         slot["doc_ids"].add(r["doc_id"])
-        ranked = sorted(agg.values(), key=lambda x: (-x["score"], x["topic"]))
+
+        # Require either strong direct relation or evidence-document support
+        ranked = sorted(
+            (v for v in agg.values() if v["score"] >= 0.45),
+            key=lambda x: (-x["score"], -len(x["doc_ids"]), x["topic"]),
+        )
         return [
             {
                 "topic": item["topic"],
@@ -2498,7 +2880,7 @@ def _extract_pdf_text_operators(content: bytes) -> List[str]:
     """Extract text runs from PDF content stream operators (Tj, TJ, ', \")."""
     chunks: List[str] = []
     # 1. Parenthesized literal strings followed by Tj / ' / "
-    for match in re.finditer(rb"\(((?:\\.|[^\\()])*)\)\s*(?:Tj|'|\"|\))", content):
+    for match in re.finditer(rb"\(((?:\\.|[^\\()])*)\)\s*(?:Tj|'|\")(?=\s|$)", content):
         decoded = _decode_pdf_literal_string(match.group(1)).strip()
         if decoded:
             chunks.append(decoded)
@@ -2524,9 +2906,10 @@ def _extract_pdf_text_operators(content: bytes) -> List[str]:
 def extract_text_from_pdf(path: Union[str, Path]) -> str:
     """Extract text from supported non-encrypted text-based PDF files.
 
-    Uses `pypdf`, `PyPDF2`, or `fitz` when installed, and falls back to a lightweight
-    pure-Python FlateDecode/PDF text-operator parser. Encrypted or scanned image-only
-    PDFs raise `KnowledgeIngestionError` with a clear diagnostic message.
+    Uses `pypdf`, `PyPDF2`, or `fitz` when installed, and falls back cleanly to a
+    lightweight pure-Python FlateDecode/PDF text-operator parser for minimal or
+    non-standard unencrypted text PDFs. Encrypted, invalid-header, or scanned
+    image-only PDFs raise `KnowledgeIngestionError` with a clear diagnostic message.
     """
     pdf_path = Path(path)
     if not pdf_path.is_file():
@@ -2536,7 +2919,11 @@ def extract_text_from_pdf(path: Union[str, Path]) -> str:
     if not raw_bytes.startswith(b"%PDF"):
         raise KnowledgeIngestionError(f"File {pdf_path} does not have a valid %PDF header.")
 
+    if re.search(rb"/Encrypt\b", raw_bytes):
+        raise KnowledgeIngestionError(f"PDF {pdf_path} is encrypted and cannot be ingested.")
+
     # Optional third-party libraries if available in runtime
+    lib_errors: List[str] = []
     for mod_name in ("pypdf", "PyPDF2"):
         try:
             mod = __import__(mod_name)
@@ -2552,7 +2939,9 @@ def extract_text_from_pdf(path: Union[str, Path]) -> str:
         except ImportError:
             continue
         except Exception as exc:
-            raise KnowledgeIngestionError(f"Failed reading PDF {pdf_path} with {mod_name}: {exc}") from exc
+            # Record parser error and continue to next backend / pure-Python fallback
+            lib_errors.append(f"{mod_name}: {exc}")
+            continue
 
     try:
         fitz_mod = __import__("fitz")
@@ -2566,13 +2955,12 @@ def extract_text_from_pdf(path: Union[str, Path]) -> str:
         raise
     except ImportError:
         pass
+    except Exception as exc:
+        lib_errors.append(f"fitz: {exc}")
 
     # Pure-Python stdlib fallback for uncompressed and FlateDecode text-based PDFs
-    if re.search(rb"/Encrypt\b", raw_bytes):
-        raise KnowledgeIngestionError(f"PDF {pdf_path} is encrypted and cannot be ingested.")
-
     extracted: List[str] = []
-    for stream_match in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw_bytes, flags=re.DOTALL):
+    for stream_match in re.finditer(rb"stream\r?\n(.*?)\r?\n?endstream", raw_bytes, flags=re.DOTALL):
         payload = stream_match.group(1)
         header_window = raw_bytes[max(0, stream_match.start() - 256) : stream_match.start()]
         data = payload
@@ -2580,13 +2968,18 @@ def extract_text_from_pdf(path: Union[str, Path]) -> str:
             try:
                 data = zlib.decompress(payload)
             except zlib.error:
-                continue
+                # Retry after stripping a single trailing CR/LF if present
+                try:
+                    data = zlib.decompress(payload.rstrip(b"\r\n"))
+                except zlib.error:
+                    continue
         if b"BT" in data and (b"Tj" in data or b"TJ" in data):
             extracted.extend(_extract_pdf_text_operators(data))
 
     if not extracted:
+        detail = f" (parser errors: {'; '.join(lib_errors)})" if lib_errors else ""
         raise KnowledgeIngestionError(
-            f"No extractable text found in PDF {pdf_path}. "
+            f"No extractable text found in PDF {pdf_path}{detail}. "
             "Scanned/image-only PDFs or unsupported stream encodings require OCR or pypdf."
         )
 
@@ -3062,18 +3455,29 @@ class KnowledgeRetriever:
         *,
         top_k: int = 5,
         subject: Optional[str] = None,
+        subjects: Optional[Sequence[str]] = None,
         category_id: Optional[str] = None,
+        category_ids: Optional[Sequence[str]] = None,
+        preferred_categories: Optional[Sequence[str]] = None,
+        preferred_subjects: Optional[Sequence[str]] = None,
         source_name: Optional[str] = None,
         doc_ids: Optional[Sequence[str]] = None,
         use_tfidf: bool = True,
-        bm25_weight: float = 0.60,
-        tfidf_weight: float = 0.40,
-        candidate_pool_size: int = 30,
+        bm25_weight: float = 0.55,
+        tfidf_weight: float = 0.45,
+        candidate_pool_size: int = 40,
         dedup_threshold: float = 0.85,
         include_neighbors: bool = False,
         min_score: float = 0.0,
     ) -> List[RetrievedPassage]:
-        """Search the SQLite FTS5 index with optional TF-IDF reranking and strict filtering."""
+        """Search the SQLite FTS5 index with strict relevance validation and TF-IDF reranking.
+
+        OR-based FTS5 matching is used strictly for candidate discovery, supplemented by
+        exact-title discovery for definition/topic queries. Every candidate is then re-scored
+        on uninflated BM25 saturation, TF-IDF similarity, exact body/title concept coverage
+        (never counting accidental `subject` column stem hits as body evidence), phrase
+        proximity, category relevance, and sentence-level definitional evidence.
+        """
         if not isinstance(query, str) or not query.strip():
             return []
         if top_k <= 0:
@@ -3083,39 +3487,57 @@ class KnowledgeRetriever:
         if doc_ids is not None and len(doc_ids) == 0:
             return []
 
-        terms = _query_terms(query)
+        def_target = _extract_definition_target(query)
+        terms = _query_terms(def_target if def_target else query)
+        if not terms:
+            terms = _query_terms(query)
         escaped = [_escape_fts5_term(t) for t in terms]
         escaped = [e for e in escaped if e]
         if not escaped:
             return []
 
-        # Build safe OR query so partial multi-concept questions retrieve strong candidates
-        # while BM25 naturally rewards passages matching more terms with higher rarity.
-        fts_query = " OR ".join(escaped)
-
-        filters: List[str] = ["chunks_fts MATCH ?"]
-        params: List[Any] = [fts_query]
+        base_filters: List[str] = []
+        base_params: List[Any] = []
 
         if subject:
-            filters.append("LOWER(c.subject) = LOWER(?)")
-            params.append(subject.strip())
+            base_filters.append("LOWER(c.subject) = LOWER(?)")
+            base_params.append(subject.strip())
+        elif subjects:
+            sub_list = [s.strip().lower() for s in subjects if str(s).strip()]
+            if sub_list:
+                ph = ",".join("?" for _ in sub_list)
+                base_filters.append(f"LOWER(c.subject) IN ({ph})")
+                base_params.extend(sub_list)
+
         if category_id:
-            filters.append("LOWER(d.category_id) = LOWER(?)")
-            params.append(resolve_category_id(category_id))
+            base_filters.append("LOWER(d.category_id) = LOWER(?)")
+            base_params.append(resolve_category_id(category_id))
+        elif category_ids:
+            cat_list = [resolve_category_id(c) for c in category_ids if str(c).strip()]
+            if cat_list:
+                ph = ",".join("?" for _ in cat_list)
+                base_filters.append(f"LOWER(d.category_id) IN ({ph})")
+                base_params.extend(cat_list)
+
         if source_name:
-            filters.append("c.source_name = ?")
-            params.append(source_name.strip())
+            base_filters.append("c.source_name = ?")
+            base_params.append(source_name.strip())
         if doc_ids is not None:
             placeholders = ",".join("?" for _ in doc_ids)
-            filters.append(f"c.doc_id IN ({placeholders})")
-            params.extend(list(doc_ids))
+            base_filters.append(f"c.doc_id IN ({placeholders})")
+            base_params.extend(list(doc_ids))
 
+        pref_cats = {resolve_category_id(c) for c in (preferred_categories or ()) if str(c).strip()}
+        pref_subjs = {str(s).strip().lower() for s in (preferred_subjects or ()) if str(s).strip()}
+
+        # Stage 1a: OR-based FTS5 candidate discovery
+        fts_query = " OR ".join(escaped)
+        filters = ["chunks_fts MATCH ?", *base_filters]
+        params: List[Any] = [fts_query, *base_params]
         where_sql = " AND ".join(filters)
-        limit_pool = max(int(candidate_pool_size), int(top_k) * 4)
+        limit_pool = max(int(candidate_pool_size), int(top_k) * 5)
 
-        # FTS5 columns: chunk_id(UNINDEXED), doc_id(UNINDEXED), title, subject, topic, heading, text, source_name
-        sql = f"""
-            SELECT
+        select_cols = """
                 c.chunk_id,
                 c.doc_id,
                 c.chunk_index,
@@ -3131,7 +3553,12 @@ class KnowledgeRetriever:
                 d.source_url,
                 c.license,
                 c.attribution,
-                bm25(chunks_fts, 0.0, 0.0, 2.2, 1.5, 1.6, 1.3, 1.0, 0.4) AS bm25_raw
+                d.source_quality_score
+        """
+        sql = f"""
+            SELECT
+                {select_cols},
+                bm25(chunks_fts, 0.0, 0.0, 3.0, 0.6, 1.8, 1.4, 1.0, 0.2) AS bm25_raw
             FROM chunks_fts
             JOIN chunks c ON c.chunk_id = chunks_fts.chunk_id
             JOIN documents d ON d.doc_id = c.doc_id
@@ -3140,75 +3567,206 @@ class KnowledgeRetriever:
             LIMIT ?
         """
         params.append(limit_pool)
+        rows = list(self.db._conn.execute(sql, params).fetchall())
+        seen_chunk_ids: Set[str] = {str(r["chunk_id"]) for r in rows}
 
-        rows = self.db._conn.execute(sql, params).fetchall()
+        # Stage 1b: Exact-title / phrase candidate supplement so exact encyclopedic entries
+        # (e.g., "Science", "Law", "Fertilization", "Computer") are never crowded out of the pool.
+        target_phrase = (def_target or " ".join(terms)).strip().lower()
+        title_where = " AND ".join(
+            ["(LOWER(d.title) = ? OR LOWER(d.title) = ? OR LOWER(d.title) LIKE ?)", *base_filters]
+        )
+        title_params: List[Any] = [
+            target_phrase,
+            f"the {target_phrase}",
+            f"{target_phrase}%",
+            *base_params,
+            12,
+        ]
+        extra_rows = self.db._conn.execute(
+            f"""
+            SELECT {select_cols}, -4.0 AS bm25_raw
+            FROM chunks c
+            JOIN documents d ON d.doc_id = c.doc_id
+            WHERE {title_where}
+            ORDER BY (CASE WHEN LOWER(d.title) = ? THEN 0 ELSE 1 END), c.chunk_index ASC
+            LIMIT ?
+            """,
+            title_params[:3] + title_params[3:-1] + [target_phrase, title_params[-1]],
+        ).fetchall()
+        for er in extra_rows:
+            cid = str(er["chunk_id"])
+            if cid not in seen_chunk_ids:
+                seen_chunk_ids.add(cid)
+                rows.append(er)
+
         if not rows:
             return []
 
         corpus_total = int(self.db._conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
 
         # SQLite FTS5 bm25() returns negative scores where more negative = better match.
+        # Use absolute saturation blending so a lone weak incidental hit cannot pretend to be 1.0!
         raw_bm25_pos = [max(0.0, -float(r["bm25_raw"])) for r in rows]
         max_bm25 = max(raw_bm25_pos) if raw_bm25_pos else 1.0
         norm_bm25 = [
-            (val / max_bm25) if max_bm25 > 0 else 0.0
+            0.55 * (val / max_bm25 if max_bm25 > 0 else 0.0) + 0.45 * (val / (val + 2.5))
             for val in raw_bm25_pos
         ]
 
         tfidf_scores = (
-            self._compute_tfidf_scores(query, rows, corpus_total_chunks=corpus_total)
+            self._compute_tfidf_scores(" ".join(terms), rows, corpus_total_chunks=corpus_total)
             if use_tfidf
             else [0.0 for _ in rows]
         )
 
-        # Phrase & exact concept coverage bonus
-        q_lower = " ".join(query.lower().split())
         bigrams = [f"{terms[i]} {terms[i+1]}" for i in range(len(terms) - 1)]
+        target_is_bare_ambig = def_target in _AMBIGUOUS_TERM_SENSES if def_target else False
 
         scored_items: List[Tuple[float, RetrievedPassage]] = []
         for row, bm_raw, bm_norm, tf_sc in zip(rows, raw_bm25_pos, norm_bm25, tfidf_scores):
-            haystack = f"{row['title']} {row['heading']} {row['topic']} {row['text']}".lower()
-            hay_words = {w.lower().strip("'-’") for w in _WORD_RE.findall(haystack)}
-            hay_tokens = set(_tfidf_tokens(haystack))
-            matched = [
-                t for t in terms
-                if (t in haystack or _stem_light(t) in hay_tokens)
-            ]
-            exact_hits = sum(1 for t in terms if t in hay_words)
+            title_str = str(row["title"] or "")
+            heading_str = str(row["heading"] or "")
+            topic_str = str(row["topic"] or "")
+            text_str = str(row["text"] or "")
+            subj_str = str(row["subject"] or "")
+            cat_str = str(row["category_id"] or resolve_category_id(subj_str))
+            src_qual = float(row["source_quality_score"]) if "source_quality_score" in row.keys() and row["source_quality_score"] is not None else 0.7
+
+            # Strictly measure concept matches in title/heading/text — NOT accidental `subject` column stem matches!
+            body_text = f"{title_str} {heading_str} {text_str}".lower()
+            body_words = {w.lower().strip("'-’") for w in _WORD_RE.findall(body_text)}
+            body_stems = set(_tfidf_tokens(body_text))
+            title_low = title_str.lower().strip()
+            title_words_list = [w.lower().strip("'-’") for w in _WORD_RE.findall(title_low)]
+            title_words = set(title_words_list)
+            title_stems = set(_tfidf_tokens(f"{title_str} {heading_str}"))
+
+            # Match query terms carefully (word boundary or safe non-destructive stem)
+            matched: List[str] = []
+            exact_hits = 0
+            for t in terms:
+                t_stem = _stem_light(t)
+                is_exact = t in body_words
+                is_stem = (not is_exact) and (t_stem in body_stems) and (len(t_stem) >= 3)
+                if is_exact:
+                    matched.append(t)
+                    exact_hits += 1
+                elif is_stem:
+                    matched.append(t)
+
             term_coverage = len(matched) / float(len(terms)) if terms else 0.0
             exact_coverage = exact_hits / float(len(terms)) if terms else 0.0
 
-            phrase_bonus = 0.0
-            if len(terms) >= 2 and q_lower in haystack:
-                phrase_bonus = 0.15
-            elif bigrams and any(bg in haystack for bg in bigrams):
-                phrase_bonus = 0.08
-            exact_bonus = 0.10 * exact_coverage
+            # Exclude pure subject-only accidents when the term doesn't even appear in title/body
+            if not matched:
+                continue
 
-            # Combine absolute lexical relevance signal so weak 1-word matches score lower.
-            if use_tfidf:
-                base_score = bm25_weight * bm_norm + tfidf_weight * tf_sc
+            # Title relevance score in [0.0, 1.0]
+            # Auto-generated comma-separated fallback titles (e.g. "heat, never, law") must NOT count as strong title matches!
+            is_keyword_title = "," in title_low and len(title_low.split(",")) >= 2
+            title_content_words = _query_terms(title_low)
+            if not is_keyword_title and (title_low == target_phrase or title_low == f"the {target_phrase}" or title_content_words == terms):
+                title_match = 1.0
+            elif not is_keyword_title and len(terms) >= 1 and re.search(rf"\b{_phrase_regex(terms)}\b", title_low) and len(title_low) <= len(target_phrase) + 28:
+                title_match = 0.85
+            elif not is_keyword_title and len(terms) >= 2 and title_content_words and [_stem_light(w) for w in title_content_words] == [_stem_light(t) for t in terms if t not in ("first", "second", "third")]:
+                # Matches e.g. "Newton's laws of motion" for "Newton's first law of motion"
+                title_match = 0.82
             else:
-                base_score = bm_norm
+                t_overlap = sum(1 for t in terms if t in title_words or _stem_light(t) in title_stems)
+                title_match = round((t_overlap / float(len(terms))) * (0.35 if is_keyword_title else 0.65), 4) if terms else 0.0
 
-            # Scale lightly by query term coverage to avoid over-promoting accidental single-term hits
-            coverage_factor = 0.55 + 0.45 * term_coverage
-            combined = (base_score + phrase_bonus + exact_bonus) * coverage_factor
-            # Calibrated retrieval confidence in [0.0, 1.0] combining lexical strength and term coverage
-            confidence = max(0.0, min(1.0, 0.50 * min(1.0, combined) + 0.35 * term_coverage + 0.15 * exact_coverage))
+            # Phrase matching in body/title (tolerates short connectors like "of", "the")
+            phrase_bonus = 0.0
+            if len(terms) >= 2:
+                phrase_pat = re.compile(rf"\b{_phrase_regex(terms)}\b", re.IGNORECASE)
+                if not is_keyword_title and phrase_pat.search(title_low):
+                    phrase_bonus = 0.24
+                elif phrase_pat.search(body_text):
+                    phrase_bonus = 0.16
+                elif bigrams and any(bg in body_text for bg in bigrams):
+                    phrase_bonus = 0.07
+
+            # Category / subject soft relevance boost (never overrides exact content evidence)
+            pref_match = False
+            cat_bonus = 0.0
+            if pref_subjs and subj_str.lower() in pref_subjs:
+                pref_match = True
+                cat_bonus += 0.10
+            if pref_cats and resolve_category_id(cat_str) in pref_cats:
+                pref_match = True
+                cat_bonus += 0.06
+
+            # Definition-specific sentence relevance (crucial for "What is X?" queries)
+            def_match = False
+            def_score = 0.0
+            if def_target:
+                def_match, def_score = _best_definition_signal(query, text_str, title=title_str)
+
+            # Ambiguous term sense classification
+            sense_label = _classify_passage_sense(def_target, text_str, title=title_str, subject=subj_str) if (def_target and target_is_bare_ambig) else ""
+
+            # Incidental-mention penalty for definition queries:
+            # e.g., "...cooking, carpentry, travel, and science alike" must NOT score high as a definition of science.
+            incidental_penalty = 0.0
+            if def_target and not def_match and title_match < 0.8:
+                # Only 1-2 mentions and no definitional sentence
+                mentions = sum(1 for w in _WORD_RE.findall(text_str.lower()) if w == def_target or _stem_light(w) == _stem_light(def_target))
+                if len(terms) == 1 and mentions <= 2:
+                    incidental_penalty = 0.30
+                elif len(terms) >= 2 and term_coverage < 1.0:
+                    incidental_penalty = 0.28
+                else:
+                    incidental_penalty = 0.15
+                if def_target == "law" and sense_label == "Scientific / Physical Law":
+                    incidental_penalty = max(incidental_penalty, 0.35)
+
+            # Base lexical relevance score
+            base_score = (bm25_weight * bm_norm + tfidf_weight * tf_sc) if use_tfidf else bm_norm
+            # Strongly reward real definitional & title evidence for definition queries
+            if def_target:
+                def_boost = (0.34 * def_score) + (0.28 * title_match)
+                coverage_factor = 0.40 + 0.60 * term_coverage
+                raw_combined = (base_score * 0.62 + def_boost + phrase_bonus + cat_bonus - incidental_penalty) * coverage_factor
+            else:
+                title_boost = 0.22 * title_match
+                exact_bonus = 0.10 * exact_coverage
+                coverage_factor = 0.45 + 0.55 * term_coverage
+                raw_combined = (base_score * 0.80 + title_boost + phrase_bonus + exact_bonus + cat_bonus) * coverage_factor
+
+            # Light source-quality factor (does not elevate irrelevant docs)
+            combined = max(0.0, raw_combined * (0.90 + 0.10 * src_qual))
             if combined < min_score:
                 continue
 
+            # Honest calibrated retrieval confidence in [0.0, 1.0]:
+            # Never claims high confidence when a passage is an incidental single-word match.
+            if def_target and not def_match and title_match < 0.8:
+                confidence = min(0.32, max(0.0, 0.45 * combined + 0.15 * exact_coverage))
+            else:
+                confidence = max(
+                    0.0,
+                    min(
+                        0.96,
+                        0.45 * min(1.0, combined)
+                        + 0.25 * term_coverage
+                        + 0.15 * title_match
+                        + (0.15 * def_score if def_target else 0.15 * exact_coverage),
+                    ),
+                )
+
+            # Preference for Legal System on bare "What is law?" while keeping Scientific Law clearly labeled
             passage = RetrievedPassage(
                 chunk_id=row["chunk_id"],
                 doc_id=row["doc_id"],
                 chunk_index=int(row["chunk_index"]),
-                title=row["title"],
-                heading=row["heading"],
-                subject=row["subject"],
-                topic=row["topic"],
-                text=row["text"],
-                snippet=_make_snippet(row["text"], terms),
+                title=title_str,
+                heading=heading_str,
+                subject=subj_str,
+                topic=topic_str,
+                text=text_str,
+                snippet=_make_snippet(text_str, terms),
                 source_name=row["source_name"],
                 source_url=row["source_url"],
                 license=row["license"],
@@ -3219,14 +3777,27 @@ class KnowledgeRetriever:
                 phrase_bonus=round(phrase_bonus, 4),
                 combined_score=round(combined, 4),
                 matched_terms=matched,
-                category_id=row["category_id"] if "category_id" in row.keys() else resolve_category_id(row["subject"]),
+                category_id=cat_str,
                 retrieval_confidence=round(confidence, 4),
                 author_publisher=row["author_publisher"] if "author_publisher" in row.keys() else "",
                 publication_date=row["publication_date"] if "publication_date" in row.keys() else "",
+                definition_match=bool(def_match),
+                title_match=round(title_match, 4),
+                term_coverage=round(term_coverage, 4),
+                preferred_category_match=pref_match,
+                sense_label=sense_label,
             )
             scored_items.append((combined, passage))
 
-        scored_items.sort(key=lambda item: (-item[0], -item[1].bm25_raw, item[1].chunk_id))
+        scored_items.sort(
+            key=lambda item: (
+                -(1 if item[1].definition_match else 0) if def_target else 0,
+                -item[0],
+                -item[1].title_match,
+                -item[1].bm25_raw,
+                item[1].chunk_id,
+            )
+        )
 
         # Duplicate-result filtering across retrieved chunks
         results: List[RetrievedPassage] = []
@@ -3426,16 +3997,21 @@ def _select_best_evidence_sentences(
     passages: Sequence[RetrievedPassage],
     max_sentences: int = 4,
 ) -> List[Tuple[str, RetrievedPassage]]:
-    """Select the most directly relevant verbatim sentences from retrieved passages."""
-    q_stems = set(_tfidf_tokens(question))
-    q_exact = set(_query_terms(question))
+    """Select the most directly relevant verbatim sentences from retrieved passages.
+
+    For definition questions, strongly prioritizes sentences that actually define the
+    target concept and rejects incidental passing mentions.
+    """
+    def_target = _extract_definition_target(question)
+    q_stems = set(_tfidf_tokens(def_target if def_target else question))
+    q_exact = set(_query_terms(def_target if def_target else question))
     scored: List[Tuple[float, int, str, RetrievedPassage]] = []
     seen_norm: Set[str] = set()
 
     for p_rank, passage in enumerate(passages):
         for s_idx, sent in enumerate(split_sentences(passage.text)):
             norm = " ".join(sent.lower().split())
-            if len(norm) < 15 or norm in seen_norm:
+            if len(norm) < 18 or norm in seen_norm:
                 continue
             seen_norm.add(norm)
             s_stems = set(_tfidf_tokens(sent))
@@ -3444,14 +4020,55 @@ def _select_best_evidence_sentences(
             s_words = {w.lower().strip("'-’") for w in _WORD_RE.findall(sent)}
             stem_overlap = len(q_stems & s_stems) / float(max(1, len(q_stems)))
             exact_overlap = len(q_exact & s_words) / float(max(1, len(q_exact)))
-            # Favor direct definitional answers when question asks "what is ..."
-            def_bonus = 0.20 if re.search(r"\b(?:is|are|refers to|defined as|means)\b", sent.lower()) and question.lower().startswith("what") else 0.0
-            score = (0.55 * stem_overlap + 0.85 * exact_overlap) + def_bonus + 0.35 * passage.combined_score - 0.03 * p_rank - 0.005 * s_idx
+            if exact_overlap == 0.0 and stem_overlap == 0.0:
+                continue
+            def_bonus = 0.0
+            if def_target:
+                is_def, d_sc = _sentence_is_definitional(sent, def_target)
+                # Also accept exact head-noun sentence from a matching single-word article title (e.g. "Episode")
+                if (not is_def) and passage.title and len(def_target.split()) >= 2:
+                    t_single = _query_terms(passage.title)
+                    dt_terms = _query_terms(def_target)
+                    if len(t_single) == 1 and dt_terms and t_single[0] == dt_terms[-1]:
+                        is_def, d_sc = _sentence_is_definitional(sent, t_single[0])
+                        if is_def:
+                            d_sc *= 0.90
+                if is_def:
+                    def_bonus = 1.15 * d_sc
+                    # Strongly prefer canonical unmodified lead definitions ("Science is...", "The scientific method is...")
+                    lead_exact_pat = rf"^(?:(?:the|a|an)\s+)?{_phrase_regex(list(q_exact))}(?:\s*\([^)]{{1,60}}\))?\s*(?:,|or\s+\w+\s*,)?\s*(?:is|are|refers?\s+to|means?)\b"
+                    if re.match(lead_exact_pat, sent.strip(), re.IGNORECASE):
+                        def_bonus += 0.42
+                    if passage.chunk_index == 0 and s_idx == 0:
+                        def_bonus += 0.28
+                    # Demote subordinate concessive openings ("While...", "Although...") behind direct definitions
+                    if re.match(r"^(?:while|although|though|despite|however|unlike|whereas)\b", sent.strip(), re.IGNORECASE):
+                        def_bonus -= 0.30
+                elif s_idx == 0 and passage.title_match >= 0.85:
+                    def_bonus = 0.40
+                else:
+                    # Demote incidental sentences that merely contain the word in passing
+                    def_bonus = -0.35
+                if def_target == "law" and _SCIENTIFIC_LAW_MODIFIER_RE.search(sent.lower()):
+                    def_bonus = -0.60
+            elif re.search(r"\b(?:is|are|refers to|defined as|means)\b", sent.lower()) and question.lower().startswith("what"):
+                def_bonus = 0.18
+            score = (
+                0.50 * stem_overlap
+                + 0.80 * exact_overlap
+                + def_bonus
+                + 0.35 * passage.combined_score
+                - 0.03 * p_rank
+                - 0.008 * s_idx
+                - 0.02 * passage.chunk_index
+            )
             scored.append((score, s_idx, sent, passage))
 
     scored.sort(key=lambda item: (-item[0], item[1]))
     chosen: List[Tuple[str, RetrievedPassage]] = []
-    for _, _, sent, p in scored:
+    for sc, _, sent, p in scored:
+        if def_target and sc < 0.20 and chosen:
+            break
         chosen.append((sent, p))
         if len(chosen) >= max_sentences:
             break
@@ -3533,7 +4150,11 @@ class KnowledgeEngine:
         *,
         top_k: int = 5,
         subject: Optional[str] = None,
+        subjects: Optional[Sequence[str]] = None,
         category_id: Optional[str] = None,
+        category_ids: Optional[Sequence[str]] = None,
+        preferred_categories: Optional[Sequence[str]] = None,
+        preferred_subjects: Optional[Sequence[str]] = None,
         source_name: Optional[str] = None,
         doc_ids: Optional[Sequence[str]] = None,
         use_tfidf: bool = True,
@@ -3544,7 +4165,11 @@ class KnowledgeEngine:
             question,
             top_k=top_k,
             subject=subject,
+            subjects=subjects,
             category_id=category_id,
+            category_ids=category_ids,
+            preferred_categories=preferred_categories,
+            preferred_subjects=preferred_subjects,
             source_name=source_name,
             doc_ids=doc_ids,
             use_tfidf=use_tfidf,
@@ -3558,17 +4183,46 @@ class KnowledgeEngine:
     ) -> str:
         if not passages:
             return "insufficient"
-        concepts = _query_terms(question)
+        def_target = _extract_definition_target(question)
+        concepts = _query_terms(def_target if def_target else question)
         if not concepts:
             return "insufficient"
+
         top = passages[0]
+        # Strict gate for definition questions ("What is science?", "What is law?", "What is fertilization?")
+        if def_target:
+            has_def_hit = any(p.definition_match and p.term_coverage >= 0.80 for p in passages[:3])
+            has_strong_title = any(
+                p.title_match >= 0.80
+                and p.term_coverage >= 0.80
+                and not (def_target == "law" and p.sense_label == "Scientific / Physical Law")
+                for p in passages[:2]
+            )
+            if has_def_hit and (top.combined_score >= 0.42 or top.title_match >= 0.80):
+                return "sufficient"
+            if has_strong_title and top.combined_score >= 0.35:
+                return "sufficient"
+            if has_def_hit and top.combined_score >= 0.28:
+                return "partial"
+            # Bare ambiguous term where multiple distinct meanings appeared without an exact umbrella definition
+            if def_target in _AMBIGUOUS_TERM_SENSES:
+                distinct_senses = {p.sense_label for p in passages if p.sense_label and p.combined_score >= 0.20}
+                if len(distinct_senses) >= 2:
+                    return "partial"
+            # Do NOT classify incidental single-word mentions (e.g., "science" in arithmetic passage) as sufficient or partial!
+            return "insufficient"
+
+        # General multi-concept / factual questions
         all_matched: Set[str] = set()
         for p in passages[:3]:
-            all_matched.update(p.matched_terms)
+            if p.combined_score >= 0.20:
+                all_matched.update(p.matched_terms)
         coverage = len(all_matched) / float(len(concepts))
-        if top.combined_score >= 0.48 and coverage >= 0.50:
+        if top.combined_score >= 0.45 and coverage >= 0.60:
             return "sufficient"
-        if top.combined_score >= 0.25 and len(all_matched) >= 1:
+        if len(concepts) >= 2 and coverage < 0.50:
+            return "insufficient"
+        if top.combined_score >= 0.28 and len(all_matched) >= 1 and coverage >= 0.50:
             return "partial"
         return "insufficient"
 
@@ -3591,6 +4245,32 @@ class KnowledgeEngine:
         evidence_status: str,
         max_sentences: int = 4,
     ) -> str:
+        def_target = _extract_definition_target(question)
+        sense_groups: Dict[str, List[RetrievedPassage]] = {}
+        if def_target and def_target in _AMBIGUOUS_TERM_SENSES:
+            for p in passages:
+                if p.sense_label:
+                    sense_groups.setdefault(p.sense_label, []).append(p)
+
+        if len(sense_groups) >= 2:
+            lines = [
+                f"'{def_target.title()}' has multiple meanings in the internal knowledge base (extractive evidence):"
+            ]
+            for sense_name in sense_groups:
+                group_p = sense_groups[sense_name]
+                chosen_g = _select_best_evidence_sentences(question, group_p, max_sentences=2)
+                if not chosen_g:
+                    chosen_g = [(group_p[0].snippet, group_p[0])]
+                lines.append(f"\n[{sense_name}]")
+                for sent, p in chosen_g:
+                    lines.append(f"- {sent} [Source: {p.title} — {p.source_name}, {p.license}]")
+            if conflicts:
+                lines.append("")
+                lines.append("Note — potentially conflicting evidence detected across sources:")
+                for c in conflicts:
+                    lines.append(f"- {c.description}")
+            return "\n".join(lines)
+
         chosen = _select_best_evidence_sentences(question, passages, max_sentences=max_sentences)
         if not chosen:
             chosen = [(p.snippet, p) for p in passages[:2]]
@@ -3609,6 +4289,14 @@ class KnowledgeEngine:
             lines.append("Note — potentially conflicting evidence detected across sources:")
             for c in conflicts:
                 lines.append(f"- {c.description}")
+        if def_target == "law" and len(sense_groups) == 1 and "Legal System" in sense_groups:
+            sci_row = self.db._conn.execute(
+                "SELECT title FROM documents WHERE category_id = 'physics_chemistry' AND LOWER(title) LIKE '%law%' AND title NOT LIKE '%,%' ORDER BY source_quality_score DESC LIMIT 3"
+            ).fetchall()
+            if sci_row:
+                examples = ", ".join(str(r["title"]) for r in sci_row)
+                lines.append("")
+                lines.append(f"Disambiguation: 'law' can also refer to scientific or physical laws in this knowledge base (e.g., {examples}). Specify the branch or named law if you meant science.")
         return "\n".join(lines)
 
     def answer(
@@ -3617,7 +4305,11 @@ class KnowledgeEngine:
         *,
         top_k: int = 4,
         subject: Optional[str] = None,
+        subjects: Optional[Sequence[str]] = None,
         category_id: Optional[str] = None,
+        category_ids: Optional[Sequence[str]] = None,
+        preferred_categories: Optional[Sequence[str]] = None,
+        preferred_subjects: Optional[Sequence[str]] = None,
         source_name: Optional[str] = None,
         doc_ids: Optional[Sequence[str]] = None,
         use_tfidf: bool = True,
@@ -3625,30 +4317,54 @@ class KnowledgeEngine:
         include_neighbors: bool = False,
         max_extractive_sentences: int = 4,
     ) -> KnowledgeAnswer:
-        """Full knowledge pipeline: route/concepts -> retrieve -> relations -> conflicts -> grounded answer."""
+        """Full knowledge pipeline: route/concepts -> retrieve -> relevance gate -> relations -> conflicts -> grounded answer."""
         if not isinstance(question, str) or not question.strip():
             raise ValueError("Question must be a non-empty string.")
 
         q = question.strip()
-        concepts = self.identify_concepts(q)
+        def_target = _extract_definition_target(q)
+        concepts = self.identify_concepts(def_target if def_target else q)
         is_summary_request = bool(_SUMMARY_INTENT_RE.search(q))
         notes: List[str] = []
 
-        passages = self.retriever.search(
+        raw_passages = self.retriever.search(
             q,
-            top_k=top_k,
+            top_k=max(top_k, 6) if (def_target and def_target in _AMBIGUOUS_TERM_SENSES) else top_k,
             subject=subject,
+            subjects=subjects,
             category_id=category_id,
+            category_ids=category_ids,
+            preferred_categories=preferred_categories,
+            preferred_subjects=preferred_subjects,
             source_name=source_name,
             doc_ids=doc_ids,
             use_tfidf=use_tfidf,
             include_neighbors=include_neighbors,
         )
+        # Drop weak incidental tail passages so unrelated entries never pollute answers or citations
+        passages = [
+            p for p in raw_passages
+            if p.matched_terms and (
+                p.definition_match
+                or p.title_match >= 0.80
+                or p.combined_score >= 0.24
+                or (def_target and def_target in _AMBIGUOUS_TERM_SENSES and p.sense_label and p.combined_score >= 0.18)
+            )
+        ][:max(top_k, 4 if (def_target and def_target in _AMBIGUOUS_TERM_SENSES) else top_k)]
+
         evidence_status = self._evaluate_sufficiency(q, passages)
-        conflicts = detect_evidence_conflicts(passages) if passages else []
-        sources = _unique_sources(passages)
-        related_hits = self.db.get_related_topics(q, limit=6)
-        related_topics = [r["topic"] for r in related_hits]
+        conflicts = detect_evidence_conflicts(passages) if (evidence_status != "insufficient" and passages) else []
+        sources = _unique_sources(passages) if evidence_status != "insufficient" else []
+        if evidence_status != "insufficient" and passages:
+            evidence_doc_ids = [p.doc_id for p in passages if p.definition_match or p.combined_score >= 0.30]
+            related_hits = self.db.get_related_topics(
+                def_target if def_target else q,
+                limit=6,
+                evidence_doc_ids=evidence_doc_ids or [p.doc_id for p in passages],
+            )
+            related_topics = [r["topic"] for r in related_hits]
+        else:
+            related_topics = []
         top_conf = round(max((p.retrieval_confidence for p in passages), default=0.0), 4)
 
         distinct_docs = sorted({p.doc_id for p in passages})
@@ -3660,12 +4376,16 @@ class KnowledgeEngine:
                 {"doc_id": s["doc_id"], "title": s["title"], "source_name": s["source_name"]}
                 for s in sources
             ],
-        } if len(distinct_docs) > 1 else None
+        } if (evidence_status != "insufficient" and len(distinct_docs) > 1) else None
 
         retrieval_cfg = {
             "top_k": top_k,
             "subject": subject,
+            "subjects": list(subjects) if subjects else None,
             "category_id": category_id,
+            "category_ids": list(category_ids) if category_ids else None,
+            "preferred_categories": list(preferred_categories) if preferred_categories else None,
+            "preferred_subjects": list(preferred_subjects) if preferred_subjects else None,
             "source_name": source_name,
             "doc_ids": list(doc_ids) if doc_ids is not None else None,
             "use_tfidf": use_tfidf,
@@ -3687,7 +4407,7 @@ class KnowledgeEngine:
             else:
                 msg = (
                     f"Insufficient evidence in the internal knowledge database to answer: '{q}'. "
-                    "Brainstine will not invent unsupported facts."
+                    "Brainstine will not invent unsupported facts or present incidental mentions as an answer."
                 )
             return KnowledgeAnswer(
                 question=q,
@@ -3699,15 +4419,15 @@ class KnowledgeEngine:
                 model_output_raw=None,
                 model_fallback_reason=None,
                 grounding_score=0.0,
-                retrieval_confidence=top_conf,
-                retrieved_evidence=passages,
-                sources=sources,
-                conflicts=conflicts,
-                related_topics=related_topics,
-                multi_doc_synthesis=multi_doc_synthesis,
+                retrieval_confidence=0.0 if not passages else min(0.32, top_conf),
+                retrieved_evidence=[],
+                sources=[],
+                conflicts=[],
+                related_topics=[],
+                multi_doc_synthesis=None,
                 isolated_doc_ids=list(doc_ids) if doc_ids is not None else None,
                 retrieval_config=retrieval_cfg,
-                notes=["Refused to fabricate unsupported claims."],
+                notes=["Refused to present weak or incidental mentions as grounded evidence."],
             )
 
         # Do NOT automatically summarize unless explicitly requested.

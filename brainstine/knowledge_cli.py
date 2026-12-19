@@ -119,6 +119,8 @@ def _cmd_ask(args: argparse.Namespace) -> int:
             top_k=args.top_k or decision.retrieval_top_k,
             subject=args.subject,
             category_id=args.category,
+            preferred_categories=None if (args.category or args.subject) else decision.target_categories,
+            preferred_subjects=None if (args.category or args.subject) else decision.preferred_subjects,
             source_name=args.source_name,
             doc_ids=args.doc_id if args.doc_id else None,
             use_tfidf=not args.no_tfidf,
