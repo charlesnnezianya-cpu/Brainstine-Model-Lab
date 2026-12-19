@@ -769,6 +769,7 @@ def generate_instruction_reply(
     temperature: float = 0.0,
     top_k: Optional[int] = None,
     top_p: Optional[float] = None,
+    repetition_penalty: float = 1.0,
     do_sample: bool = False,
     generator: Optional[torch.Generator] = None,
 ) -> Dict[str, Any]:
@@ -798,6 +799,7 @@ def generate_instruction_reply(
                 temperature=temperature,
                 top_k=top_k,
                 top_p=top_p,
+                repetition_penalty=repetition_penalty,
                 do_sample=do_sample,
                 eos_token_id=tokenizer.eos_token_id,
                 stop_on_eos=True,
@@ -823,6 +825,7 @@ def generate_instruction_reply(
         "prompt_text": prompt_str,
         "prompt_tokens": len(prompt_ids),
         "generated_tokens": len(new_ids),
+        "generated_token_ids": new_ids,
         "stopped_on_eos": stopped_on_eos,
         "stopped_on_turn_marker": stopped_on_turn_marker,
         "raw_continuation": raw_continuation,

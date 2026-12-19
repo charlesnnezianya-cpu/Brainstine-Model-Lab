@@ -349,7 +349,10 @@ def verify_checkpoint_integrity(checkpoint_path: Union[str, Path]) -> Dict[str, 
     if not path.is_file():
         raise FileNotFoundError(f"Checkpoint file not found: {path}")
 
-    raw_checkpoint: Dict[str, Any] = torch.load(path, map_location="cpu", weights_only=True)
+    try:
+        raw_checkpoint: Dict[str, Any] = torch.load(path, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        raise CheckpointCompatibilityError(f"Failed to load checkpoint {path}: {exc}") from exc
     ckpt_config = validate_checkpoint_compatibility(raw_checkpoint)
     migrated = migrate_checkpoint_dict(raw_checkpoint)
 

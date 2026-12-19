@@ -21,6 +21,7 @@ dev = [
 brainstine-data = "brainstine.cli:main"
 brainstine-train = "brainstine.train_cli:main"
 brainstine-intel = "brainstine.platform_cli:main"
+brainstine-knowledge = "brainstine.knowledge_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

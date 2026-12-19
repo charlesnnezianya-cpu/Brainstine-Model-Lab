@@ -25,6 +25,7 @@ class GenerationConfig:
     temperature: float = 1.0
     top_k: Optional[int] = None
     top_p: Optional[float] = None
+    repetition_penalty: float = 1.0
     do_sample: bool = True
     eos_token_id: Optional[int] = None
     stop_on_eos: bool = True
@@ -38,6 +39,8 @@ class GenerationConfig:
             raise ValueError(f"top_k must be positive when provided, got {self.top_k}.")
         if self.top_p is not None and not (0.0 < self.top_p <= 1.0):
             raise ValueError(f"top_p must be in (0.0, 1.0] when provided, got {self.top_p}.")
+        if self.repetition_penalty <= 0.0:
+            raise ValueError(f"repetition_penalty must be positive, got {self.repetition_penalty}.")
 
 
 def _apply_top_p_filtering(logits: torch.Tensor, top_p: float) -> torch.Tensor:
@@ -63,6 +66,7 @@ def generate_tokens(
     temperature: float = 1.0,
     top_k: Optional[int] = None,
     top_p: Optional[float] = None,
+    repetition_penalty: float = 1.0,
     do_sample: bool = True,
     eos_token_id: Optional[int] = None,
     stop_on_eos: bool = True,
@@ -78,6 +82,7 @@ def generate_tokens(
         temperature=temperature,
         top_k=top_k,
         top_p=top_p,
+        repetition_penalty=repetition_penalty,
         do_sample=do_sample,
         eos_token_id=model.config.eos_token_id if eos_token_id is None else eos_token_id,
         stop_on_eos=stop_on_eos,
@@ -117,6 +122,14 @@ def generate_tokens(
             model_input = sequences[:, -context_limit:]
             output = model(model_input)
             next_logits = output.logits[:, -1, :].float()
+
+            if cfg.repetition_penalty != 1.0:
+                mask = torch.zeros_like(next_logits, dtype=torch.bool)
+                mask.scatter_(1, sequences[:, -context_limit:], True)
+                pos = next_logits > 0
+                penalty = float(cfg.repetition_penalty)
+                next_logits = torch.where(mask & pos, next_logits / penalty, next_logits)
+                next_logits = torch.where(mask & (~pos), next_logits * penalty, next_logits)
 
             if not cfg.do_sample or cfg.temperature == 0.0:
                 next_tokens = torch.argmax(next_logits, dim=-1, keepdim=True)
@@ -162,6 +175,7 @@ def generate_text(
     temperature: float = 1.0,
     top_k: Optional[int] = None,
     top_p: Optional[float] = None,
+    repetition_penalty: float = 1.0,
     do_sample: bool = True,
     add_bos: bool = True,
     stop_on_eos: bool = True,
@@ -182,6 +196,7 @@ def generate_text(
         temperature=temperature,
         top_k=top_k,
         top_p=top_p,
+        repetition_penalty=repetition_penalty,
         do_sample=do_sample,
         eos_token_id=tokenizer.eos_token_id,
         stop_on_eos=stop_on_eos,

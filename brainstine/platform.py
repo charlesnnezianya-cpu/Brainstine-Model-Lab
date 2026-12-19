@@ -25,8 +25,11 @@ from .intelligence import (
     generate_quiz,
     summarize_document,
 )
+from .knowledge import KnowledgeEngine
 from .model import BrainstineLM
+from .task_router import route_request
 from .tokenizer import BrainstineTokenizer
+from .visual_capabilities import VisualCapabilityRegistry, prepare_visual_instruction
 
 
 class CapabilityUnavailableError(RuntimeError):
@@ -128,11 +131,18 @@ class BrainstinePlatform:
         tokenizer: Optional[BrainstineTokenizer] = None,
         checkpoint_step: int = 0,
         image_backend: Optional[ImageGenerationBackend] = None,
+        knowledge_engine: Optional[KnowledgeEngine] = None,
+        visual_registry: Optional[VisualCapabilityRegistry] = None,
     ) -> None:
         self.model = model
         self.tokenizer = tokenizer
         self.checkpoint_step = int(checkpoint_step)
         self.image_backend = image_backend
+        self.knowledge_engine = knowledge_engine
+        self.visual_registry = visual_registry or VisualCapabilityRegistry()
+        if self.knowledge_engine is not None and self.model is not None and self.tokenizer is not None:
+            if self.knowledge_engine.generator_fn is None:
+                self.knowledge_engine.attach_model(self.model, self.tokenizer)
 
     @classmethod
     def from_checkpoint(
@@ -141,6 +151,7 @@ class BrainstinePlatform:
         tokenizer_path: Union[str, Path],
         device: str = "cpu",
         image_backend: Optional[ImageGenerationBackend] = None,
+        knowledge_engine: Optional[KnowledgeEngine] = None,
     ) -> "BrainstinePlatform":
         """Load an independent Brainstine checkpoint + tokenizer into the platform."""
         model, meta = load_model_from_checkpoint(checkpoint_path, device=device)
@@ -150,7 +161,14 @@ class BrainstinePlatform:
             tokenizer=tokenizer,
             checkpoint_step=int(meta.get("step", 0)),
             image_backend=image_backend,
+            knowledge_engine=knowledge_engine,
         )
+
+    def attach_knowledge_engine(self, knowledge_engine: KnowledgeEngine) -> None:
+        """Attach a local SQLite Internal Knowledge Engine to the platform."""
+        self.knowledge_engine = knowledge_engine
+        if self.model is not None and self.tokenizer is not None and self.knowledge_engine.generator_fn is None:
+            self.knowledge_engine.attach_model(self.model, self.tokenizer)
 
     def register_image_backend(self, backend: ImageGenerationBackend) -> None:
         """Attach a future independent image generation backend without altering core text weights."""
@@ -178,6 +196,9 @@ class BrainstinePlatform:
                 if self.image_backend is not None
                 else None
             ),
+            "knowledge_engine_attached": self.knowledge_engine is not None,
+            "visual_capabilities": self.visual_registry.status(),
+            "task_router_enabled": True,
             "note": (
                 "Text-only Transformer requires full corpus pretraining before standalone neural generation reflects language knowledge; "
                 "document intelligence tasks are verified and grounded against provided context."
@@ -235,13 +256,36 @@ class BrainstinePlatform:
         max_sentences: int = 3,
         num_questions: int = 3,
         level: str = "intermediate",
+        subject: Optional[str] = None,
+        doc_ids: Optional[List[str]] = None,
     ) -> PlatformResponse:
         """Understand a user request, dispatch to the right subsystem, and verify quality."""
         has_ctx = bool(context and context.strip())
+        routing = route_request(request, has_context=has_ctx)
         intent = classify_intent(request, has_context=has_ctx)
         model_status = self._model_status()
 
-        if intent == "image_generation_future":
+        if routing.task_type in ("video_generation", "video_understanding", "image_understanding"):
+            mod = "video" if routing.task_type.startswith("video_") else "image"
+            op = "understanding" if routing.task_type.endswith("_understanding") else "generation"
+            plan = prepare_visual_instruction(
+                request,
+                modality=mod,
+                operation=op,
+                knowledge_engine=self.knowledge_engine,
+            )
+            return PlatformResponse(
+                intent=routing.task_type,
+                modality=mod,
+                status="unsupported_capability",
+                output_text=plan.honest_disclosure,
+                grounded=True,
+                quality_metrics=None,
+                structured_payload={"routing": routing.to_dict(), "visual_plan": plan.to_dict()},
+                model_status=model_status,
+            )
+
+        if intent == "image_generation_future" or routing.task_type == "image_generation":
             return self.handle_image_request(request, strict=False)
 
         if intent == "summarization":
@@ -347,7 +391,32 @@ class BrainstinePlatform:
                 model_status=model_status,
             )
 
-        # Tutoring / general conceptual explanation / fallback
+        # Tutoring / general conceptual explanation: use internal knowledge engine when attached and no isolated context was supplied
+        if not has_ctx and self.knowledge_engine is not None:
+            kb_answer = self.knowledge_engine.answer(
+                request,
+                top_k=4,
+                subject=subject,
+                doc_ids=doc_ids,
+                use_model=(self.model is not None and self.tokenizer is not None),
+            )
+            kb_status = "ok" if kb_answer.evidence_status != "insufficient" else "insufficient_context"
+            return PlatformResponse(
+                intent=intent,
+                modality="text",
+                status=kb_status,
+                output_text=kb_answer.answer,
+                grounded=kb_answer.evidence_status != "insufficient",
+                quality_metrics={
+                    "evidence_count": len(kb_answer.retrieved_evidence),
+                    "grounding_score": kb_answer.grounding_score,
+                    "answer_mode": kb_answer.answer_mode,
+                    "conflict_count": len(kb_answer.conflicts),
+                },
+                structured_payload=kb_answer.to_dict(),
+                model_status=model_status,
+            )
+
         tut = explain_concept(request, context=context, level=level)
         neural_sample: Optional[str] = None
         if self.model is not None and self.tokenizer is not None and not has_ctx:

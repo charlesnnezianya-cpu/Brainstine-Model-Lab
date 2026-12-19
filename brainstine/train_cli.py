@@ -46,6 +46,7 @@ from .pretraining import (
     run_staged_pretraining,
     verify_pretraining_dataset,
 )
+from .deployment import run_deployment_server
 from .tokenizer import BrainstineTokenizer
 from .training import get_device_info
 
@@ -610,7 +611,33 @@ def build_parser() -> argparse.ArgumentParser:
     p_p7imp.add_argument("--output-markdown", default=None)
     p_p7imp.set_defaults(func=_cmd_p7_improve)
 
+    p_serve = sub.add_parser("serve", help="Start the Brainstine REST deployment inference server.")
+    p_serve.add_argument("--checkpoint", required=True)
+    p_serve.add_argument("--tokenizer", default=None)
+    p_serve.add_argument("--knowledge-db", default=None, help="Persistent SQLite knowledge database path.")
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=3000)
+    p_serve.add_argument("--device", default="cpu")
+    p_serve.set_defaults(func=_cmd_serve)
+
     return parser
+
+
+def _cmd_serve(args: argparse.Namespace) -> int:
+    server = run_deployment_server(
+        checkpoint_path=args.checkpoint,
+        tokenizer_path=args.tokenizer,
+        host=args.host,
+        port=args.port,
+        device=args.device,
+        knowledge_db_path=args.knowledge_db,
+    )
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Stopping deployment server...")
+        server.server_close()
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

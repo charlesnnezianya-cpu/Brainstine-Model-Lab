@@ -249,6 +249,13 @@ class BrainstineTokenizer:
             tokenizer.merges.append(best_pair)
             word_freqs = _apply_merge_to_corpus(word_freqs, best_pair, merged_token)
 
+        pad_idx = 0
+        while tokenizer.vocab_size < tokenizer.max_vocab_size:
+            dummy_tok = f"<unused_{pad_idx}>"
+            if dummy_tok not in tokenizer.token_to_id:
+                tokenizer._add_token(dummy_tok)
+            pad_idx += 1
+
         tokenizer._merge_ranks = {pair: rank for rank, pair in enumerate(tokenizer.merges)}
         tokenizer._rebuild_and_validate()
         return tokenizer
