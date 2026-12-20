@@ -1056,6 +1056,84 @@ def _phrase_regex(terms: Sequence[str]) -> str:
     return sep.join(re.escape(w) for w in terms)
 
 
+_INV_NAMING_AFTER_COPULA_RE = re.compile(
+    r"^\s*(?:(?:known|called|named|termed|referred\s+to|classified|defined|recognized|considered)\s+(?:as|to\s+be)?\b|"
+    r"commonly\s+(?:known|called|termed)\b|also\s+(?:known|called|termed)\b)",
+    re.IGNORECASE,
+)
+_PREP_OR_CONJ_BEFORE_TARGET_RE = re.compile(
+    r"\b(?:of|or|and|in|on|at|from|for|by|to|with|into|between|among|about|as|than|like|"
+    r"through|during|without|under|over|within|via|such\s+as|including|across|around|"
+    r"near|against|upon|towards?)\s+(?:the|a|an|both|each|every|any|some|other|another|its|their|our|his|her)?\s*$",
+    re.IGNORECASE,
+)
+_CLAUSE_SEPARATOR_RE = re.compile(
+    r"\b(?:that|which|who|whom|whose|where|when|such\s+as|including|alike|foundation\s+for|"
+    r"made\s+up\s+of|make\s+up|consist(?:s|ing)?\s+of|contain(?:s|ing)?)\b",
+    re.IGNORECASE,
+)
+_COMPARISON_QUERY_PATTERNS: Tuple[re.Pattern[str], ...] = (
+    re.compile(
+        r"^\s*(?:what\s+(?:is|are)\s+the\s+)?(?:difference|differences|distinction|similarities)\s+between\s+(.+?)\s+and\s+(.+?)\s*$",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"^\s*(?:compare|contrast)\s+(?:and\s+contrast\s+)?(.+?)\s+(?:and|with|to|vs\.?|versus)\s+(.+?)\s*$",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"^\s*how\s+(?:does|do|is|are)\s+(.+?)\s+(?:differ\s+from|different\s+from|compared\s+to|unlike)\s+(.+?)\s*$",
+        re.IGNORECASE,
+    ),
+    re.compile(r"^\s*(.+?)\s+(?:vs\.?|versus)\s+(.+?)\s*$", re.IGNORECASE),
+)
+_EXPLANATION_INTENT_RE = re.compile(
+    r"^\s*(?:explain|how\s+(?:does|do|did|is|are|can)|describe\s+how|walk\s+me\s+through|teach\s+me)\b",
+    re.IGNORECASE,
+)
+_CAUSAL_INTENT_RE = re.compile(r"^\s*why\s+(?:is|are|does|do|did|can|must|should)\b", re.IGNORECASE)
+_PROCEDURAL_INTENT_RE = re.compile(r"^\s*(?:how\s+to|steps?\s+(?:to|for)|what\s+are\s+the\s+steps)\b", re.IGNORECASE)
+_EXPLANATORY_SENTENCE_RE = re.compile(
+    r"\b(?:because|therefore|thus|consequently|through|occurs?\s+when|causes?|produces?|"
+    r"converts?|transforms?|enables?|results?\s+in|leads?\s+to|allows?|by\s+[a-z]+ing|"
+    r"process\s+(?:of|by\s+which|in\s+which)|mechanism|function(?:s|ing)?)\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_comparison_subjects(question: str) -> Optional[Tuple[str, str]]:
+    """Extract `(subject_a, subject_b)` for comparison queries, else None."""
+    q = question.strip().rstrip("?.!")
+    for pat in _COMPARISON_QUERY_PATTERNS:
+        m = pat.match(q)
+        if m:
+            a = " ".join(_query_terms(m.group(1)))
+            b = " ".join(_query_terms(m.group(2)))
+            if a and b and a != b:
+                return a, b
+    return None
+
+
+def classify_query_intent(question: str) -> str:
+    """Classify a user question into a clear retrieval/answering intent."""
+    q = (question or "").strip()
+    if not q:
+        return "factual"
+    if _SUMMARY_INTENT_RE.search(q):
+        return "summary"
+    if _extract_comparison_subjects(q) is not None:
+        return "comparison"
+    if _extract_definition_target(q) is not None:
+        return "definition"
+    if _PROCEDURAL_INTENT_RE.match(q):
+        return "procedural"
+    if _CAUSAL_INTENT_RE.match(q):
+        return "causal"
+    if _EXPLANATION_INTENT_RE.match(q):
+        return "explanation"
+    return "factual"
+
+
 def _sentence_is_definitional(sentence: str, target_phrase: str) -> Tuple[bool, float]:
     """Assess whether `sentence` genuinely defines/explains `target_phrase` (not an incidental mention)."""
     s_clean = re.sub(r"\s+", " ", sentence).strip()
@@ -1082,40 +1160,75 @@ def _sentence_is_definitional(sentence: str, target_phrase: str) -> Tuple[bool, 
         # It defines a specific physical law, NOT the general concept of legal law.
         return False, 0.05
 
-    # Strong pattern: sentence starts with (optional "The/A/An") + target phrase + definitional predicate
     escaped_phrase = _phrase_regex(t_terms)
-    # Also tolerate light singular/plural on final word
+    copula_group = (
+        r"(?:is|are|was|were|refers?\s+to|means?|denotes?|describes?|consists?\s+of|involves?|"
+        r"represents?|encompasses?|comprises?|studies?|examines?|transforms?|converts?|sustains?)"
+    )
+
+    # Strong pattern: sentence starts with (optional short domain framing + "The/A/An") + target phrase + predicate
     lead_pat = re.compile(
-        rf"^(?:(?:in\s+[a-z]+(?:,\s+)|generally,?\s+|broadly,?\s+)?)"
-        rf"(?:the|a|an)?\s*(?:[\w'-]+\s+){{0,2}}{escaped_phrase}(?:s|es)?\s*(?:\([^)]{{1,60}}\)\s*)?"
-        rf"(?:is|are|was|were|refers?\s+to|means?|denotes?|describes?|consists?\s+of|involves?|"
-        rf"represents?|encompasses?|comprises?|studies?|examines?|transforms?|converts?|sustains?)\b",
+        rf"^(?:(?:in\s+[a-z]+,\s+|generally,?\s+|broadly,?\s+)?)"
+        rf"(?:(?:the|a|an)\s+)?"
+        rf"({escaped_phrase}(?:s|es)?)\s*(?:\([^)]{{1,80}}\)\s*)?"
+        rf"(?:,\s*or\s+[^,]{{1,40}},\s*)?"
+        rf"({copula_group})\b(.*)$",
         re.IGNORECASE,
     )
-    if lead_pat.match(s_clean):
-        # Check the term itself isn't buried inside "X and <target> alike"
-        prefix_before = s_clean.lower().split(t_terms[0], 1)[0]
-        if not re.search(r",\s*and\s+$", prefix_before):
+    m_lead = lead_pat.match(s_clean)
+    if m_lead:
+        after_pred = m_lead.group(3)
+        if not _INV_NAMING_AFTER_COPULA_RE.match(after_pred):
             return True, 1.0
 
-    # Secondary pattern: exact phrase followed quickly by a definitional predicate within the first 60% of the sentence
-    mid_pat = re.compile(
-        rf"\b{escaped_phrase}(?:s|es)?\b\s*(?:\([^)]{{1,60}}\)\s*)?(?:,\s*[^,]{{1,45}},\s*)?"
-        rf"(?:is|are|refers?\s+to|is\s+defined\s+as|defined\s+as|means?|describes?|consists?\s+of|"
-        rf"involves?|represents?|encompasses?|comprises?)\b",
+    # Allow up to 2 direct adjectival modifiers right before target ONLY when not preceded by preposition/conjunction
+    # (e.g., "A vascular plant is..." OK, "body of an animal or plant are known as..." REJECTED)
+    mod_lead_pat = re.compile(
+        rf"^(?:(?:in\s+[a-z]+,\s+|generally,?\s+|broadly,?\s+)?)"
+        rf"(?:(?:the|a|an)\s+)?((?:[A-Za-z'-]+\s+){{1,2}})({escaped_phrase}(?:s|es)?)\s*"
+        rf"(?:\([^)]{{1,80}}\)\s*)?({copula_group})\b(.*)$",
         re.IGNORECASE,
     )
-    m = mid_pat.search(s_clean)
-    if m:
-        # Ensure it's not a passing list item like "...travel, and science alike"
-        before = s_low[: m.start()]
-        if before.count(",") <= 1 and len(before) <= max(60, int(len(s_low) * 0.45)):
-            if not re.search(r"\b(?:across|such\s+as|including|alike|foundation\s+for)\b", before):
+    m_mod = mod_lead_pat.match(s_clean)
+    if m_mod:
+        prefix_mods = m_mod.group(1)
+        after_pred = m_mod.group(4)
+        mod_words = {w.lower() for w in _WORD_RE.findall(prefix_mods)}
+        bad_mod_words = {
+            "of", "or", "and", "in", "on", "at", "from", "for", "by", "to", "with",
+            "into", "between", "among", "about", "as", "than", "like", "include", "includes",
+            "including", "such", "that", "which", "who", "where", "when",
+        }
+        if not (mod_words & bad_mod_words) and not _INV_NAMING_AFTER_COPULA_RE.match(after_pred):
+            return True, 0.92
+
+    # Secondary pattern: exact phrase in genuine subject position followed by definitional predicate.
+    # Rejects object-of-preposition ("of an animal or plant are..."), list items, relative clauses,
+    # and inverted naming clauses ("...are known as somatic cells").
+    mid_pat = re.compile(
+        rf"\b({escaped_phrase}(?:s|es)?)\b\s*(?:\([^)]{{1,60}}\)\s*)?(?:,\s*[^,]{{1,45}},\s*)?"
+        rf"(is|are|refers?\s+to|is\s+defined\s+as|defined\s+as|means?|describes?|consists?\s+of|"
+        rf"involves?|represents?|encompasses?|comprises?)\b(.*)$",
+        re.IGNORECASE,
+    )
+    for m in mid_pat.finditer(s_clean):
+        before = s_low[: m.start(1)]
+        after_pred = m.group(3)
+        if _INV_NAMING_AFTER_COPULA_RE.match(after_pred):
+            continue
+        if _PREP_OR_CONJ_BEFORE_TARGET_RE.search(before):
+            continue
+        if _CLAUSE_SEPARATOR_RE.search(before):
+            continue
+        # Only accept if close to sentence start (subject of main clause or short appositive framing)
+        if before.count(",") <= 1 and len(before.strip()) <= max(45, int(len(s_low) * 0.35)):
+            # Require clause start or comma/semicolon break directly before optional article/modifier
+            if not before.strip() or re.search(r"[,;:]\s*(?:the|a|an)?\s*$", before) or re.match(r"^(?:the|a|an|most|all|many|some)\s+$", before.strip()):
                 return True, 0.85
 
-    # Tertiary: target phrase appears in the very beginning of the sentence as main topic
-    if len(t_terms) >= 2 and re.search(rf"\b{escaped_phrase}\b", s_low[:90]) and _DEF_PREDICATE_RE.search(s_clean[:140]):
-        return True, 0.65
+    # Tertiary: multi-word exact phrase right at the beginning of a definitional sentence
+    if len(t_terms) >= 2 and re.match(rf"^(?:the|a|an)?\s*{escaped_phrase}\b", s_low) and _DEF_PREDICATE_RE.search(s_clean[:140]):
+        return True, 0.70
 
     return False, 0.0
 
@@ -4004,6 +4117,7 @@ def _select_best_evidence_sentences(
     target concept and rejects incidental passing mentions.
     """
     def_target = _extract_definition_target(question)
+    intent_name = classify_query_intent(question)
     q_stems = set(_tfidf_tokens(def_target if def_target else question))
     q_exact = set(_query_terms(def_target if def_target else question))
     scored: List[Tuple[float, int, str, RetrievedPassage]] = []
@@ -4052,6 +4166,8 @@ def _select_best_evidence_sentences(
                     def_bonus = -0.35
                 if def_target == "law" and _SCIENTIFIC_LAW_MODIFIER_RE.search(sent.lower()):
                     def_bonus = -0.60
+            elif intent_name in ("explanation", "causal", "procedural") and _EXPLANATORY_SENTENCE_RE.search(sent):
+                def_bonus = 0.24
             elif re.search(r"\b(?:is|are|refers to|defined as|means)\b", sent.lower()) and question.lower().startswith("what"):
                 def_bonus = 0.18
             score = (
@@ -4323,10 +4439,131 @@ class KnowledgeEngine:
             raise ValueError("Question must be a non-empty string.")
 
         q = question.strip()
+        query_intent = classify_query_intent(q)
         def_target = _extract_definition_target(q)
+        comp_subjects = _extract_comparison_subjects(q) if query_intent == "comparison" else None
         concepts = self.identify_concepts(def_target if def_target else q)
         is_summary_request = bool(_SUMMARY_INTENT_RE.search(q))
         notes: List[str] = []
+
+        # Dual-subject comparison retrieval: retrieve dedicated evidence for BOTH subjects!
+        if comp_subjects is not None:
+            subj_a, subj_b = comp_subjects
+            per_side_k = max(2, (top_k + 1) // 2)
+            hits_a = self.retriever.search(
+                f"What is {subj_a}?",
+                top_k=per_side_k,
+                subject=subject,
+                subjects=subjects,
+                category_id=category_id,
+                category_ids=category_ids,
+                preferred_categories=preferred_categories,
+                preferred_subjects=preferred_subjects,
+                source_name=source_name,
+                doc_ids=doc_ids,
+                use_tfidf=use_tfidf,
+                include_neighbors=include_neighbors,
+            )
+            hits_b = self.retriever.search(
+                f"What is {subj_b}?",
+                top_k=per_side_k,
+                subject=subject,
+                subjects=subjects,
+                category_id=category_id,
+                category_ids=category_ids,
+                preferred_categories=preferred_categories,
+                preferred_subjects=preferred_subjects,
+                source_name=source_name,
+                doc_ids=doc_ids,
+                use_tfidf=use_tfidf,
+                include_neighbors=include_neighbors,
+            )
+            good_a = [p for p in hits_a if p.definition_match or p.title_match >= 0.80 or p.combined_score >= 0.30]
+            good_b = [p for p in hits_b if p.definition_match or p.title_match >= 0.80 or p.combined_score >= 0.30]
+            merged_comp: List[RetrievedPassage] = []
+            seen_comp_ids: Set[str] = set()
+            for p in (*good_a, *good_b):
+                if p.chunk_id not in seen_comp_ids:
+                    seen_comp_ids.add(p.chunk_id)
+                    merged_comp.append(p)
+            comp_status = "sufficient" if (good_a and good_b) else ("partial" if (good_a or good_b) else "insufficient")
+            comp_retrieval_cfg = {
+                "top_k": top_k,
+                "query_intent": query_intent,
+                "comparison_subjects": [subj_a, subj_b],
+                "subject": subject,
+                "category_id": category_id,
+                "source_name": source_name,
+                "doc_ids": list(doc_ids) if doc_ids is not None else None,
+                "use_tfidf": use_tfidf,
+            }
+            if comp_status == "insufficient":
+                return KnowledgeAnswer(
+                    question=q,
+                    concepts=[subj_a, subj_b],
+                    answer=(
+                        f"Insufficient evidence in the internal knowledge database to compare "
+                        f"'{subj_a}' and '{subj_b}'. Brainstine will not invent unsupported facts."
+                    ),
+                    answer_mode="insufficient_evidence",
+                    evidence_status="insufficient",
+                    model_used=False,
+                    model_output_raw=None,
+                    model_fallback_reason=None,
+                    grounding_score=0.0,
+                    retrieval_confidence=0.0,
+                    retrieved_evidence=[],
+                    sources=[],
+                    conflicts=[],
+                    related_topics=[],
+                    multi_doc_synthesis=None,
+                    isolated_doc_ids=list(doc_ids) if doc_ids is not None else None,
+                    retrieval_config=comp_retrieval_cfg,
+                    notes=["Dual-subject comparison found insufficient evidence for both subjects."],
+                )
+            lines = [
+                f"Comparison of '{subj_a}' and '{subj_b}' from internal knowledge base (extractive evidence):"
+                if comp_status == "sufficient"
+                else f"Partial comparison of '{subj_a}' and '{subj_b}' (missing direct evidence for one subject):"
+            ]
+            for label, grp in ((subj_a, good_a), (subj_b, good_b)):
+                lines.append(f"\n[{label.title()}]")
+                if not grp:
+                    lines.append(f"- Insufficient direct evidence found for '{label}'.")
+                else:
+                    chosen_g = _select_best_evidence_sentences(f"What is {label}?", grp, max_sentences=2)
+                    if not chosen_g:
+                        chosen_g = [(grp[0].snippet, grp[0])]
+                    for sent, p in chosen_g:
+                        lines.append(f"- {sent} [Source: {p.title} — {p.source_name}, {p.license}]")
+            comp_sources = _unique_sources(merged_comp)
+            comp_conflicts = detect_evidence_conflicts(merged_comp)
+            comp_conf = round(max((p.retrieval_confidence for p in merged_comp), default=0.0), 4)
+            return KnowledgeAnswer(
+                question=q,
+                concepts=[subj_a, subj_b],
+                answer="\n".join(lines),
+                answer_mode="extractive_only",
+                evidence_status=comp_status,
+                model_used=False,
+                model_output_raw=None,
+                model_fallback_reason=None,
+                grounding_score=1.0,
+                retrieval_confidence=comp_conf,
+                retrieved_evidence=merged_comp,
+                sources=comp_sources,
+                conflicts=comp_conflicts,
+                related_topics=[],
+                multi_doc_synthesis={
+                    "document_count": len({p.doc_id for p in merged_comp}),
+                    "categories_covered": sorted({p.category_id for p in merged_comp}),
+                    "conflict_count": len(comp_conflicts),
+                    "comparison_subjects": [subj_a, subj_b],
+                },
+                isolated_doc_ids=list(doc_ids) if doc_ids is not None else None,
+                retrieval_config=comp_retrieval_cfg,
+                notes=["Dual-subject comparison retrieval executed."],
+            )
 
         raw_passages = self.retriever.search(
             q,
@@ -4381,6 +4618,7 @@ class KnowledgeEngine:
 
         retrieval_cfg = {
             "top_k": top_k,
+            "query_intent": query_intent,
             "subject": subject,
             "subjects": list(subjects) if subjects else None,
             "category_id": category_id,

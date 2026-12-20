@@ -1,0 +1,96 @@
+{
+  "generated_at_utc": "2026-12-20T14:14:26.036208+00:00",
+  "dataset_dir": "data/corpus_phase16_v1/shards",
+  "authoritative_target_tokens": 10000000000,
+  "verified_train_tokens": 2715316,
+  "verified_val_tokens": 279507,
+  "verified_test_tokens": 87738,
+  "total_verified_tokens": 3082561,
+  "percent_of_target": 0.027153,
+  "current_milestone": 1000000,
+  "next_milestone": 10000000,
+  "remaining_train_tokens": 9997284684,
+  "milestones": {
+    "milestone_1,000,000_tokens": {
+      "target_train_tokens": 1000000,
+      "verified_train_tokens": 2715316,
+      "reached": true,
+      "shortfall": 0,
+      "percent_complete": 100.0
+    },
+    "milestone_10,000,000_tokens": {
+      "target_train_tokens": 10000000,
+      "verified_train_tokens": 2715316,
+      "reached": false,
+      "shortfall": 7284684,
+      "percent_complete": 27.15316
+    },
+    "milestone_100,000,000_tokens": {
+      "target_train_tokens": 100000000,
+      "verified_train_tokens": 2715316,
+      "reached": false,
+      "shortfall": 97284684,
+      "percent_complete": 2.715316
+    },
+    "milestone_1,000,000,000_tokens": {
+      "target_train_tokens": 1000000000,
+      "verified_train_tokens": 2715316,
+      "reached": false,
+      "shortfall": 997284684,
+      "percent_complete": 0.271532
+    },
+    "milestone_5,000,000,000_tokens": {
+      "target_train_tokens": 5000000000,
+      "verified_train_tokens": 2715316,
+      "reached": false,
+      "shortfall": 4997284684,
+      "percent_complete": 0.054306
+    },
+    "milestone_10,000,000,000_tokens": {
+      "target_train_tokens": 10000000000,
+      "verified_train_tokens": 2715316,
+      "reached": false,
+      "shortfall": 9997284684,
+      "percent_complete": 0.027153
+    }
+  },
+  "raw_acquired_documents": 150,
+  "accepted_documents": 150,
+  "rejected_documents": 0,
+  "duplicate_documents": 0,
+  "unique_train_documents": 802,
+  "unique_val_documents": 94,
+  "unique_test_documents": 47,
+  "verified_shards": {
+    "train": 21,
+    "val": 3,
+    "test": 1,
+    "total": 25
+  },
+  "corrupted_or_unverified_shards": [],
+  "manifest_valid": true,
+  "manifest_error": null,
+  "dedup_ledger_integrity_ok": null,
+  "storage_consumed_bytes": 15282796,
+  "available_storage_bytes": 404739694592,
+  "last_acquisition_checkpoint": "2026-12-20T14:11:53.452205+00:00",
+  "source_status": {
+    "approved": [
+      "brainstine_general_cc0",
+      "pmc_oa_commercial_cc_by",
+      "simple_wikipedia_en",
+      "wikibooks_en",
+      "wikipedia_en"
+    ],
+    "rejected": [
+      "common_crawl_raw",
+      "openstax_modern_catalog"
+    ],
+    "needs_manual_review": [
+      "arxiv_fulltext_bulk",
+      "fineweb_edu",
+      "openwebmath",
+      "project_gutenberg_us_pd"
+    ]
+  }
+}

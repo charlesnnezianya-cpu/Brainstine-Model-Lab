@@ -1,0 +1,48 @@
+{
+  "snapshot_id": "corpus_phase18_v1",
+  "created_at_utc": "2026-12-20T15:03:57.122124+00:00",
+  "authoritative_long_term_target_tokens": 10000000000,
+  "phase18_long_term_ambition_note": "Target ambition: 50B-100B tokens; authoritative repo constant remains 10B.",
+  "phase16_baseline_train_tokens": 2715316,
+  "net_new_verified_unique_train_tokens": 805345,
+  "final_train_tokens": 3520661,
+  "final_val_tokens": 521040,
+  "final_test_tokens": 265206,
+  "train_documents": 867,
+  "val_documents": 102,
+  "test_documents": 51,
+  "manifest_sha256": "3874b08c2473bb17abeb7892d126c9e1a588895d40188215ec1fedc72f24bbfe",
+  "phase14_manifest_unchanged": true,
+  "phase16_manifest_unchanged": true,
+  "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "snapshot_total_bytes": 66759606,
+  "shards_dir_bytes": 21108289,
+  "elapsed_sec": 148.17,
+  "fetch_report": {},
+  "kb_enrichment": {
+    "added": 40,
+    "skipped_duplicate": 36,
+    "skipped_other": 11
+  },
+  "cleaning_summary": {
+    "dropped_reasons": {},
+    "boilerplate_stripped_docs": 87,
+    "nav_lines_removed_total": 0,
+    "headings_normalized_total": 2285,
+    "language_distribution": {
+      "en": 1030
+    }
+  },
+  "dedup_stats": {
+    "total_seen": 1030,
+    "kept": 1020,
+    "exact_duplicates": 10,
+    "near_duplicates": 0
+  },
+  "domain_coverage_ratio": 0.9796,
+  "domain_covered_subjects": 48,
+  "domain_total_subjects": 49,
+  "missing_subjects": [
+    "everyday_mathematics"
+  ]
+}

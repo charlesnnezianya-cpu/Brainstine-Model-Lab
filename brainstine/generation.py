@@ -7,7 +7,7 @@ EOS stopping, and strict context-window cropping. Never calls any external model
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Dict, Optional, Sequence, Set, Tuple
 
 import torch
 import torch.nn.functional as F
@@ -26,6 +26,8 @@ class GenerationConfig:
     top_k: Optional[int] = None
     top_p: Optional[float] = None
     repetition_penalty: float = 1.0
+    no_repeat_ngram_size: Optional[int] = None
+    suppress_token_ids: Optional[Tuple[int, ...]] = None
     do_sample: bool = True
     eos_token_id: Optional[int] = None
     stop_on_eos: bool = True
@@ -41,6 +43,36 @@ class GenerationConfig:
             raise ValueError(f"top_p must be in (0.0, 1.0] when provided, got {self.top_p}.")
         if self.repetition_penalty <= 0.0:
             raise ValueError(f"repetition_penalty must be positive, got {self.repetition_penalty}.")
+        if self.no_repeat_ngram_size is not None and self.no_repeat_ngram_size < 2:
+            raise ValueError(
+                f"no_repeat_ngram_size must be >= 2 when provided, got {self.no_repeat_ngram_size}."
+            )
+
+
+def _ban_repeated_ngrams(
+    logits: torch.Tensor,
+    sequences: torch.Tensor,
+    ngram_size: int,
+) -> torch.Tensor:
+    """Mask candidate next tokens that would reproduce an already-seen n-gram."""
+    if sequences.size(1) < ngram_size - 1:
+        return logits
+    out = logits.clone()
+    batch_size, seq_len = sequences.shape
+    prefix_len = ngram_size - 1
+    for b in range(batch_size):
+        row = sequences[b].tolist()
+        seen: Dict[Tuple[int, ...], Set[int]] = {}
+        for i in range(seq_len - ngram_size + 1):
+            prefix = tuple(row[i : i + prefix_len])
+            seen.setdefault(prefix, set()).add(row[i + prefix_len])
+        cur_prefix = tuple(row[-prefix_len:])
+        banned = seen.get(cur_prefix)
+        if banned:
+            valid = [tok for tok in banned if 0 <= tok < out.size(-1)]
+            if valid and len(valid) < out.size(-1):
+                out[b, valid] = float("-inf")
+    return out
 
 
 def _apply_top_p_filtering(logits: torch.Tensor, top_p: float) -> torch.Tensor:
@@ -67,6 +99,8 @@ def generate_tokens(
     top_k: Optional[int] = None,
     top_p: Optional[float] = None,
     repetition_penalty: float = 1.0,
+    no_repeat_ngram_size: Optional[int] = None,
+    suppress_token_ids: Optional[Sequence[int]] = None,
     do_sample: bool = True,
     eos_token_id: Optional[int] = None,
     stop_on_eos: bool = True,
@@ -83,6 +117,8 @@ def generate_tokens(
         top_k=top_k,
         top_p=top_p,
         repetition_penalty=repetition_penalty,
+        no_repeat_ngram_size=no_repeat_ngram_size,
+        suppress_token_ids=tuple(int(t) for t in suppress_token_ids) if suppress_token_ids else None,
         do_sample=do_sample,
         eos_token_id=model.config.eos_token_id if eos_token_id is None else eos_token_id,
         stop_on_eos=stop_on_eos,
@@ -131,6 +167,16 @@ def generate_tokens(
                 next_logits = torch.where(mask & pos, next_logits / penalty, next_logits)
                 next_logits = torch.where(mask & (~pos), next_logits * penalty, next_logits)
 
+            if cfg.suppress_token_ids:
+                valid_sup = [t for t in cfg.suppress_token_ids if 0 <= t < next_logits.size(-1)]
+                if valid_sup and len(valid_sup) < next_logits.size(-1):
+                    next_logits[:, valid_sup] = float("-inf")
+
+            if cfg.no_repeat_ngram_size is not None:
+                next_logits = _ban_repeated_ngrams(
+                    next_logits, sequences[:, -context_limit:], cfg.no_repeat_ngram_size
+                )
+
             if not cfg.do_sample or cfg.temperature == 0.0:
                 next_tokens = torch.argmax(next_logits, dim=-1, keepdim=True)
             else:
@@ -176,6 +222,8 @@ def generate_text(
     top_k: Optional[int] = None,
     top_p: Optional[float] = None,
     repetition_penalty: float = 1.0,
+    no_repeat_ngram_size: Optional[int] = None,
+    suppress_token_ids: Optional[Sequence[int]] = None,
     do_sample: bool = True,
     add_bos: bool = True,
     stop_on_eos: bool = True,
@@ -197,6 +245,8 @@ def generate_text(
         top_k=top_k,
         top_p=top_p,
         repetition_penalty=repetition_penalty,
+        no_repeat_ngram_size=no_repeat_ngram_size,
+        suppress_token_ids=suppress_token_ids,
         do_sample=do_sample,
         eos_token_id=tokenizer.eos_token_id,
         stop_on_eos=stop_on_eos,

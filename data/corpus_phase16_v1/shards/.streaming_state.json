@@ -1,0 +1,20 @@
+{
+  "updated_at_utc": "2026-12-20T14:14:11.006238+00:00",
+  "splits": {
+    "train": {
+      "committed_docs": 802,
+      "committed_tokens": 2715316,
+      "partial_doc": null
+    },
+    "val": {
+      "committed_docs": 94,
+      "committed_tokens": 279507,
+      "partial_doc": null
+    },
+    "test": {
+      "committed_docs": 47,
+      "committed_tokens": 87738,
+      "partial_doc": null
+    }
+  }
+}

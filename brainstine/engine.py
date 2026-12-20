@@ -588,6 +588,7 @@ def run_training_pipeline(
     check_leakage: bool = True,
     max_val_batches: Optional[int] = None,
     stop_after_step: Optional[int] = None,
+    reset_scheduler_on_resume: bool = False,
     on_log: Optional[Callable[[Dict[str, Any]], None]] = None,
     on_eval: Optional[Callable[[Dict[str, Any]], None]] = None,
     on_checkpoint: Optional[Callable[[int, Path], None]] = None,
@@ -748,7 +749,7 @@ def run_training_pipeline(
                 map_location=device,
                 model=model,
                 optimizer=optimizer,
-                scheduler=scheduler,
+                scheduler=None if reset_scheduler_on_resume else scheduler,
                 scaler=scaler,
                 expected_tokenizer_metadata=tokenizer_meta or None,
                 restore_rng=True,
@@ -756,6 +757,20 @@ def run_training_pipeline(
             start_step = int(ckpt_data.get("step", 0))
             micro_step = int(ckpt_data.get("micro_step", start_step * training_config.grad_accum_steps))
             current_epoch = int(ckpt_data.get("epoch", cursor.epoch_for_micro_step(micro_step)))
+            if reset_scheduler_on_resume:
+                # Explicitly re-horizon LR schedule for a continuation phase instead of
+                # locking all remaining steps at the prior run's min_learning_rate.
+                continuation_steps = max(1, training_config.max_steps - start_step)
+                for grp in optimizer.param_groups:
+                    grp["lr"] = float(training_config.learning_rate)
+                scheduler = CosineWarmupScheduler(
+                    optimizer=optimizer,
+                    max_steps=continuation_steps,
+                    warmup_steps=min(training_config.warmup_steps, continuation_steps),
+                    min_learning_rate=training_config.min_learning_rate,
+                    schedule=training_config.lr_schedule,
+                    last_step=0,
+                )
             extra = ckpt_data.get("extra_metadata") or {}
             total_tokens_seen = int(
                 ckpt_data.get("total_tokens_seen", extra.get("total_non_pad_tokens_seen", 0))
@@ -897,6 +912,7 @@ def run_training_pipeline(
                     ckpt_metrics["val_perplexity"] = last_eval_metrics["val_perplexity"]
                     ckpt_metrics["val_accuracy"] = last_eval_metrics["val_accuracy"]
 
+                expected_ckpt_path = effective_ckpt_dir / f"brainstine_step_{int(step):06d}.pt"
                 ckpt_entry = {
                     "step": int(step),
                     "micro_step": int(micro_step),
@@ -905,6 +921,7 @@ def run_training_pipeline(
                     "train_loss": round(step_metrics.loss, 6),
                     "val_loss": ckpt_metrics.get("val_loss"),
                     "learning_rate": float(step_metrics.learning_rate),
+                    "path": str(expected_ckpt_path),
                 }
                 next_history = [*checkpoint_history, ckpt_entry]
                 latest_ckpt_path = save_checkpoint(

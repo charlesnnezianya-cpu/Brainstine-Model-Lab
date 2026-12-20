@@ -1331,11 +1331,24 @@ class WikimediaAPIAdapter(BaseSourceAdapter):
                             checkpoint_state.get("records_accepted_total", 0)
                         ) + 1
 
-                    # Mark requested titles returned without errors as completed if not already tracked.
+                    # Only mark titles that were actually returned and resolved (or marked missing);
+                    # never silently drop titles omitted due to API truncation or warnings.
+                    returned_titles_lower = {
+                        str(p.get("title") or "").strip().lower()
+                        for p in pages
+                        if isinstance(p, dict) and p.get("title")
+                    }
                     for t in chunk_titles:
                         tl = t.strip().lower()
-                        failed_titles.discard(tl)
-                        completed_titles_set.add(tl)
+                        if tl in returned_titles_lower or tl in completed_titles_set:
+                            failed_titles.discard(tl)
+                            completed_titles_set.add(tl)
+                        elif len(pages) == len(chunk_titles) and not any(p.get("missing") is None and not p.get("extract") for p in pages):
+                            # Redirect resolved to a different canonical title returned in `pages`.
+                            failed_titles.discard(tl)
+                            completed_titles_set.add(tl)
+                        else:
+                            failed_titles.add(tl)
 
                     if lines_to_write:
                         out_handle.writelines(lines_to_write)
@@ -1483,14 +1496,14 @@ def compute_corpus_composition_report(
 def render_composition_report_markdown(report: Dict[str, Any]) -> str:
     """Render a clean human-readable Markdown corpus composition report."""
     lines = [
-        "# Brainstine Phase 10 Corpus Composition Report",
+        "# Brainstine Corpus Composition Report",
         "",
         f"- **Generated (UTC):** `{report['generated_at_utc']}`",
         f"- **Dataset Directory:** `{report['dataset_dir']}`",
         f"- **Tokenizer:** `format_version={report['tokenizer_format_version']}`, `vocab_size={report['tokenizer_vocab_size']}`, `vocab_sha256={report['tokenizer_vocab_sha256']}`",
         f"- **Approved Train Set:** `{report['train_documents']}` docs / **`{report['train_tokens_exact']:,}`** exact tokens",
         f"- **Approved Val Set:** `{report['val_documents']}` docs / **`{report['val_tokens_exact']:,}`** exact tokens",
-        f"- **Total Approved Corpus:** **`{report['total_tokens_exact']:,}`** exact tokens (manifest match: `{report['manifest_counts_match_exact']}`)",
+        f"- **Total Approved Train+Val Corpus:** **`{report['total_tokens_exact']:,}`** exact tokens (manifest match: `{report['manifest_counts_match_exact']}`)",
         f"- **Document Length (chars):** min `{report['document_length_chars']['min']}`, median `{report['document_length_chars']['median']}`, p90 `{report['document_length_chars']['p90']}`, max `{report['document_length_chars']['max']}`",
         "",
         "## Staged Token Milestones",

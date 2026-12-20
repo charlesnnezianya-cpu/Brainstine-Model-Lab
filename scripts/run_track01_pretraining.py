@@ -366,8 +366,13 @@ def render_evaluation_report(
     samples_payload: Dict[str, Any],
 ) -> str:
     """Create human-readable markdown evaluation report for Track 01."""
+    track_heading = (
+        "Track 02 Evaluation Report"
+        if manifest.get("track") == "track_02_phase16_continued"
+        else "Track 01 Evaluation Report"
+    )
     lines = [
-        f"# Track 01 Evaluation Report — `{manifest['run_id']}`",
+        f"# {track_heading} — `{manifest['run_id']}`",
         "",
         f"- **Execution mode**: `{manifest['execution_mode']}` (profile `{manifest['profile']}`)",
         f"- **Model**: `BrainstineConfig.colab_starter(vocab_size={manifest['model_config']['vocab_size']})` "
@@ -405,7 +410,9 @@ def render_evaluation_report(
     lines.append(
         "Execution success (clean loss decrease, valid checkpoints, reproducible resume) "
         "is **not** equivalent to mature general-purpose language capability. "
-        "Small-model, short-budget runs on ~304K tokens are expected to remain repetitive "
+        "Small-model, short-budget runs "
+        f"(snapshot train={manifest['train_tokens']:,} tokens, run budget={manifest.get('total_non_pad_tokens_seen', 0):,} tokens) "
+        "are expected to remain repetitive "
         "or incoherent while demonstrating genuine parameter learning versus step-0 random init."
     )
     lines.extend(["", "## Step-0 vs Post-Run Samples", ""])
@@ -614,13 +621,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     train_tokens = int(dataset_audit["train_tokens"])
     val_tokens = int(dataset_audit["val_tokens"])
+    manifest_raw = json.loads((dataset_dir / "manifest.json").read_text(encoding="utf-8"))
+    test_tokens = int(manifest_raw.get("total_test_tokens", 0))
     planned_tokens = eff_batch_tokens * training_config.max_steps
     epochs_approx = planned_tokens / train_tokens if train_tokens > 0 else 0.0
+    track_label = "track_02_phase16_continued" if "track02" in run_id.lower() else "track_01_initial_pretraining"
 
     manifest: Dict[str, Any] = {
         "schema_version": 1,
         "run_id": run_id,
-        "track": "track_01_initial_pretraining",
+        "track": track_label,
         "profile": args.profile,
         "profile_description": TRACK01_PROFILES[args.profile]["description"],
         "execution_mode": execution_mode,
@@ -644,7 +654,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "shard_sha256s": snapshot_hashes["shard_sha256s"],
         "train_tokens": train_tokens,
         "val_tokens": val_tokens,
-        "test_tokens": 0,
+        "test_tokens": test_tokens,
         "train_documents": int(dataset_audit["train_documents"]),
         "val_documents": int(dataset_audit["val_documents"]),
         "eos_boundaries_train": int(dataset_audit["eos_boundaries_train"]),
@@ -687,7 +697,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(f"  model:            colab_starter ({exact_trainable_params:,} params, tied={tied_weights})", flush=True)
     print(f"  tokenizer:        v{manifest['tokenizer_format_version']} vocab={tokenizer.vocab_size} sha={tokenizer.vocab_sha256[:16]}...", flush=True)
     print(f"  snapshot:         {args.snapshot_id} manifest_sha={snapshot_hashes['manifest_sha256'][:16]}...", flush=True)
-    print(f"  dataset:          train={train_tokens:,} val={val_tokens:,} test=0 (leakage={dataset_audit['leakage_report']['leakage_detected']})", flush=True)
+    print(f"  dataset:          train={train_tokens:,} val={val_tokens:,} test={test_tokens:,} (leakage={dataset_audit['leakage_report']['leakage_detected']})", flush=True)
     print(f"  budget:           {training_config.max_steps} steps * {eff_batch_tokens:,} tok/step = {planned_tokens:,} toks (~{epochs_approx:.2f} epochs)", flush=True)
     print(f"  isolate_docs:     {training_config.isolate_documents}", flush=True)
     print(f"  est_memory_mib:   {memory_estimate['estimated_total_mib']:.2f} MiB", flush=True)
