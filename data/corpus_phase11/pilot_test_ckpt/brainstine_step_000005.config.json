@@ -9,7 +9,7 @@
     "ffn_activation": "gelu",
     "tie_weights": true
   },
-  "saved_at_utc": "2026-12-19T16:50:56.903140+00:00",
+  "saved_at_utc": "2026-12-20T10:36:30.539988+00:00",
   "step": 5,
   "micro_step": 5,
   "epoch": 0,

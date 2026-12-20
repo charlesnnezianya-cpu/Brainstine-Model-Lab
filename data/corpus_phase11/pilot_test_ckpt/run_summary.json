@@ -58,15 +58,15 @@
     "final_epoch": 0,
     "total_micro_steps": 5,
     "total_non_pad_tokens_seen": 2560,
-    "elapsed_sec": 25.8811,
-    "mean_tokens_per_sec": 98.91,
+    "elapsed_sec": 23.9153,
+    "mean_tokens_per_sec": 107.04,
     "resolved_device": "cpu",
     "resolved_precision": "fp32",
     "fallback_reason": null,
     "peak_memory_mib": null,
     "initial_val_metrics": {
       "event": "eval",
-      "timestamp_utc": "2026-12-19T16:50:45.083736+00:00",
+      "timestamp_utc": "2026-12-20T10:36:18.055486+00:00",
       "step": 0,
       "epoch": 0,
       "val_loss": 8.397604,
@@ -74,12 +74,12 @@
       "val_accuracy": 0.000303,
       "val_correct_tokens": 10,
       "val_num_non_pad_tokens": 32956,
-      "eval_time_sec": 13.81695,
-      "eval_tokens_per_sec": 2385.19
+      "eval_time_sec": 11.198386,
+      "eval_tokens_per_sec": 2942.92
     },
     "final_val_metrics": {
       "event": "eval",
-      "timestamp_utc": "2026-12-19T16:50:56.902661+00:00",
+      "timestamp_utc": "2026-12-20T10:36:30.539436+00:00",
       "step": 5,
       "epoch": 0,
       "val_loss": 6.286488,
@@ -87,8 +87,8 @@
       "val_accuracy": 0.387274,
       "val_correct_tokens": 12763,
       "val_num_non_pad_tokens": 32956,
-      "eval_time_sec": 8.835144,
-      "eval_tokens_per_sec": 3730.1
+      "eval_time_sec": 9.607937,
+      "eval_tokens_per_sec": 3430.08
     },
     "latest_checkpoint": "/app/applet/data/corpus_phase11/pilot_test_ckpt/brainstine_step_000005.pt",
     "metrics_log_path": "/app/applet/data/corpus_phase11/pilot_test_ckpt/train_metrics.jsonl",
@@ -114,7 +114,7 @@
     "train_history": [
       {
         "event": "train_step",
-        "timestamp_utc": "2026-12-19T16:50:45.710245+00:00",
+        "timestamp_utc": "2026-12-20T10:36:18.670317+00:00",
         "step": 1,
         "epoch": 0,
         "loss": 8.391112,
@@ -125,14 +125,14 @@
         "num_non_pad_tokens": 512,
         "tokens_processed": 512,
         "num_micro_batches": 1,
-        "step_time_sec": 0.62534,
-        "tokens_per_sec": 818.75,
+        "step_time_sec": 0.61352,
+        "tokens_per_sec": 834.53,
         "precision": "fp32",
         "peak_memory_mib": null
       },
       {
         "event": "train_step",
-        "timestamp_utc": "2026-12-19T16:50:46.312730+00:00",
+        "timestamp_utc": "2026-12-20T10:36:19.228760+00:00",
         "step": 2,
         "epoch": 0,
         "loss": 7.022761,
@@ -143,14 +143,14 @@
         "num_non_pad_tokens": 512,
         "tokens_processed": 1024,
         "num_micro_batches": 1,
-        "step_time_sec": 0.601794,
-        "tokens_per_sec": 850.79,
+        "step_time_sec": 0.557789,
+        "tokens_per_sec": 917.91,
         "precision": "fp32",
         "peak_memory_mib": null
       },
       {
         "event": "train_step",
-        "timestamp_utc": "2026-12-19T16:50:46.964401+00:00",
+        "timestamp_utc": "2026-12-20T10:36:19.771971+00:00",
         "step": 3,
         "epoch": 0,
         "loss": 6.48446,
@@ -161,14 +161,14 @@
         "num_non_pad_tokens": 512,
         "tokens_processed": 1536,
         "num_micro_batches": 1,
-        "step_time_sec": 0.650915,
-        "tokens_per_sec": 786.59,
+        "step_time_sec": 0.542284,
+        "tokens_per_sec": 944.15,
         "precision": "fp32",
         "peak_memory_mib": null
       },
       {
         "event": "train_step",
-        "timestamp_utc": "2026-12-19T16:50:47.508235+00:00",
+        "timestamp_utc": "2026-12-20T10:36:20.314450+00:00",
         "step": 4,
         "epoch": 0,
         "loss": 6.463608,
@@ -179,14 +179,14 @@
         "num_non_pad_tokens": 512,
         "tokens_processed": 2048,
         "num_micro_batches": 1,
-        "step_time_sec": 0.543117,
-        "tokens_per_sec": 942.71,
+        "step_time_sec": 0.541758,
+        "tokens_per_sec": 945.07,
         "precision": "fp32",
         "peak_memory_mib": null
       },
       {
         "event": "train_step",
-        "timestamp_utc": "2026-12-19T16:50:48.067026+00:00",
+        "timestamp_utc": "2026-12-20T10:36:20.931041+00:00",
         "step": 5,
         "epoch": 0,
         "loss": 6.276227,
@@ -197,8 +197,8 @@
         "num_non_pad_tokens": 512,
         "tokens_processed": 2560,
         "num_micro_batches": 1,
-        "step_time_sec": 0.55806,
-        "tokens_per_sec": 917.46,
+        "step_time_sec": 0.615772,
+        "tokens_per_sec": 831.48,
         "precision": "fp32",
         "peak_memory_mib": null
       }
@@ -206,7 +206,7 @@
     "eval_history": [
       {
         "event": "eval",
-        "timestamp_utc": "2026-12-19T16:50:56.902661+00:00",
+        "timestamp_utc": "2026-12-20T10:36:30.539436+00:00",
         "step": 5,
         "epoch": 0,
         "val_loss": 6.286488,
@@ -214,8 +214,8 @@
         "val_accuracy": 0.387274,
         "val_correct_tokens": 12763,
         "val_num_non_pad_tokens": 32956,
-        "eval_time_sec": 8.835144,
-        "eval_tokens_per_sec": 3730.1
+        "eval_time_sec": 9.607937,
+        "eval_tokens_per_sec": 3430.08
       }
     ],
     "checkpoint_history": [

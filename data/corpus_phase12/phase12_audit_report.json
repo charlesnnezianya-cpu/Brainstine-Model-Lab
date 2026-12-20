@@ -1,5 +1,14 @@
 {
-  "generated_at_utc": "2026-12-19T16:21:46.102983+00:00",
+  "generated_at_utc": "2026-12-19T20:06:54.466158+00:00",
+  "authoritative_target_tokens": 10000000000,
+  "official_milestones": [
+    1000000,
+    10000000,
+    100000000,
+    1000000000,
+    5000000000,
+    10000000000
+  ],
   "corpus_discrepancy_audit": {
     "phase_10_train_tokens": 294382,
     "phase_11_train_tokens": 294160,
@@ -11,7 +20,7 @@
     "exists": true,
     "path": "/app/applet/data/corpus_phase11/pilot_test_ckpt/brainstine_step_000005.pt",
     "size_bytes": 74569315,
-    "sha256": "b00a4596586d225e657221d1e40513600231677c8dc3fa04dab0d0174630cd4a",
+    "sha256": "f31fe95e918c9bf27ce9df6ea426b0becdaf1c61009227fe5308a760fd8a7f25",
     "architecture": "brainstine_decoder_lm",
     "model_config": {
       "vocab_size": 4096,
@@ -38,15 +47,95 @@
     ],
     "verified_loading": true
   },
+  "authoritative_10b_storage_estimation": {
+    "target_tokens": 10000000000,
+    "estimated_documents_needed": 22222222,
+    "estimated_raw_text_gib": 46.57,
+    "estimated_binary_shards_gib": 18.63,
+    "estimated_total_project_storage_gib": 80.19,
+    "number_of_shards": 10000,
+    "recommended_shard_size_tokens": 1000000,
+    "max_ram_per_chunk_mib": 1024.0,
+    "colab_gpu_feasibility": "Feasible with chunked streaming data pipelines, discarding raw text after sharding, and storing binary shards and checkpoints on cloud/Drive storage."
+  },
   "billion_token_storage_estimation": {
     "target_tokens": 1000000000,
     "estimated_documents_needed": 2222222,
     "estimated_raw_text_gib": 4.66,
     "estimated_binary_shards_gib": 1.86,
+    "estimated_total_project_storage_gib": 21.52,
     "number_of_shards": 1000,
     "recommended_shard_size_tokens": 1000000,
     "max_ram_per_chunk_mib": 1024.0,
     "colab_gpu_feasibility": "Fully feasible with sharded streaming data loaders and gradient accumulation."
   },
-  "status": "Ready for large-scale sharded streaming acquisition."
+  "milestone_storage_breakdown": {
+    "milestone_1,000,000_tokens": {
+      "target_tokens": 1000000,
+      "estimated_documents_needed": 2222,
+      "estimated_raw_text_gib": 0.0,
+      "estimated_binary_shards_gib": 0.0,
+      "estimated_total_project_storage_gib": 15.01,
+      "number_of_shards": 1,
+      "recommended_shard_size_tokens": 1000000,
+      "max_ram_per_chunk_mib": 1024.0,
+      "colab_gpu_feasibility": "Feasible with chunked streaming data pipelines, discarding raw text after sharding, and storing binary shards and checkpoints on cloud/Drive storage."
+    },
+    "milestone_10,000,000_tokens": {
+      "target_tokens": 10000000,
+      "estimated_documents_needed": 22222,
+      "estimated_raw_text_gib": 0.05,
+      "estimated_binary_shards_gib": 0.02,
+      "estimated_total_project_storage_gib": 15.07,
+      "number_of_shards": 10,
+      "recommended_shard_size_tokens": 1000000,
+      "max_ram_per_chunk_mib": 1024.0,
+      "colab_gpu_feasibility": "Feasible with chunked streaming data pipelines, discarding raw text after sharding, and storing binary shards and checkpoints on cloud/Drive storage."
+    },
+    "milestone_100,000,000_tokens": {
+      "target_tokens": 100000000,
+      "estimated_documents_needed": 222222,
+      "estimated_raw_text_gib": 0.47,
+      "estimated_binary_shards_gib": 0.19,
+      "estimated_total_project_storage_gib": 15.65,
+      "number_of_shards": 100,
+      "recommended_shard_size_tokens": 1000000,
+      "max_ram_per_chunk_mib": 1024.0,
+      "colab_gpu_feasibility": "Feasible with chunked streaming data pipelines, discarding raw text after sharding, and storing binary shards and checkpoints on cloud/Drive storage."
+    },
+    "milestone_1,000,000,000_tokens": {
+      "target_tokens": 1000000000,
+      "estimated_documents_needed": 2222222,
+      "estimated_raw_text_gib": 4.66,
+      "estimated_binary_shards_gib": 1.86,
+      "estimated_total_project_storage_gib": 21.52,
+      "number_of_shards": 1000,
+      "recommended_shard_size_tokens": 1000000,
+      "max_ram_per_chunk_mib": 1024.0,
+      "colab_gpu_feasibility": "Feasible with chunked streaming data pipelines, discarding raw text after sharding, and storing binary shards and checkpoints on cloud/Drive storage."
+    },
+    "milestone_5,000,000,000_tokens": {
+      "target_tokens": 5000000000,
+      "estimated_documents_needed": 11111111,
+      "estimated_raw_text_gib": 23.28,
+      "estimated_binary_shards_gib": 9.31,
+      "estimated_total_project_storage_gib": 47.6,
+      "number_of_shards": 5000,
+      "recommended_shard_size_tokens": 1000000,
+      "max_ram_per_chunk_mib": 1024.0,
+      "colab_gpu_feasibility": "Feasible with chunked streaming data pipelines, discarding raw text after sharding, and storing binary shards and checkpoints on cloud/Drive storage."
+    },
+    "milestone_10,000,000,000_tokens": {
+      "target_tokens": 10000000000,
+      "estimated_documents_needed": 22222222,
+      "estimated_raw_text_gib": 46.57,
+      "estimated_binary_shards_gib": 18.63,
+      "estimated_total_project_storage_gib": 80.19,
+      "number_of_shards": 10000,
+      "recommended_shard_size_tokens": 1000000,
+      "max_ram_per_chunk_mib": 1024.0,
+      "colab_gpu_feasibility": "Feasible with chunked streaming data pipelines, discarding raw text after sharding, and storing binary shards and checkpoints on cloud/Drive storage."
+    }
+  },
+  "status": "Ready for large-scale sharded streaming acquisition toward 10B tokens."
 }

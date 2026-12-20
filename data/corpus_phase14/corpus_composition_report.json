@@ -1,6 +1,7 @@
 {
-  "generated_at_utc": "2026-12-19T16:49:27.975639+00:00",
-  "dataset_dir": "/app/applet/data/corpus_phase14/shards",
+  "generated_at_utc": "2026-12-19T20:07:29.815356+00:00",
+  "dataset_dir": "data/corpus_phase14/shards",
+  "authoritative_target_tokens": 10000000000,
   "tokenizer_format_version": 3,
   "tokenizer_vocab_size": 4096,
   "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
@@ -212,29 +213,41 @@
     "en": 336807
   },
   "milestones": {
-    "milestone_100,000_tokens": {
-      "target_train_tokens": 100000,
-      "actual_train_tokens": 304032,
-      "reached": true,
-      "shortfall": 0
-    },
     "milestone_1,000,000_tokens": {
       "target_train_tokens": 1000000,
       "actual_train_tokens": 304032,
       "reached": false,
       "shortfall": 695968
     },
-    "milestone_5,000,000_tokens": {
-      "target_train_tokens": 5000000,
+    "milestone_10,000,000_tokens": {
+      "target_train_tokens": 10000000,
       "actual_train_tokens": 304032,
       "reached": false,
-      "shortfall": 4695968
+      "shortfall": 9695968
     },
-    "milestone_20,000,000_tokens": {
-      "target_train_tokens": 20000000,
+    "milestone_100,000,000_tokens": {
+      "target_train_tokens": 100000000,
       "actual_train_tokens": 304032,
       "reached": false,
-      "shortfall": 19695968
+      "shortfall": 99695968
+    },
+    "milestone_1,000,000,000_tokens": {
+      "target_train_tokens": 1000000000,
+      "actual_train_tokens": 304032,
+      "reached": false,
+      "shortfall": 999695968
+    },
+    "milestone_5,000,000,000_tokens": {
+      "target_train_tokens": 5000000000,
+      "actual_train_tokens": 304032,
+      "reached": false,
+      "shortfall": 4999695968
+    },
+    "milestone_10,000,000,000_tokens": {
+      "target_train_tokens": 10000000000,
+      "actual_train_tokens": 304032,
+      "reached": false,
+      "shortfall": 9999695968
     }
   },
   "source_register_summary": {

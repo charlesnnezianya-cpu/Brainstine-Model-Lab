@@ -58,13 +58,32 @@ from .data_pipeline import (
     iter_jsonl_records,
     validate_license,
 )
-from .dataset import compute_file_sha256
+from .dataset import (
+    compute_file_sha256,
+    get_available_disk_bytes,
+    read_shard_metadata,
+    validate_dataset_dir,
+)
+from .dedup_store import SQLiteHashLedger
 from .tokenizer import BrainstineTokenizer
 
 APPROVAL_DECISIONS: Tuple[str, ...] = (
     "APPROVED",
     "REJECTED",
     "NEEDS_MANUAL_REVIEW",
+)
+
+# Authoritative pretraining corpus target (10 billion verified training tokens)
+# and official milestone progression schedule.
+AUTHORITATIVE_CORPUS_TARGET_TOKENS: int = 10_000_000_000
+
+OFFICIAL_CORPUS_MILESTONES: Tuple[int, ...] = (
+    1_000_000,
+    10_000_000,
+    100_000_000,
+    1_000_000_000,
+    5_000_000_000,
+    10_000_000_000,
 )
 
 COMMERCIAL_USE_VALUES: Tuple[str, ...] = (
@@ -930,6 +949,9 @@ class WikimediaAPIAdapter(BaseSourceAdapter):
         user_agent: str = DEFAULT_WIKIMEDIA_USER_AGENT,
         max_total_bytes: int = 25 * 1024 * 1024,
         request_delay_sec: float = 0.25,
+        timeout_sec: int = 20,
+        max_retries: int = 3,
+        backoff_base_sec: float = 0.5,
     ) -> None:
         super().__init__(entry)
         if not api_endpoint.startswith("https://"):
@@ -938,12 +960,17 @@ class WikimediaAPIAdapter(BaseSourceAdapter):
         self.user_agent = user_agent
         self.max_total_bytes = int(max_total_bytes)
         self.request_delay_sec = float(request_delay_sec)
+        self.timeout_sec = int(timeout_sec)
+        self.max_retries = max(0, int(max_retries))
+        self.backoff_base_sec = max(0.0, float(backoff_base_sec))
 
     def _fetch_batch(
         self,
         titles: Sequence[str],
         intro_only: bool = False,
-        timeout: int = 20,
+        timeout: Optional[int] = None,
+        max_retries: Optional[int] = None,
+        backoff_base_sec: Optional[float] = None,
     ) -> Tuple[List[Dict[str, Any]], int]:
         params: Dict[str, str] = {
             "action": "query",
@@ -961,12 +988,120 @@ class WikimediaAPIAdapter(BaseSourceAdapter):
         if intro_only:
             params["exintro"] = "1"
         url = f"{self.api_endpoint}?{urllib.parse.urlencode(params)}"
-        req = urllib.request.Request(url, headers={"User-Agent": self.user_agent})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw_bytes = resp.read()
-        data = json.loads(raw_bytes.decode("utf-8"))
-        pages = data.get("query", {}).get("pages", [])
-        return pages, len(raw_bytes)
+        eff_timeout = self.timeout_sec if timeout is None else int(timeout)
+        eff_retries = self.max_retries if max_retries is None else max(0, int(max_retries))
+        eff_backoff = self.backoff_base_sec if backoff_base_sec is None else max(0.0, float(backoff_base_sec))
+
+        last_exc: Optional[Exception] = None
+        for attempt in range(eff_retries + 1):
+            req = urllib.request.Request(url, headers={"User-Agent": self.user_agent})
+            try:
+                with urllib.request.urlopen(req, timeout=eff_timeout) as resp:
+                    raw_bytes = resp.read()
+                data = json.loads(raw_bytes.decode("utf-8"))
+                pages = data.get("query", {}).get("pages", [])
+                return pages, len(raw_bytes)
+            except urllib.error.HTTPError as exc:
+                last_exc = exc
+                # Retry only transient HTTP statuses (429 Too Many Requests, 5xx Server Errors).
+                if exc.code not in (429, 500, 502, 503, 504) or attempt >= eff_retries:
+                    raise
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+                last_exc = exc
+                if attempt >= eff_retries:
+                    raise
+            delay = eff_backoff * (2 ** attempt)
+            if delay > 0:
+                time.sleep(delay)
+        assert last_exc is not None
+        raise last_exc
+
+    def _validate_and_format_record(
+        self,
+        raw: Dict[str, Any],
+        ts_iso: str,
+        strict_license: bool = False,
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[bytes], str]:
+        """Validate a single fetched record and return ``(formatted_or_none, hash_or_none, status)``."""
+        text = raw.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return None, None, "malformed"
+        rec_url = str(raw.get("source_url") or self.entry.official_url).strip()
+        rec_attr = str(raw.get("attribution") or self.entry.attribution_requirements).strip()
+        if not rec_url or rec_url.lower() in ("unknown", "none", "n/a", "tbd", "-"):
+            if strict_license:
+                raise SourceApprovalError("Missing/placeholder source_url.")
+            return None, None, "provenance"
+        if not rec_attr or rec_attr.lower() in ("unknown", "none", "n/a", "tbd", "-"):
+            if strict_license:
+                raise SourceApprovalError("Missing/placeholder attribution.")
+            return None, None, "provenance"
+
+        candidate = {
+            **raw,
+            "license": raw.get("license") or self.entry.license_id,
+            "attribution": rec_attr,
+            "source_url": rec_url,
+        }
+        try:
+            rec_license = self.entry.validate_record_license(candidate)
+        except (LicensingError, SourceApprovalError):
+            if strict_license:
+                raise
+            return None, None, "license"
+
+        digest = _normalize_for_exact_hash(text)
+        doc_id = str(
+            raw.get("doc_id")
+            or (
+                f"{self.entry.source_id}:{raw['pageid']}:{raw['revid']}"
+                if raw.get("pageid") and raw.get("revid")
+                else f"{self.entry.source_id}:{digest.hex()[:16]}"
+            )
+        )
+        domain = str(raw.get("domain") or raw.get("subject") or "general_knowledge").strip()
+        out_record: Dict[str, Any] = {
+            "doc_id": doc_id,
+            "source": self.entry.source_id,
+            "source_name": self.entry.source_name,
+            "source_url": rec_url,
+            "license": rec_license,
+            "license_evidence_url": self.entry.official_license_evidence_url,
+            "attribution": rec_attr,
+            "share_alike_required": rec_license in SHARE_ALIKE_LICENSES,
+            "commercial_use_status": self.entry.commercial_use_status,
+            "download_date": str(raw.get("download_date") or raw.get("fetched_at_utc") or ts_iso[:10]),
+            "language": str(raw.get("language") or "en"),
+            "domain": domain,
+            "provenance_status": self.entry.provenance_status,
+            "content_sha256": digest.hex(),
+            "processing_history": [
+                {
+                    "stage": f"adapter:{self.adapter_name}",
+                    "source_id": self.entry.source_id,
+                    "timestamp_utc": ts_iso,
+                }
+            ],
+            "text": text,
+        }
+        for opt_key in (
+            "title",
+            "subject",
+            "category_id",
+            "topic",
+            "collection",
+            "author_publisher",
+            "publication_date",
+            "pageid",
+            "revid",
+            "revision_timestamp",
+            "api_endpoint",
+            "fetched_at_utc",
+            "international_copyright_note",
+        ):
+            if opt_key in raw and raw[opt_key] is not None and raw[opt_key] != "":
+                out_record[opt_key] = raw[opt_key]
+        return out_record, digest, "ok"
 
     def fetch_catalog(
         self,
@@ -977,98 +1112,247 @@ class WikimediaAPIAdapter(BaseSourceAdapter):
         seen_hashes: Optional[Set[bytes]] = None,
         resume_existing_jsonl: bool = True,
         min_chars: int = 200,
+        checkpoint_path: Optional[Union[str, Path]] = None,
+        dedup_ledger: Optional[SQLiteHashLedger] = None,
+        timeout_sec: Optional[int] = None,
+        max_retries: Optional[int] = None,
+        backoff_base_sec: Optional[float] = None,
     ) -> Tuple[AdapterIngestReport, int]:
-        """Fetch ``(page_title, domain)`` entries politely with byte-cap and resume support.
+        """Fetch ``(page_title, domain)`` entries politely with streaming append, retries, and checkpointing.
 
-        Returns ``(report, total_downloaded_bytes)``.
+        Never holds the full existing corpus in RAM: existing titles/hashes are
+        scanned line-by-line on resume and newly accepted records are appended
+        incrementally after each batch. Returns ``(report, total_downloaded_bytes)``.
         """
         out_path = Path(output_jsonl)
         out_path.parent.mkdir(parents=True, exist_ok=True)
+        ckpt_file = (
+            Path(checkpoint_path)
+            if checkpoint_path is not None
+            else out_path.with_name(f".{out_path.name}.checkpoint.json")
+        )
         seen = seen_hashes if seen_hashes is not None else set()
-        existing_records: List[Dict[str, Any]] = []
         existing_titles: Set[str] = set()
+        failed_titles: Set[str] = set()
+        checkpoint_state: Dict[str, Any] = {
+            "source_id": self.entry.source_id,
+            "api_endpoint": self.api_endpoint,
+            "output_jsonl": str(out_path),
+            "last_cursor_index": 0,
+            "catalog_size": len(catalog),
+            "completed_titles": [],
+            "failed_titles": [],
+            "bytes_downloaded_total": 0,
+            "records_read_total": 0,
+            "records_accepted_total": 0,
+            "records_rejected_total": 0,
+            "records_duplicate_total": 0,
+            "errors": [],
+            "updated_at_utc": _utc_now_iso(),
+        }
 
+        if resume_existing_jsonl and ckpt_file.is_file():
+            try:
+                loaded_ckpt = json.loads(ckpt_file.read_text(encoding="utf-8"))
+                if isinstance(loaded_ckpt, dict):
+                    checkpoint_state.update(loaded_ckpt)
+                    for t in loaded_ckpt.get("completed_titles") or []:
+                        existing_titles.add(str(t).strip().lower())
+                    for t in loaded_ckpt.get("failed_titles") or []:
+                        failed_titles.add(str(t).strip().lower())
+            except (json.JSONDecodeError, OSError):
+                pass
+
+        # Stream-scan existing JSONL without retaining full record dicts in RAM.
         if resume_existing_jsonl and out_path.is_file():
             for rec in iter_jsonl_records(out_path):
-                existing_records.append(rec)
                 if rec.get("title"):
                     existing_titles.add(str(rec["title"]).strip().lower())
-                if rec.get("text"):
+                if dedup_ledger is None and rec.get("text"):
                     seen.add(_normalize_for_exact_hash(rec["text"]))
 
         pending = [(t, d) for t, d in catalog if t.strip().lower() not in existing_titles]
-        fetched_records: List[Dict[str, Any]] = list(existing_records)
+        report = AdapterIngestReport(source_id=self.entry.source_id, adapter=self.adapter_name)
         total_downloaded = 0
-        fetch_errors: List[str] = []
+        completed_titles_set: Set[str] = set(existing_titles)
+
+        def _persist_checkpoint(cursor_idx: int) -> None:
+            checkpoint_state["last_cursor_index"] = int(cursor_idx)
+            checkpoint_state["catalog_size"] = len(catalog)
+            checkpoint_state["completed_titles"] = sorted(completed_titles_set)
+            checkpoint_state["failed_titles"] = sorted(failed_titles)
+            checkpoint_state["bytes_downloaded_total"] = int(
+                checkpoint_state.get("bytes_downloaded_total", 0)
+            )
+            checkpoint_state["updated_at_utc"] = _utc_now_iso()
+            _write_json_atomic(ckpt_file, checkpoint_state)
 
         effective_batch = 1 if not intro_only else max(1, min(batch_size, 20))
-        for start in range(0, len(pending), effective_batch):
-            chunk = pending[start : start + effective_batch]
-            title_to_domain = {t.lower(): d for t, d in chunk}
-            if total_downloaded >= self.max_total_bytes:
-                fetch_errors.append(
-                    f"Stopped at max_total_bytes={self.max_total_bytes:,} after downloading {total_downloaded:,} bytes."
-                )
-                break
-            try:
-                pages, n_bytes = self._fetch_batch(
-                    [t for t, _ in chunk],
-                    intro_only=intro_only,
-                )
-                total_downloaded += n_bytes
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-                fetch_errors.append(f"Batch {[t for t, _ in chunk]} failed: {exc}")
-                continue
+        open_mode = "a" if (resume_existing_jsonl and out_path.is_file()) else "w"
+        target_write_path = out_path if open_mode == "a" else out_path.with_name(f".{out_path.name}.tmp")
 
-            ts_iso = _utc_now_iso()
-            for page in pages:
-                if page.get("missing"):
-                    continue
-                title = str(page.get("title") or "").strip()
-                extract = str(page.get("extract") or "").strip()
-                if not title or len(extract) < min_chars:
-                    continue
-                revs = page.get("revisions") or [{}]
-                rev = revs[0] if isinstance(revs[0], dict) else {}
-                rev_id = rev.get("revid")
-                rev_ts = str(rev.get("timestamp") or "")
-                full_url = str(page.get("fullurl") or self.entry.official_url).strip()
-                domain = title_to_domain.get(title.lower()) or next(iter(title_to_domain.values()), "general_knowledge")
-                fetched_records.append(
-                    {
-                        "title": title,
-                        "domain": domain,
-                        "subject": domain,
-                        "pageid": page.get("pageid"),
-                        "revid": rev_id,
-                        "revision_timestamp": rev_ts,
-                        "publication_date": rev_ts[:10] if len(rev_ts) >= 10 else ts_iso[:10],
-                        "author_publisher": f"{self.entry.source_name} contributors",
-                        "source_url": full_url,
-                        "api_endpoint": self.api_endpoint,
-                        "fetched_at_utc": ts_iso,
-                        "license": self.entry.license_id,
-                        "attribution": self.entry.attribution_requirements,
-                        "text": extract,
-                    }
-                )
-            if self.request_delay_sec > 0 and start + effective_batch < len(pending):
-                time.sleep(self.request_delay_sec)
+        try:
+            with target_write_path.open(open_mode, encoding="utf-8") as out_handle:
+                for start in range(0, len(pending), effective_batch):
+                    chunk = pending[start : start + effective_batch]
+                    chunk_titles = [t for t, _ in chunk]
+                    title_to_domain = {t.lower(): d for t, d in chunk}
+                    if total_downloaded >= self.max_total_bytes:
+                        msg = (
+                            f"Stopped at max_total_bytes={self.max_total_bytes:,} "
+                            f"after downloading {total_downloaded:,} bytes."
+                        )
+                        report.errors.append(msg)
+                        checkpoint_state["errors"] = list(checkpoint_state.get("errors") or []) + [msg]
+                        _persist_checkpoint(start)
+                        break
+                    try:
+                        pages, n_bytes = self._fetch_batch(
+                            chunk_titles,
+                            intro_only=intro_only,
+                            timeout=timeout_sec,
+                            max_retries=max_retries,
+                            backoff_base_sec=backoff_base_sec,
+                        )
+                        total_downloaded += n_bytes
+                        checkpoint_state["bytes_downloaded_total"] = int(
+                            checkpoint_state.get("bytes_downloaded_total", 0)
+                        ) + int(n_bytes)
+                    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+                        msg = f"Source {self.entry.source_id} batch {chunk_titles} failed: {exc}"
+                        report.errors.append(msg)
+                        checkpoint_state["errors"] = (list(checkpoint_state.get("errors") or []) + [msg])[-50:]
+                        for t in chunk_titles:
+                            failed_titles.add(t.strip().lower())
+                        _persist_checkpoint(start + len(chunk))
+                        continue
 
-        # Deduplicate across existing + newly fetched cleanly inside ingest_records
-        dedup_seen: Set[bytes] = set()
-        # Preserve caller seen_hashes for anything NOT already loaded from existing_records
-        existing_hashes = {_normalize_for_exact_hash(r["text"]) for r in existing_records if r.get("text")}
-        dedup_seen.update(seen - existing_hashes)
+                    ts_iso = _utc_now_iso()
+                    ledger_batch: List[Tuple[bytes, str, Optional[Dict[str, Any]]]] = []
+                    lines_to_write: List[str] = []
+                    bytes_batch = 0
 
-        report = self.ingest_records(
-            fetched_records,
-            output_jsonl=out_path,
-            seen_hashes=dedup_seen,
-            strict_license=False,
-        )
-        seen.update(dedup_seen)
-        report.errors.extend(fetch_errors)
+                    for page in pages:
+                        if page.get("missing"):
+                            missing_t = str(page.get("title") or "").strip().lower()
+                            if missing_t:
+                                completed_titles_set.add(missing_t)
+                            continue
+                        title = str(page.get("title") or "").strip()
+                        extract = str(page.get("extract") or "").strip()
+                        if not title or len(extract) < min_chars:
+                            if title:
+                                completed_titles_set.add(title.lower())
+                            continue
+                        report.records_read += 1
+                        checkpoint_state["records_read_total"] = int(
+                            checkpoint_state.get("records_read_total", 0)
+                        ) + 1
+                        revs = page.get("revisions") or [{}]
+                        rev = revs[0] if isinstance(revs[0], dict) else {}
+                        rev_id = rev.get("revid")
+                        rev_ts = str(rev.get("timestamp") or "")
+                        full_url = str(page.get("fullurl") or self.entry.official_url).strip()
+                        domain = title_to_domain.get(title.lower()) or next(
+                            iter(title_to_domain.values()), "general_knowledge"
+                        )
+                        raw_rec = {
+                            "title": title,
+                            "domain": domain,
+                            "subject": domain,
+                            "pageid": page.get("pageid"),
+                            "revid": rev_id,
+                            "revision_timestamp": rev_ts,
+                            "publication_date": rev_ts[:10] if len(rev_ts) >= 10 else ts_iso[:10],
+                            "author_publisher": f"{self.entry.source_name} contributors",
+                            "source_url": full_url,
+                            "api_endpoint": self.api_endpoint,
+                            "fetched_at_utc": ts_iso,
+                            "license": self.entry.license_id,
+                            "attribution": self.entry.attribution_requirements,
+                            "text": extract,
+                        }
+                        formatted, digest, status = self._validate_and_format_record(
+                            raw_rec, ts_iso=ts_iso, strict_license=False
+                        )
+                        if status != "ok" or formatted is None or digest is None:
+                            if status == "license":
+                                report.records_rejected_license += 1
+                            elif status == "provenance":
+                                report.records_rejected_provenance += 1
+                            else:
+                                report.records_rejected_malformed += 1
+                            checkpoint_state["records_rejected_total"] = int(
+                                checkpoint_state.get("records_rejected_total", 0)
+                            ) + 1
+                            report.errors.append(f"Rejected {title!r}: {status}")
+                            continue
+
+                        is_dup = (
+                            dedup_ledger.contains(digest)
+                            if dedup_ledger is not None
+                            else (digest in seen)
+                        )
+                        if is_dup:
+                            report.records_skipped_duplicate += 1
+                            checkpoint_state["records_duplicate_total"] = int(
+                                checkpoint_state.get("records_duplicate_total", 0)
+                            ) + 1
+                            completed_titles_set.add(title.lower())
+                            failed_titles.discard(title.lower())
+                            continue
+
+                        if dedup_ledger is not None:
+                            ledger_batch.append(
+                                (
+                                    digest,
+                                    "train",
+                                    {
+                                        "doc_id": formatted["doc_id"],
+                                        "source": formatted["source"],
+                                        "source_url": formatted["source_url"],
+                                        "license": formatted["license"],
+                                        "acquisition_date": formatted["download_date"],
+                                        "language": formatted["language"],
+                                        "processing_status": "fetched",
+                                    },
+                                )
+                            )
+                        else:
+                            seen.add(digest)
+
+                        line = json.dumps(formatted, ensure_ascii=False) + "\n"
+                        lines_to_write.append(line)
+                        bytes_batch += len(line.encode("utf-8"))
+                        completed_titles_set.add(title.lower())
+                        failed_titles.discard(title.lower())
+                        report.records_accepted += 1
+                        checkpoint_state["records_accepted_total"] = int(
+                            checkpoint_state.get("records_accepted_total", 0)
+                        ) + 1
+
+                    # Mark requested titles returned without errors as completed if not already tracked.
+                    for t in chunk_titles:
+                        tl = t.strip().lower()
+                        failed_titles.discard(tl)
+                        completed_titles_set.add(tl)
+
+                    if lines_to_write:
+                        out_handle.writelines(lines_to_write)
+                        out_handle.flush()
+                        report.bytes_written += bytes_batch
+                    if dedup_ledger is not None and ledger_batch:
+                        dedup_ledger.add_batch(ledger_batch, reject_cross_split=False)
+
+                    _persist_checkpoint(start + len(chunk))
+                    if self.request_delay_sec > 0 and start + effective_batch < len(pending):
+                        time.sleep(self.request_delay_sec)
+        finally:
+            if open_mode == "w" and target_write_path.is_file():
+                target_write_path.replace(out_path)
+
+        # Ensure checkpoint file exists even when pending was empty.
+        _persist_checkpoint(len(pending))
         return report, total_downloaded
 
 
@@ -1078,7 +1362,7 @@ def compute_corpus_composition_report(
     source_register: Optional[SourceRegister] = None,
     rejected_records_by_source: Optional[Dict[str, int]] = None,
     duplicate_counts_by_source: Optional[Dict[str, int]] = None,
-    milestone_targets: Sequence[int] = (100_000, 1_000_000, 5_000_000, 20_000_000),
+    milestone_targets: Sequence[int] = OFFICIAL_CORPUS_MILESTONES,
 ) -> Dict[str, Any]:
     """Compute exact tokenizer-v3 composition report over built train/val splits and manifest."""
     ds_dir = Path(dataset_dir)
@@ -1158,6 +1442,7 @@ def compute_corpus_composition_report(
     return {
         "generated_at_utc": _utc_now_iso(),
         "dataset_dir": str(ds_dir),
+        "authoritative_target_tokens": AUTHORITATIVE_CORPUS_TARGET_TOKENS,
         "tokenizer_format_version": int(tokenizer.format_version),
         "tokenizer_vocab_size": int(tokenizer.vocab_size),
         "tokenizer_vocab_sha256": tokenizer.vocab_sha256,
@@ -1244,3 +1529,639 @@ def render_composition_report_markdown(report: Dict[str, Any]) -> str:
         lines.append(f"- `{dom}`: **{toks:,}** tokens")
 
     return "\n".join(lines) + "\n"
+
+
+def _format_storage_size(num_bytes: int) -> Dict[str, Union[int, float]]:
+    b = max(0, int(num_bytes))
+    return {
+        "bytes": b,
+        "gb": round(b / 1_000_000_000, 4),
+        "gib": round(b / (1024 ** 3), 4),
+    }
+
+
+def estimate_corpus_storage_detailed(
+    target_tokens: int = AUTHORITATIVE_CORPUS_TARGET_TOKENS,
+    *,
+    val_fraction: float = 0.05,
+    test_fraction: float = 0.05,
+    tokens_per_shard: int = 1_000_000,
+    bytes_per_token: int = 2,
+    avg_tokens_per_doc: int = 450,
+    raw_text_bytes_per_token: float = 2.5404,
+    jsonl_bytes_per_token: float = 6.0394,
+    gzip_compression_ratio: float = 4.91,
+    sqlite_bytes_per_doc: int = 160,
+    checkpoint_bytes: int = 74_569_315,
+    retained_checkpoints: int = 10,
+    manifest_bytes_per_shard: int = 520,
+    logs_bytes_base: int = 5_000_000,
+    temp_working_fraction: float = 0.05,
+    recovery_headroom_fraction: float = 0.15,
+    available_disk_bytes: Optional[int] = None,
+    disk_check_path: Optional[Union[str, Path]] = None,
+    empirical_stats: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Compute a 12-component storage engineering breakdown distinguishing GB vs GiB.
+
+    Empirical defaults derive from the verified Phase 14 corpus (336,807 tokens /
+    747 documents) and ``colab_starter`` checkpoint size (74,569,315 bytes).
+    Pass ``empirical_stats`` to override any rate with freshly measured ratios.
+    """
+    if target_tokens <= 0:
+        raise ValueError(f"target_tokens must be positive, got {target_tokens}.")
+    if val_fraction < 0.0 or test_fraction < 0.0 or (val_fraction + test_fraction) >= 1.0:
+        raise ValueError("val_fraction and test_fraction must be >= 0 and sum to < 1.")
+
+    if empirical_stats:
+        raw_text_bytes_per_token = float(
+            empirical_stats.get("raw_text_bytes_per_token", raw_text_bytes_per_token)
+        )
+        jsonl_bytes_per_token = float(
+            empirical_stats.get("jsonl_bytes_per_token", jsonl_bytes_per_token)
+        )
+        gzip_compression_ratio = float(
+            empirical_stats.get("gzip_compression_ratio", gzip_compression_ratio)
+        )
+        avg_tokens_per_doc = max(
+            1, int(empirical_stats.get("avg_tokens_per_doc", avg_tokens_per_doc))
+        )
+        sqlite_bytes_per_doc = max(
+            32, int(empirical_stats.get("sqlite_bytes_per_doc", sqlite_bytes_per_doc))
+        )
+
+    train_tokens = int(target_tokens)
+    train_fraction = 1.0 - val_fraction - test_fraction
+    total_corpus_tokens = int(round(train_tokens / train_fraction))
+    val_tokens = int(round(total_corpus_tokens * val_fraction))
+    test_tokens = int(round(total_corpus_tokens * test_fraction))
+
+    import math
+
+    train_shards = max(1, math.ceil(train_tokens / max(1, tokens_per_shard)))
+    val_shards = max(1, math.ceil(val_tokens / max(1, tokens_per_shard))) if val_tokens > 0 else 0
+    test_shards = max(1, math.ceil(test_tokens / max(1, tokens_per_shard))) if test_tokens > 0 else 0
+    total_shards = train_shards + val_shards + test_shards
+    estimated_docs = max(1, math.ceil(total_corpus_tokens / max(1, avg_tokens_per_doc)))
+
+    # Exact BSTNSHD1 header overhead: 28 bytes per shard.
+    shard_header_bytes = 28
+    binary_train_bytes = train_tokens * bytes_per_token + train_shards * shard_header_bytes
+    binary_val_bytes = val_tokens * bytes_per_token + val_shards * shard_header_bytes
+    binary_test_bytes = test_tokens * bytes_per_token + test_shards * shard_header_bytes
+    shards_total_bytes = binary_train_bytes + binary_val_bytes + binary_test_bytes
+
+    raw_source_text_bytes = int(round(total_corpus_tokens * raw_text_bytes_per_token))
+    structured_jsonl_bytes = int(round(total_corpus_tokens * jsonl_bytes_per_token))
+    compressed_archives_bytes = int(round(structured_jsonl_bytes / max(1.0, gzip_compression_ratio)))
+    dedup_sqlite_bytes = int(estimated_docs * sqlite_bytes_per_doc)
+    manifests_bytes = int(total_shards * manifest_bytes_per_shard + 4096)
+    logs_bytes = int(logs_bytes_base + total_shards * 64)
+    checkpoints_bytes = int(checkpoint_bytes * max(0, retained_checkpoints))
+    temp_working_bytes = int(round(shards_total_bytes * temp_working_fraction))
+
+    streaming_subtotal = (
+        shards_total_bytes
+        + dedup_sqlite_bytes
+        + manifests_bytes
+        + logs_bytes
+        + checkpoints_bytes
+        + temp_working_bytes
+    )
+    recovery_headroom_bytes = int(round(streaming_subtotal * recovery_headroom_fraction))
+    streaming_total_bytes = streaming_subtotal + recovery_headroom_bytes
+
+    full_retention_bytes = (
+        streaming_total_bytes
+        + raw_source_text_bytes
+        + structured_jsonl_bytes
+        + compressed_archives_bytes
+    )
+
+    if available_disk_bytes is None and disk_check_path is not None:
+        available_disk_bytes = get_available_disk_bytes(disk_check_path)
+
+    drive_free_bytes = 15_000_000_000  # Google Drive free tier is 15 decimal GB shared quota.
+
+    components = {
+        "raw_source_text": _format_storage_size(raw_source_text_bytes),
+        "structured_jsonl_records": _format_storage_size(structured_jsonl_bytes),
+        "compressed_archives_jsonl_gz": _format_storage_size(compressed_archives_bytes),
+        "binary_train_shards": _format_storage_size(binary_train_bytes),
+        "binary_val_shards": _format_storage_size(binary_val_bytes),
+        "binary_test_shards": _format_storage_size(binary_test_bytes),
+        "dedup_sqlite_index": _format_storage_size(dedup_sqlite_bytes),
+        "manifests_and_metadata": _format_storage_size(manifests_bytes),
+        "logs_and_reports": _format_storage_size(logs_bytes),
+        "checkpoints": _format_storage_size(checkpoints_bytes),
+        "temp_and_working_files": _format_storage_size(temp_working_bytes),
+        "safety_and_recovery_headroom": _format_storage_size(recovery_headroom_bytes),
+    }
+
+    return {
+        "target_train_tokens": train_tokens,
+        "estimated_val_tokens": val_tokens,
+        "estimated_test_tokens": test_tokens,
+        "estimated_total_corpus_tokens": total_corpus_tokens,
+        "estimated_total_documents": estimated_docs,
+        "shard_counts": {
+            "train": train_shards,
+            "val": val_shards,
+            "test": test_shards,
+            "total": total_shards,
+        },
+        "components": components,
+        "totals": {
+            "shards_only": _format_storage_size(shards_total_bytes),
+            "streaming_minimal_project": _format_storage_size(streaming_total_bytes),
+            "full_retention_project": _format_storage_size(full_retention_bytes),
+        },
+        "assumptions_and_basis": {
+            "raw_text_bytes_per_token": {
+                "value": raw_text_bytes_per_token,
+                "basis": "empirical_phase14_measurement" if not empirical_stats else "custom_or_empirical_override",
+            },
+            "jsonl_bytes_per_token": {
+                "value": jsonl_bytes_per_token,
+                "basis": "empirical_phase14_measurement" if not empirical_stats else "custom_or_empirical_override",
+            },
+            "gzip_compression_ratio": {
+                "value": gzip_compression_ratio,
+                "basis": "empirical_phase14_measurement" if not empirical_stats else "custom_or_empirical_override",
+            },
+            "binary_bytes_per_token": {
+                "value": bytes_per_token,
+                "basis": "exact_uint16_bstnshd1_format",
+            },
+            "avg_tokens_per_doc": {
+                "value": avg_tokens_per_doc,
+                "basis": "assumption_phase14_scale_avg",
+            },
+            "sqlite_bytes_per_doc": {
+                "value": sqlite_bytes_per_doc,
+                "basis": "assumption_without_rowid_btree_plus_metadata",
+            },
+            "checkpoint_bytes": {
+                "value": checkpoint_bytes,
+                "basis": "measured_colab_starter_pt_size",
+            },
+            "retained_checkpoints": {
+                "value": retained_checkpoints,
+                "basis": "operational_assumption",
+            },
+        },
+        "preflight": {
+            "available_disk_bytes": available_disk_bytes,
+            "available_disk_gb": round(available_disk_bytes / 1_000_000_000, 4) if available_disk_bytes is not None else None,
+            "available_disk_gib": round(available_disk_bytes / (1024 ** 3), 4) if available_disk_bytes is not None else None,
+            "streaming_fits_available_disk": (
+                available_disk_bytes >= streaming_total_bytes if available_disk_bytes is not None else None
+            ),
+            "full_retention_fits_available_disk": (
+                available_disk_bytes >= full_retention_bytes if available_disk_bytes is not None else None
+            ),
+            "google_drive_free_15gb_fits_shards_only": shards_total_bytes <= drive_free_bytes,
+            "google_drive_free_15gb_fits_streaming": streaming_total_bytes <= drive_free_bytes,
+        },
+    }
+
+
+def estimate_all_milestones_storage(**kwargs: Any) -> Dict[str, Any]:
+    """Compute the 12-component storage breakdown across all six official milestones."""
+    results: Dict[str, Dict[str, Any]] = {}
+    for m in OFFICIAL_CORPUS_MILESTONES:
+        results[f"milestone_{m:,}_tokens"] = estimate_corpus_storage_detailed(
+            target_tokens=m,
+            **kwargs,
+        )
+    return {
+        "authoritative_target_tokens": AUTHORITATIVE_CORPUS_TARGET_TOKENS,
+        "official_milestones": list(OFFICIAL_CORPUS_MILESTONES),
+        "milestones": results,
+    }
+
+
+def compute_corpus_quality_report(
+    dataset_dir: Union[str, Path],
+    tokenizer: BrainstineTokenizer,
+    source_register: Optional[SourceRegister] = None,
+    rejected_records_by_source: Optional[Dict[str, int]] = None,
+    duplicate_counts_by_source: Optional[Dict[str, int]] = None,
+) -> Dict[str, Any]:
+    """Stream-compute corpus quality, split-isolation, and composition diagnostics with warnings."""
+    ds_dir = Path(dataset_dir)
+    manifest_path = ds_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
+    splits_dir = ds_dir / "splits"
+
+    by_source: Dict[str, Dict[str, Any]] = {}
+    by_domain: Counter[str] = Counter()
+    by_category: Counter[str] = Counter()
+    by_license: Counter[str] = Counter()
+    by_language: Counter[str] = Counter()
+    split_docs: Dict[str, int] = {"train": 0, "val": 0, "test": 0}
+    split_tokens: Dict[str, int] = {"train": 0, "val": 0, "test": 0}
+    doc_lengths_chars: List[int] = []
+    short_docs = 0
+    missing_license_docs = 0
+    missing_attribution_docs = 0
+    unapproved_sources_seen: Set[str] = set()
+    approved_ids: Optional[Set[str]] = (
+        {e.source_id for e in source_register.list_entries("APPROVED")}
+        if source_register is not None
+        else None
+    )
+
+    for split_name in ("train", "val", "test"):
+        split_file = splits_dir / f"{split_name}_docs.jsonl"
+        if not split_file.is_file():
+            continue
+        for rec in iter_jsonl_records(split_file):
+            text = str(rec.get("text") or "")
+            toks = len(tokenizer.encode(text, add_bos=True, add_eos=True))
+            src = str(rec.get("source") or "unspecified")
+            lic = str(rec.get("license") or "").strip()
+            attr = str(rec.get("attribution") or "").strip()
+            dom = str(rec.get("domain") or rec.get("subject") or "unspecified")
+            cat = str(rec.get("category_id") or dom)
+            lang = str(rec.get("language") or _detect_script_language(text))
+            prov = str(rec.get("provenance_status") or "unspecified")
+
+            if not lic:
+                missing_license_docs += 1
+                lic = "missing"
+            if not attr:
+                missing_attribution_docs += 1
+            if approved_ids is not None and src not in approved_ids:
+                unapproved_sources_seen.add(src)
+            if len(text) < 200:
+                short_docs += 1
+
+            entry = by_source.setdefault(
+                src,
+                {
+                    "source_id": src,
+                    "license": lic,
+                    "provenance_status": prov,
+                    "usable_records": 0,
+                    "train_records": 0,
+                    "val_records": 0,
+                    "test_records": 0,
+                    "train_tokens": 0,
+                    "val_tokens": 0,
+                    "test_tokens": 0,
+                    "rejected_records": int((rejected_records_by_source or {}).get(src, 0)),
+                    "duplicate_count": int((duplicate_counts_by_source or {}).get(src, 0)),
+                },
+            )
+            entry["usable_records"] += 1
+            entry[f"{split_name}_records"] += 1
+            entry[f"{split_name}_tokens"] += toks
+            split_docs[split_name] += 1
+            split_tokens[split_name] += toks
+            by_domain[dom] += toks
+            by_category[cat] += toks
+            by_license[lic] += toks
+            by_language[lang] += toks
+            doc_lengths_chars.append(len(text))
+
+    total_docs = sum(split_docs.values())
+    total_tokens = sum(split_tokens.values())
+    doc_lengths_chars.sort()
+
+    def _pct(part: int, whole: int) -> float:
+        return round((part / whole) * 100.0, 2) if whole > 0 else 0.0
+
+    warnings: List[str] = []
+    if split_docs["train"] == 0:
+        warnings.append("No training documents found.")
+    if split_docs["val"] == 0:
+        warnings.append("Validation split is empty.")
+    if split_docs["test"] == 0:
+        warnings.append("Test split is absent; corpus uses train/val only.")
+    if missing_license_docs > 0:
+        warnings.append(f"{missing_license_docs} documents are missing explicit license metadata.")
+    if missing_attribution_docs > 0:
+        warnings.append(f"{missing_attribution_docs} documents are missing explicit attribution metadata.")
+    if unapproved_sources_seen:
+        warnings.append(
+            f"Unapproved sources detected relative to SourceRegister: {sorted(unapproved_sources_seen)}."
+        )
+    if total_docs > 0 and (short_docs / total_docs) > 0.10:
+        warnings.append(
+            f"High proportion of short documents (<200 chars): {short_docs}/{total_docs} ({_pct(short_docs, total_docs)}%)."
+        )
+    if total_tokens > 0 and by_source:
+        top_src, top_src_info = max(
+            by_source.items(),
+            key=lambda kv: kv[1]["train_tokens"] + kv[1]["val_tokens"] + kv[1]["test_tokens"],
+        )
+        top_src_toks = top_src_info["train_tokens"] + top_src_info["val_tokens"] + top_src_info["test_tokens"]
+        if (top_src_toks / total_tokens) > 0.80:
+            warnings.append(
+                f"Single-source concentration: {top_src!r} supplies {_pct(top_src_toks, total_tokens)}% of tokens."
+            )
+    if total_tokens > 0 and by_language:
+        top_lang, top_lang_toks = max(by_language.items(), key=lambda kv: kv[1])
+        if (top_lang_toks / total_tokens) > 0.95:
+            warnings.append(
+                f"Language concentration: {top_lang!r} accounts for {_pct(top_lang_toks, total_tokens)}% of tokens."
+            )
+    if manifest:
+        if int(manifest.get("total_train_tokens", -1)) != split_tokens["train"]:
+            warnings.append("Manifest total_train_tokens does not match exact train_docs.jsonl token count.")
+        if int(manifest.get("total_val_tokens", -1)) != split_tokens["val"]:
+            warnings.append("Manifest total_val_tokens does not match exact val_docs.jsonl token count.")
+        if "test" in (manifest.get("splits") or {}) and int(manifest.get("total_test_tokens", -1)) != split_tokens["test"]:
+            warnings.append("Manifest total_test_tokens does not match exact test_docs.jsonl token count.")
+
+    n_docs = len(doc_lengths_chars)
+    return {
+        "generated_at_utc": _utc_now_iso(),
+        "dataset_dir": str(ds_dir),
+        "total_documents": total_docs,
+        "total_tokens_exact": total_tokens,
+        "split_proportions": {
+            sp: {
+                "documents": split_docs[sp],
+                "tokens": split_tokens[sp],
+                "document_percent": _pct(split_docs[sp], total_docs),
+                "token_percent": _pct(split_tokens[sp], total_tokens),
+            }
+            for sp in ("train", "val", "test")
+        },
+        "language_distribution_tokens": dict(sorted(by_language.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "source_distribution": dict(sorted(by_source.items())),
+        "license_distribution_tokens": dict(sorted(by_license.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "category_distribution_tokens": dict(sorted(by_category.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "domain_distribution_tokens": dict(sorted(by_domain.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "document_length_chars": {
+            "min": doc_lengths_chars[0] if n_docs else 0,
+            "p10": doc_lengths_chars[int(n_docs * 0.1)] if n_docs else 0,
+            "median": doc_lengths_chars[n_docs // 2] if n_docs else 0,
+            "mean": round(sum(doc_lengths_chars) / n_docs, 2) if n_docs else 0.0,
+            "p90": doc_lengths_chars[int(n_docs * 0.9)] if n_docs else 0,
+            "p99": doc_lengths_chars[min(n_docs - 1, int(n_docs * 0.99))] if n_docs else 0,
+            "max": doc_lengths_chars[-1] if n_docs else 0,
+        },
+        "short_document_count": short_docs,
+        "missing_license_documents": missing_license_docs,
+        "missing_attribution_documents": missing_attribution_docs,
+        "duplicate_counts_by_source": dict(sorted((duplicate_counts_by_source or {}).items())),
+        "rejection_counts_by_source": dict(sorted((rejected_records_by_source or {}).items())),
+        "warnings": warnings,
+    }
+
+
+def _directory_size_bytes(path: Path) -> int:
+    if not path.exists():
+        return 0
+    total = 0
+    for child in path.rglob("*"):
+        if child.is_file():
+            try:
+                total += child.stat().st_size
+            except OSError:
+                continue
+    return total
+
+
+def _count_jsonl_lines(path: Path) -> int:
+    if not path.is_file():
+        return 0
+    count = 0
+    with path.open("r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if line.strip():
+                count += 1
+    return count
+
+
+def compute_corpus_progress_report(
+    dataset_dir: Union[str, Path],
+    source_register: Optional[SourceRegister] = None,
+    acquisition_checkpoint_path: Optional[Union[str, Path]] = None,
+    verify_shards: bool = True,
+    check_disk_path: Optional[Union[str, Path]] = None,
+) -> Dict[str, Any]:
+    """Compute a strictly verified corpus progress report against the 10B target.
+
+    Counts ONLY tokens verified in intact binary shards listed in the manifest
+    (or verified directly on disk). Corrupted, missing, or checksum-mismatched
+    shards are excluded from verified token counts and reported explicitly.
+    Validation and test tokens are NEVER added to ``verified_train_tokens``.
+    """
+    ds_dir = Path(dataset_dir)
+    manifest_path = ds_dir / "manifest.json"
+    manifest_valid = False
+    manifest_error: Optional[str] = None
+    manifest: Dict[str, Any] = {}
+
+    verified_train_tokens = 0
+    verified_val_tokens = 0
+    verified_test_tokens = 0
+    verified_shards_by_split: Dict[str, int] = {"train": 0, "val": 0, "test": 0}
+    corrupted_or_unverified: List[Dict[str, str]] = []
+
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as exc:
+            manifest_error = f"Failed to parse manifest.json: {exc}"
+    else:
+        manifest_error = "manifest.json not found."
+
+    if manifest and isinstance(manifest.get("splits"), dict):
+        if verify_shards:
+            try:
+                validate_dataset_dir(ds_dir, verify_checksums=True)
+                manifest_valid = True
+            except Exception as exc:
+                manifest_error = str(exc)
+
+        for split_name in ("train", "val", "test"):
+            entries = manifest.get("splits", {}).get(split_name) or []
+            for entry in entries:
+                fname = str(entry.get("filename") or "")
+                shard_path = ds_dir / fname
+                expected_sha = str(entry.get("sha256") or "")
+                expected_tokens = int(entry.get("num_tokens", -1))
+                if not fname or not shard_path.is_file():
+                    corrupted_or_unverified.append(
+                        {"split": split_name, "filename": fname, "reason": "missing_file"}
+                    )
+                    continue
+                if verify_shards:
+                    try:
+                        meta = read_shard_metadata(shard_path)
+                        actual_sha = compute_file_sha256(shard_path)
+                        if expected_sha and actual_sha != expected_sha:
+                            corrupted_or_unverified.append(
+                                {"split": split_name, "filename": fname, "reason": "sha256_mismatch"}
+                            )
+                            continue
+                        if expected_tokens >= 0 and meta.num_tokens != expected_tokens:
+                            corrupted_or_unverified.append(
+                                {"split": split_name, "filename": fname, "reason": "token_count_mismatch"}
+                            )
+                            continue
+                        tok_count = int(meta.num_tokens)
+                    except Exception as exc:
+                        corrupted_or_unverified.append(
+                            {"split": split_name, "filename": fname, "reason": f"invalid_shard: {exc}"}
+                        )
+                        continue
+                else:
+                    tok_count = max(0, expected_tokens)
+
+                verified_shards_by_split[split_name] += 1
+                if split_name == "train":
+                    verified_train_tokens += tok_count
+                elif split_name == "val":
+                    verified_val_tokens += tok_count
+                else:
+                    verified_test_tokens += tok_count
+
+        if not corrupted_or_unverified and verify_shards:
+            manifest_valid = True
+
+    # Document counts: prefer committed SQLite dedup ledger, falling back to split JSONLs.
+    unique_docs = {"train": 0, "val": 0, "test": 0}
+    ledger_integrity_ok: Optional[bool] = None
+    ledger_path = ds_dir / ".dedup_ledger.sqlite"
+    if ledger_path.is_file():
+        try:
+            with SQLiteHashLedger(ledger_path) as ledger:
+                info = ledger.verify_integrity()
+                ledger_integrity_ok = bool(info["integrity_ok"])
+                unique_docs = dict(info["split_counts"])
+        except Exception:
+            ledger_integrity_ok = False
+    else:
+        for sp in ("train", "val", "test"):
+            unique_docs[sp] = _count_jsonl_lines(ds_dir / "splits" / f"{sp}_docs.jsonl")
+
+    # Acquisition checkpoint metrics (raw / accepted / rejected / duplicate).
+    ckpt_data: Optional[Dict[str, Any]] = None
+    if acquisition_checkpoint_path is not None:
+        cp = Path(acquisition_checkpoint_path)
+        if cp.is_file():
+            try:
+                loaded = json.loads(cp.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    ckpt_data = loaded
+            except (json.JSONDecodeError, OSError):
+                ckpt_data = None
+
+    raw_acquired_docs = int(ckpt_data.get("records_read_total", 0)) if ckpt_data else sum(unique_docs.values())
+    accepted_docs = int(ckpt_data.get("records_accepted_total", sum(unique_docs.values()))) if ckpt_data else sum(unique_docs.values())
+    rejected_docs = int(ckpt_data.get("records_rejected_total", 0)) if ckpt_data else 0
+    duplicate_docs = int(ckpt_data.get("records_duplicate_total", 0)) if ckpt_data else 0
+    last_ckpt_ts = ckpt_data.get("updated_at_utc") if ckpt_data else None
+
+    current_milestone = 0
+    next_milestone = OFFICIAL_CORPUS_MILESTONES[0]
+    milestones_status: Dict[str, Dict[str, Any]] = {}
+    for m in OFFICIAL_CORPUS_MILESTONES:
+        reached = verified_train_tokens >= m
+        if reached:
+            current_milestone = m
+        elif next_milestone <= current_milestone:
+            next_milestone = m
+        milestones_status[f"milestone_{m:,}_tokens"] = {
+            "target_train_tokens": m,
+            "verified_train_tokens": verified_train_tokens,
+            "reached": reached,
+            "shortfall": max(0, m - verified_train_tokens),
+            "percent_complete": round(min(100.0, (verified_train_tokens / m) * 100.0), 6),
+        }
+    if current_milestone == AUTHORITATIVE_CORPUS_TARGET_TOKENS:
+        next_milestone = AUTHORITATIVE_CORPUS_TARGET_TOKENS
+
+    storage_consumed = _directory_size_bytes(ds_dir)
+    disk_target = Path(check_disk_path) if check_disk_path is not None else ds_dir
+    available_storage = get_available_disk_bytes(disk_target)
+
+    source_status = (
+        {
+            "approved": [e.source_id for e in source_register.list_entries("APPROVED")],
+            "rejected": [e.source_id for e in source_register.list_entries("REJECTED")],
+            "needs_manual_review": [e.source_id for e in source_register.list_entries("NEEDS_MANUAL_REVIEW")],
+        }
+        if source_register is not None
+        else None
+    )
+
+    return {
+        "generated_at_utc": _utc_now_iso(),
+        "dataset_dir": str(ds_dir),
+        "authoritative_target_tokens": AUTHORITATIVE_CORPUS_TARGET_TOKENS,
+        "verified_train_tokens": verified_train_tokens,
+        "verified_val_tokens": verified_val_tokens,
+        "verified_test_tokens": verified_test_tokens,
+        "total_verified_tokens": verified_train_tokens + verified_val_tokens + verified_test_tokens,
+        "percent_of_target": round((verified_train_tokens / AUTHORITATIVE_CORPUS_TARGET_TOKENS) * 100.0, 6),
+        "current_milestone": current_milestone,
+        "next_milestone": next_milestone,
+        "remaining_train_tokens": max(0, AUTHORITATIVE_CORPUS_TARGET_TOKENS - verified_train_tokens),
+        "milestones": milestones_status,
+        "raw_acquired_documents": raw_acquired_docs,
+        "accepted_documents": accepted_docs,
+        "rejected_documents": rejected_docs,
+        "duplicate_documents": duplicate_docs,
+        "unique_train_documents": int(unique_docs.get("train", 0)),
+        "unique_val_documents": int(unique_docs.get("val", 0)),
+        "unique_test_documents": int(unique_docs.get("test", 0)),
+        "verified_shards": {
+            **verified_shards_by_split,
+            "total": sum(verified_shards_by_split.values()),
+        },
+        "corrupted_or_unverified_shards": corrupted_or_unverified,
+        "manifest_valid": manifest_valid,
+        "manifest_error": manifest_error,
+        "dedup_ledger_integrity_ok": ledger_integrity_ok,
+        "storage_consumed_bytes": storage_consumed,
+        "available_storage_bytes": available_storage,
+        "last_acquisition_checkpoint": last_ckpt_ts,
+        "source_status": source_status,
+    }
+
+
+def render_progress_report_markdown(report: Dict[str, Any]) -> str:
+    """Render a concise, strictly verified Markdown corpus progress report."""
+    lines = [
+        "# Brainstine Model Lab — Verified Corpus Progress Report",
+        "",
+        f"- **Generated (UTC):** `{report['generated_at_utc']}`",
+        f"- **Dataset Directory:** `{report['dataset_dir']}`",
+        f"- **Authoritative Target:** **`{report['authoritative_target_tokens']:,}`** verified unique training tokens",
+        f"- **Verified Training Tokens:** **`{report['verified_train_tokens']:,}`** ({report['percent_of_target']:.6f}% of 10B target)",
+        f"- **Verified Validation Tokens (excluded from target):** `{report['verified_val_tokens']:,}`",
+        f"- **Verified Test Tokens (excluded from target):** `{report['verified_test_tokens']:,}`",
+        f"- **Total Verified Tokens (train + val + test):** `{report['total_verified_tokens']:,}`",
+        f"- **Remaining Training Tokens to 10B:** `{report['remaining_train_tokens']:,}`",
+        f"- **Current Milestone:** `{report['current_milestone']:,}` | **Next Milestone:** `{report['next_milestone']:,}`",
+        f"- **Manifest Valid:** `{report['manifest_valid']}` | **Corrupted/Unverified Shards:** `{len(report['corrupted_or_unverified_shards'])}`",
+        f"- **Verified Shards:** train `{report['verified_shards']['train']}`, val `{report['verified_shards']['val']}`, test `{report['verified_shards']['test']}` (total `{report['verified_shards']['total']}`)",
+        f"- **Documents:** raw `{report['raw_acquired_documents']}`, accepted `{report['accepted_documents']}`, rejected `{report['rejected_documents']}`, duplicates `{report['duplicate_documents']}`, unique train `{report['unique_train_documents']}`, unique val `{report['unique_val_documents']}`, unique test `{report['unique_test_documents']}`",
+        f"- **Storage Consumed:** `{report['storage_consumed_bytes']:,}` bytes ({report['storage_consumed_bytes'] / (1024**2):.2f} MiB)",
+        f"- **Available Disk Space:** `{report['available_storage_bytes']:,}` bytes ({report['available_storage_bytes'] / (1024**3):.2f} GiB)",
+        f"- **Last Acquisition Checkpoint:** `{report['last_acquisition_checkpoint']}`",
+        "",
+        "## Official Milestones",
+        "",
+        "| Milestone | Target Train Tokens | Verified Train Tokens | Progress | Status | Shortfall |",
+        "| --- | ---: | ---: | ---: | --- | ---: |",
+    ]
+    for name, info in report["milestones"].items():
+        status = "REACHED" if info["reached"] else "NOT REACHED"
+        lines.append(
+            f"| `{name}` | {info['target_train_tokens']:,} | {info['verified_train_tokens']:,} | "
+            f"{info['percent_complete']:.4f}% | {status} | {info['shortfall']:,} |"
+        )
+    if report["corrupted_or_unverified_shards"]:
+        lines.extend(["", "## Corrupted or Unverified Shards (Excluded)", ""])
+        for item in report["corrupted_or_unverified_shards"]:
+            lines.append(f"- `{item['split']}/{item['filename']}`: {item['reason']}")
+    return "\n".join(lines) + "\n"
+

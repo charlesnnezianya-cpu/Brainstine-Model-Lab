@@ -29,7 +29,12 @@ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequ
 import urllib.error
 import urllib.request
 
-from .dataset import compute_file_sha256, prepare_sharded_dataset_from_splits
+from .dataset import (
+    DEFAULT_DISK_SAFETY_MARGIN,
+    compute_file_sha256,
+    prepare_sharded_dataset_from_splits,
+)
+from .dedup_store import SQLiteHashLedger, SplitLeakageError
 from .tokenizer import BrainstineTokenizer
 
 ALLOWED_LICENSES: Tuple[str, ...] = (
@@ -1119,14 +1124,161 @@ def split_documents_jsonl(
     output_dir: Union[str, Path],
     val_fraction: float = 0.1,
     seed: int = 42,
+    preserve_existing: bool = False,
+    test_fraction: float = 0.0,
+    split_ledger_path: Optional[Union[str, Path]] = None,
 ) -> Dict[str, Any]:
-    """Reproducibly split JSONL documents into non-overlapping train/val files.
+    """Reproducibly split JSONL documents into non-overlapping train/val(/test) files.
 
-    Guarantees zero document-hash leakage between train and val splits while
-    preserving full source/license metadata on every record.
+    Guarantees zero document-hash leakage between splits while preserving full
+    source/license metadata on every record. When ``preserve_existing=True``,
+    previously split document hashes are tracked in a disk-backed SQLite ledger
+    (``splits/.split_ledger.sqlite``) so existing assignments remain locked and
+    only new documents are deterministically routed and appended without loading
+    the entire corpus hash set into RAM.
     """
     if not (0.0 < val_fraction < 1.0):
         raise DataImportError(f"val_fraction must be in (0.0, 1.0), got {val_fraction}.")
+    if not (0.0 <= test_fraction < 1.0):
+        raise DataImportError(f"test_fraction must be in [0.0, 1.0), got {test_fraction}.")
+    if val_fraction + test_fraction >= 1.0:
+        raise DataImportError(
+            f"val_fraction ({val_fraction}) + test_fraction ({test_fraction}) must be < 1.0."
+        )
+
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    train_path = out_dir / "train_docs.jsonl"
+    val_path = out_dir / "val_docs.jsonl"
+    test_path = out_dir / "test_docs.jsonl"
+    ledger_file = Path(split_ledger_path) if split_ledger_path is not None else out_dir / ".split_ledger.sqlite"
+    seed_prefix = f"{seed}:".encode("utf-8")
+
+    def _deterministic_split(doc_hash: bytes) -> str:
+        digest = hashlib.sha256(seed_prefix + doc_hash).digest()
+        ratio = int.from_bytes(digest[:8], "big") / float(1 << 64)
+        if ratio < val_fraction:
+            return "val"
+        if test_fraction > 0.0 and ratio < (val_fraction + test_fraction):
+            return "test"
+        return "train"
+
+    if preserve_existing and (train_path.is_file() and val_path.is_file()):
+        with SQLiteHashLedger(ledger_file) as ledger:
+            # Backfill SQLite ledger once if migrating from legacy split JSONL files without a ledger.
+            if ledger.count() == 0:
+                seed_entries: List[Tuple[bytes, str, Optional[Dict[str, Any]]]] = []
+                backfill_targets = [("train", train_path), ("val", val_path)]
+                if test_path.is_file():
+                    backfill_targets.append(("test", test_path))
+                for sp_name, sp_file in backfill_targets:
+                    for record in iter_jsonl_records(sp_file):
+                        text = record.get("text", "")
+                        if not isinstance(text, str) or not text.strip():
+                            continue
+                        seed_entries.append((_normalize_for_exact_hash(text), sp_name, None))
+                        if len(seed_entries) >= 2000:
+                            try:
+                                ledger.add_batch(seed_entries, reject_cross_split=True)
+                            except SplitLeakageError as exc:
+                                raise DataImportError(f"Existing split leakage detected: {exc}") from exc
+                            seed_entries.clear()
+                if seed_entries:
+                    try:
+                        ledger.add_batch(seed_entries, reject_cross_split=True)
+                    except SplitLeakageError as exc:
+                        raise DataImportError(f"Existing split leakage detected: {exc}") from exc
+
+            counts_before = ledger.split_counts()
+            existing_train_count = counts_before["train"]
+            existing_val_count = counts_before["val"]
+            existing_test_count = counts_before["test"]
+
+            new_train = 0
+            new_val = 0
+            new_test = 0
+            pending_batch: List[Tuple[bytes, str, Optional[Dict[str, Any]]]] = []
+
+            test_handle = test_path.open("a", encoding="utf-8") if test_fraction > 0.0 else None
+            try:
+                with (
+                    train_path.open("a", encoding="utf-8") as train_h,
+                    val_path.open("a", encoding="utf-8") as val_h,
+                ):
+                    for record in iter_jsonl_records(input_jsonl):
+                        text = record.get("text", "")
+                        if not isinstance(text, str) or not text.strip():
+                            continue
+                        h = _normalize_for_exact_hash(text)
+                        if ledger.get_split(h) is not None:
+                            continue
+                        if existing_val_count == 0 and new_val == 0 and (existing_train_count + new_train) > 0:
+                            assigned = "val"
+                        elif existing_train_count == 0 and new_train == 0:
+                            assigned = "train"
+                        else:
+                            assigned = _deterministic_split(h)
+
+                        # Commit hash to SQLite before or alongside append; flush in bounded batches.
+                        doc_meta = {
+                            "doc_id": record.get("doc_id"),
+                            "source": record.get("source"),
+                            "source_url": record.get("source_url"),
+                            "license": record.get("license"),
+                            "acquisition_date": record.get("download_date") or record.get("fetched_at_utc"),
+                            "language": record.get("language"),
+                            "processing_status": "split_assigned",
+                        }
+                        line = json.dumps(record, ensure_ascii=False) + "\n"
+                        if assigned == "val":
+                            val_h.write(line)
+                            new_val += 1
+                        elif assigned == "test" and test_handle is not None:
+                            test_handle.write(line)
+                            new_test += 1
+                        else:
+                            train_h.write(line)
+                            new_train += 1
+                            assigned = "train"
+
+                        pending_batch.append((h, assigned, doc_meta))
+                        if len(pending_batch) >= 2000:
+                            ledger.add_batch(pending_batch, reject_cross_split=True)
+                            pending_batch.clear()
+                if pending_batch:
+                    ledger.add_batch(pending_batch, reject_cross_split=True)
+                    pending_batch.clear()
+            finally:
+                if test_handle is not None:
+                    test_handle.close()
+
+            counts_after = ledger.split_counts()
+            total_train = counts_after["train"]
+            total_val = counts_after["val"]
+            total_test = counts_after["test"]
+            if total_train == 0 or total_val == 0:
+                raise DataImportError(
+                    f"Document-level split produced an empty split (train={total_train}, val={total_val})."
+                )
+
+            result: Dict[str, Any] = {
+                "train_path": str(train_path),
+                "val_path": str(val_path),
+                "train_documents": total_train,
+                "val_documents": total_val,
+                "new_train_documents": new_train,
+                "new_val_documents": new_val,
+                "seed": seed,
+                "val_fraction": val_fraction,
+                "test_fraction": test_fraction,
+                "overlap_documents": 0,
+                "split_ledger_path": str(ledger_file),
+            }
+            if test_fraction > 0.0 or total_test > 0:
+                result["test_path"] = str(test_path)
+                result["test_documents"] = total_test
+                result["new_test_documents"] = new_test
+            return result
 
     # First pass: collect compact (line_idx, hash) pairs only (no full text kept in RAM).
     doc_entries: List[Tuple[int, bytes]] = []
@@ -1148,63 +1300,111 @@ def split_documents_jsonl(
     val_count = max(1, int(round(len(indices) * val_fraction)))
     if val_count >= len(indices):
         val_count = 1
+    test_count = 0
+    if test_fraction > 0.0 and len(indices) >= 3:
+        test_count = max(1, int(round(len(indices) * test_fraction)))
+        if val_count + test_count >= len(indices):
+            test_count = max(0, len(indices) - val_count - 1)
     val_indices: Set[int] = set(indices[-val_count:])
+    test_indices: Set[int] = (
+        set(indices[-(val_count + test_count) : -val_count]) if test_count > 0 else set()
+    )
 
     # Assign identical normalized hashes to the same split to prevent duplicate leakage.
     hash_to_split: Dict[bytes, str] = {}
     for idx, h in doc_entries:
         if h not in hash_to_split:
-            hash_to_split[h] = "val" if idx in val_indices else "train"
-
-    out_dir = Path(output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    train_path = out_dir / "train_docs.jsonl"
-    val_path = out_dir / "val_docs.jsonl"
+            if idx in val_indices:
+                hash_to_split[h] = "val"
+            elif idx in test_indices:
+                hash_to_split[h] = "test"
+            else:
+                hash_to_split[h] = "train"
 
     train_count = 0
     val_count_actual = 0
+    test_count_actual = 0
     train_hashes: Set[bytes] = set()
     val_hashes: Set[bytes] = set()
+    test_hashes: Set[bytes] = set()
 
-    with (
-        train_path.open("w", encoding="utf-8") as train_h,
-        val_path.open("w", encoding="utf-8") as val_h,
-    ):
-        for record in iter_jsonl_records(input_jsonl):
-            text = record.get("text", "")
-            if not isinstance(text, str) or not text.strip():
-                continue
-            h = _normalize_for_exact_hash(text)
-            assigned = hash_to_split[h]
-            if assigned == "val":
-                val_h.write(json.dumps(record, ensure_ascii=False) + "\n")
-                val_hashes.add(h)
-                val_count_actual += 1
-            else:
-                train_h.write(json.dumps(record, ensure_ascii=False) + "\n")
-                train_hashes.add(h)
-                train_count += 1
+    test_h = test_path.open("w", encoding="utf-8") if test_fraction > 0.0 else None
+    try:
+        with (
+            train_path.open("w", encoding="utf-8") as train_h,
+            val_path.open("w", encoding="utf-8") as val_h,
+        ):
+            for record in iter_jsonl_records(input_jsonl):
+                text = record.get("text", "")
+                if not isinstance(text, str) or not text.strip():
+                    continue
+                h = _normalize_for_exact_hash(text)
+                assigned = hash_to_split[h]
+                line = json.dumps(record, ensure_ascii=False) + "\n"
+                if assigned == "val":
+                    val_h.write(line)
+                    val_hashes.add(h)
+                    val_count_actual += 1
+                elif assigned == "test" and test_h is not None:
+                    test_h.write(line)
+                    test_hashes.add(h)
+                    test_count_actual += 1
+                else:
+                    train_h.write(line)
+                    train_hashes.add(h)
+                    train_count += 1
+    finally:
+        if test_h is not None:
+            test_h.close()
 
-    # Ensure neither split is empty if all documents had identical hash.
+    # Ensure neither train nor val split is empty if all documents had identical hash.
     if train_count == 0 or val_count_actual == 0:
         raise DataImportError(
             f"Document-level split produced an empty split (train={train_count}, val={val_count_actual}). "
             "Run deduplication or add more distinct documents."
         )
 
-    overlap = len(train_hashes & val_hashes)
+    overlap = (
+        len(train_hashes & val_hashes)
+        + len(train_hashes & test_hashes)
+        + len(val_hashes & test_hashes)
+    )
     if overlap != 0:
         raise DataImportError(f"Split leakage detected: {overlap} shared document hashes.")
 
-    return {
+    if preserve_existing:
+        for suffix in ("", "-wal", "-shm"):
+            Path(str(ledger_file) + suffix).unlink(missing_ok=True)
+        with SQLiteHashLedger(ledger_file) as ledger:
+            batch: List[Tuple[bytes, str, Optional[Dict[str, Any]]]] = []
+            for h_val in train_hashes:
+                batch.append((h_val, "train", None))
+            for h_val in val_hashes:
+                batch.append((h_val, "val", None))
+            for h_val in test_hashes:
+                batch.append((h_val, "test", None))
+            if batch:
+                ledger.add_batch(batch, reject_cross_split=True)
+
+    out_payload: Dict[str, Any] = {
         "train_path": str(train_path),
         "val_path": str(val_path),
         "train_documents": train_count,
         "val_documents": val_count_actual,
+        "new_train_documents": train_count,
+        "new_val_documents": val_count_actual,
         "seed": seed,
         "val_fraction": val_fraction,
+        "test_fraction": test_fraction,
         "overlap_documents": overlap,
     }
+    if preserve_existing:
+        out_payload["split_ledger_path"] = str(ledger_file)
+    if test_fraction > 0.0:
+        out_payload["test_path"] = str(test_path)
+        out_payload["test_documents"] = test_count_actual
+        out_payload["new_test_documents"] = test_count_actual
+    return out_payload
 
 
 def encode_jsonl_to_jsonl(
@@ -1254,15 +1454,26 @@ def build_shards_from_doc_jsonl(
     val_fraction: float = 0.1,
     seed: int = 42,
     registry: Optional[DatasetRegistry] = None,
+    max_buffer_tokens: Optional[int] = None,
+    resume: bool = False,
+    overwrite: bool = False,
+    deduplicate: Optional[bool] = None,
+    disk_safety_margin: float = DEFAULT_DISK_SAFETY_MARGIN,
+    min_free_disk_bytes: int = 0,
+    test_fraction: float = 0.0,
+    ledger_path: Optional[Union[str, Path]] = None,
 ) -> Dict[str, Any]:
     """Split JSONL documents reproducibly and emit verified binary shards + manifests."""
     out_dir = Path(output_dir)
     splits_dir = out_dir / "splits"
+    preserve_splits = bool(resume and not overwrite)
     split_info = split_documents_jsonl(
         input_jsonl=input_jsonl,
         output_dir=splits_dir,
         val_fraction=val_fraction,
         seed=seed,
+        preserve_existing=preserve_splits,
+        test_fraction=test_fraction,
     )
 
     sources_seen: Set[str] = set()
@@ -1299,7 +1510,7 @@ def build_shards_from_doc_jsonl(
             if name in registry.sources:
                 source_metadata.append(registry.sources[name].to_dict())
 
-    dataset_meta = {
+    dataset_meta: Dict[str, Any] = {
         "sources": sorted(sources_seen),
         "licenses": sorted(licenses_seen),
         "retrieval_dates": sorted(retrieval_dates),
@@ -1310,15 +1521,31 @@ def build_shards_from_doc_jsonl(
         "val_fraction": val_fraction,
         "overlap_documents": split_info["overlap_documents"],
     }
+    if test_fraction > 0.0:
+        dataset_meta["test_fraction"] = test_fraction
 
+    resolved_dedup = bool(resume) if deduplicate is None else bool(deduplicate)
+    test_gen = (
+        iter_jsonl_records(split_info["test_path"])
+        if split_info.get("test_path") and Path(split_info["test_path"]).is_file()
+        else None
+    )
     manifest_path = prepare_sharded_dataset_from_splits(
-        train_texts=(r["text"] for r in iter_jsonl_records(split_info["train_path"])),
-        val_texts=(r["text"] for r in iter_jsonl_records(split_info["val_path"])),
+        train_texts=iter_jsonl_records(split_info["train_path"]),
+        val_texts=iter_jsonl_records(split_info["val_path"]),
+        test_texts=test_gen,
         tokenizer=tokenizer,
         output_dir=out_dir,
         tokens_per_shard=tokens_per_shard,
         add_bos=True,
         add_eos=True,
         dataset_metadata=dataset_meta,
+        max_buffer_tokens=max_buffer_tokens,
+        resume=resume,
+        overwrite=overwrite,
+        deduplicate=resolved_dedup,
+        disk_safety_margin=disk_safety_margin,
+        min_free_disk_bytes=min_free_disk_bytes,
+        ledger_path=ledger_path,
     )
     return {**split_info, "manifest_path": str(manifest_path), "dataset_metadata": dataset_meta}

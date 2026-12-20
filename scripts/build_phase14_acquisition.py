@@ -77,13 +77,40 @@ def main() -> int:
     parser.add_argument("--vocab-size", type=int, default=4096)
     parser.add_argument("--tokens-per-shard", type=int, default=131072)
     parser.add_argument("--val-fraction", type=float, default=0.1)
+    parser.add_argument("--test-fraction", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--request-delay", type=float, default=0.02)
+    parser.add_argument("--max-buffer-tokens", type=int, default=65536)
+    parser.add_argument("--disk-safety-margin", type=float, default=1.5)
+    parser.add_argument(
+        "--progress",
+        action="store_true",
+        help="Print verified progress report for --out-dir/shards and exit without acquiring or modifying files.",
+    )
+    parser.add_argument(
+        "--rebuild",
+        action="store_true",
+        help="Explicitly discard existing shards and rebuild from scratch (default: resume and preserve verified shards).",
+    )
     args = parser.parse_args()
 
     out_dir: Path = args.out_dir
     staged_dir = out_dir / "staged"
     shards_dir = out_dir / "shards"
+    if args.progress:
+        from brainstine.corpus_engineering import compute_corpus_progress_report, render_progress_report_markdown
+
+        reg_path = ROOT / "data" / "registry" / "brainstine_source_register.json"
+        reg = SourceRegister.load(reg_path) if reg_path.is_file() else None
+        ckpt_path = ROOT / "data" / "knowledge_open" / ".phase14_wikimedia_snapshot.jsonl.checkpoint.json"
+        prog = compute_corpus_progress_report(
+            dataset_dir=shards_dir,
+            source_register=reg,
+            acquisition_checkpoint_path=ckpt_path if ckpt_path.is_file() else None,
+            verify_shards=True,
+        )
+        print(render_progress_report_markdown(prog))
+        return 0
     staged_dir.mkdir(parents=True, exist_ok=True)
 
     register = SourceRegister.load(ROOT / "data" / "registry" / "brainstine_source_register.json")
@@ -168,7 +195,7 @@ def main() -> int:
     tokenizer_path = ROOT / "data" / "corpus_phase10" / "tokenizer_v3.json"
     tokenizer = BrainstineTokenizer.load(tokenizer_path)
 
-    if shards_dir.exists():
+    if args.rebuild and shards_dir.exists():
         shutil.rmtree(shards_dir)
     dataset_registry = register.to_dataset_registry()
     shard_build = build_shards_from_doc_jsonl(
@@ -177,8 +204,14 @@ def main() -> int:
         output_dir=shards_dir,
         tokens_per_shard=args.tokens_per_shard,
         val_fraction=args.val_fraction,
+        test_fraction=args.test_fraction,
         seed=args.seed,
         registry=dataset_registry,
+        max_buffer_tokens=args.max_buffer_tokens,
+        resume=not args.rebuild,
+        overwrite=args.rebuild,
+        deduplicate=True,
+        disk_safety_margin=args.disk_safety_margin,
     )
 
     comp_report = compute_corpus_composition_report(

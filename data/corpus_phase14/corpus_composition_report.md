@@ -1,7 +1,7 @@
 # Brainstine Phase 10 Corpus Composition Report
 
-- **Generated (UTC):** `2026-12-19T16:49:27.975639+00:00`
-- **Dataset Directory:** `/app/applet/data/corpus_phase14/shards`
+- **Generated (UTC):** `2026-12-19T20:07:29.815356+00:00`
+- **Dataset Directory:** `data/corpus_phase14/shards`
 - **Tokenizer:** `format_version=3`, `vocab_size=4096`, `vocab_sha256=4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7`
 - **Approved Train Set:** `672` docs / **`304,032`** exact tokens
 - **Approved Val Set:** `75` docs / **`32,775`** exact tokens
@@ -12,10 +12,12 @@
 
 | Milestone | Target Train Tokens | Actual Train Tokens | Status | Shortfall |
 | --- | ---: | ---: | --- | ---: |
-| `milestone_100,000_tokens` | 100,000 | 304,032 | REACHED | 0 |
 | `milestone_1,000,000_tokens` | 1,000,000 | 304,032 | NOT REACHED | 695,968 |
-| `milestone_5,000,000_tokens` | 5,000,000 | 304,032 | NOT REACHED | 4,695,968 |
-| `milestone_20,000,000_tokens` | 20,000,000 | 304,032 | NOT REACHED | 19,695,968 |
+| `milestone_10,000,000_tokens` | 10,000,000 | 304,032 | NOT REACHED | 9,695,968 |
+| `milestone_100,000,000_tokens` | 100,000,000 | 304,032 | NOT REACHED | 99,695,968 |
+| `milestone_1,000,000,000_tokens` | 1,000,000,000 | 304,032 | NOT REACHED | 999,695,968 |
+| `milestone_5,000,000,000_tokens` | 5,000,000,000 | 304,032 | NOT REACHED | 4,999,695,968 |
+| `milestone_10,000,000,000_tokens` | 10,000,000,000 | 304,032 | NOT REACHED | 9,999,695,968 |
 
 ## Breakdown by Source
 

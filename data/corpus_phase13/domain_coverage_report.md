@@ -1,6 +1,6 @@
 # Brainstine Phase 13 Domain Coverage Report
 
-- **Generated (UTC):** `2026-12-19T16:28:38.907969+00:00`
+- **Generated (UTC):** `2026-12-20T10:19:15.306514+00:00`
 - **Total Training Documents:** `647`
 - **Total Training Tokens:** `294,160`
 
