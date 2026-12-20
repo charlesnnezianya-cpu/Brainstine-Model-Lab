@@ -61,6 +61,9 @@ PROTECTED_DIR_SUBSTRINGS = (
     "corpus_phase12",
     "corpus_phase13",
     "corpus_phase14",
+    "corpus_phase16_v1",
+    "corpus_phase18_v1",
+    "corpus_phase19_v1",
     "pilot_test_ckpt",
     "progress_pilot_ckpt",
 )
@@ -381,7 +384,7 @@ def render_evaluation_report(
         f"- **Manifest SHA-256**: `{manifest['manifest_sha256']}`",
         f"- **Tokens**: train={manifest['train_tokens']:,}, val={manifest['val_tokens']:,}, test={manifest['test_tokens']:,}",
         f"- **Steps completed**: {manifest.get('final_step', 0)} (stop reason: `{manifest.get('stop_reason', 'n/a')}`)",
-        f"- **Non-pad tokens processed**: {manifest.get('total_non_pad_tokens_seen', 0):,}",
+        f"- **Non-pad tokens processed**: {manifest.get('total_non_pad_tokens_seen', 0):,} (`{manifest.get('epochs_seen_exact', 0.0):.4f}` epochs of `{manifest['train_tokens']:,}` train tokens)",
         f"- **Mean throughput**: {manifest.get('mean_tokens_per_sec', 0.0):.2f} tok/s",
         "",
         "## Validation Trajectory",
@@ -497,7 +500,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--resume",
         default=None,
-        help="Checkpoint path or 'latest' to resume from inside --output-dir.",
+        help="Checkpoint path or 'latest' to resume strictly from inside --output-dir on the same snapshot.",
+    )
+    parser.add_argument(
+        "--continue-from",
+        default=None,
+        help="Verified checkpoint path from an earlier snapshot/run to continue into a NEW --output-dir (enforces tokenizer & model compatibility).",
+    )
+    parser.add_argument(
+        "--reset-scheduler",
+        action="store_true",
+        help="Re-horizon cosine LR scheduler when resuming or continuing onto a new run/snapshot.",
     )
     parser.add_argument(
         "--verify-only",
@@ -532,13 +545,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     tokenizer_path = Path(args.tokenizer_path)
 
     assert_safe_output_dir(output_dir)
-    if args.resume and args.resume.lower() != "latest":
-        resume_p = Path(args.resume)
+    if args.resume is not None and args.continue_from is not None:
+        raise ValueError("Pass either --resume or --continue-from, not both.")
+    active_resume_ref = args.resume if args.resume is not None else args.continue_from
+    if active_resume_ref and active_resume_ref.lower() != "latest":
+        resume_p = Path(active_resume_ref)
         for token in ("corpus_phase11", "corpus_phase13", "pilot_test_ckpt", "progress_pilot_ckpt"):
             if token in str(resume_p).replace("\\", "/"):
                 raise ValueError(
-                    f"Refusing to resume Track 01 official run from pilot checkpoint '{resume_p}'. "
-                    "Track 01 must start from fresh random initialization."
+                    f"Refusing to resume official run from pilot checkpoint '{resume_p}'. "
+                    "Track runs must never mix with Phase 11/13 pilot checkpoints."
                 )
 
     tokenizer = BrainstineTokenizer.load(str(tokenizer_path))
@@ -596,6 +612,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     run_manifest_path = output_dir / "run_manifest.json"
     existing_manifest: Optional[Dict[str, Any]] = None
+    continued_from_sha256: Optional[str] = None
     if args.resume is not None:
         if not run_manifest_path.is_file():
             raise FileNotFoundError(
@@ -610,6 +627,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             model_config_dict=model_config_dict,
             tokenizer_vocab_sha256=tokenizer.vocab_sha256,
         )
+    elif args.continue_from is not None:
+        src_cont = Path(args.continue_from)
+        verify_checkpoint_integrity(src_cont)
+        continued_from_sha256 = sha256_file(src_cont)
+        if existing_manifest is None and run_manifest_path.is_file():
+            existing_manifest = json.loads(run_manifest_path.read_text(encoding="utf-8"))
 
     run_id = (
         args.run_id
@@ -688,6 +711,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "disk_free_bytes": int(disk.free),
         "disk_free_gib": round(disk.free / (1024**3), 2),
         "resumed_from": args.resume,
+        "continued_from": args.continue_from,
+        "continued_from_sha256": continued_from_sha256,
+        "reset_scheduler": bool(args.reset_scheduler or args.continue_from is not None),
         "checkpoint_history": existing_manifest.get("checkpoint_history", []) if existing_manifest else [],
     }
 
@@ -715,7 +741,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     # 3. Capture step-0 baseline generation samples BEFORE training (fresh run only)
     step0_samples: List[Dict[str, Any]] = []
-    if args.resume is None and not args.skip_eval_samples:
+    if args.resume is None and args.continue_from is None and not args.skip_eval_samples:
         torch.manual_seed(training_config.seed)
         baseline_model = BrainstineLM(model_config)
         step0_samples = collect_generation_samples(
@@ -726,6 +752,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             seed=1234,
         )
         del baseline_model
+        atomic_write_json(
+            samples_path,
+            {
+                "run_id": run_id,
+                "prompts": list(DEFAULT_EVAL_PROMPTS),
+                "step0_samples": step0_samples,
+                "post_run_samples": [],
+            },
+        )
+    elif args.continue_from is not None and not args.skip_eval_samples and not samples_path.is_file():
+        cont_model, _ = load_model_from_checkpoint(args.continue_from, device="cpu")
+        step0_samples = collect_generation_samples(
+            cont_model,
+            tokenizer,
+            DEFAULT_EVAL_PROMPTS,
+            max_new_tokens=args.eval_max_new_tokens,
+            seed=1234,
+        )
+        del cont_model
         atomic_write_json(
             samples_path,
             {
@@ -769,11 +814,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         dataset_dir=dataset_dir,
         checkpoint_dir=output_dir,
         tokenizer=tokenizer,
-        resume_from=args.resume,
+        resume_from=active_resume_ref,
         verify_checksums=True,
         check_leakage=True,
         max_val_batches=args.max_val_batches,
         stop_after_step=args.stop_after_step,
+        reset_scheduler_on_resume=bool(args.reset_scheduler or args.continue_from is not None),
         on_log=_on_log,
         on_eval=_on_eval,
         on_checkpoint=_on_ckpt,
@@ -833,6 +879,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "start_step": result.start_step,
             "final_step": result.final_step,
             "final_epoch": result.final_epoch,
+            "epochs_seen_exact": round(result.total_non_pad_tokens_seen / float(max(1, train_tokens)), 6),
             "total_micro_steps": result.total_micro_steps,
             "total_non_pad_tokens_seen": result.total_non_pad_tokens_seen,
             "elapsed_sec": round(result.elapsed_sec, 3),

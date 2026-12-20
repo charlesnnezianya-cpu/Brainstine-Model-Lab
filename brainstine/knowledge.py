@@ -4135,7 +4135,14 @@ def _select_best_evidence_sentences(
             s_words = {w.lower().strip("'-’") for w in _WORD_RE.findall(sent)}
             stem_overlap = len(q_stems & s_stems) / float(max(1, len(q_stems)))
             exact_overlap = len(q_exact & s_words) / float(max(1, len(q_exact)))
-            if exact_overlap == 0.0 and stem_overlap == 0.0:
+            is_authoritative_lead_followup = bool(
+                def_target
+                and passage.chunk_index == 0
+                and passage.title_match >= 0.85
+                and passage.definition_match
+                and s_idx == 1
+            )
+            if exact_overlap == 0.0 and stem_overlap == 0.0 and not is_authoritative_lead_followup:
                 continue
             def_bonus = 0.0
             if def_target:
@@ -4161,6 +4168,8 @@ def _select_best_evidence_sentences(
                         def_bonus -= 0.30
                 elif s_idx == 0 and passage.title_match >= 0.85:
                     def_bonus = 0.40
+                elif is_authoritative_lead_followup:
+                    def_bonus = 1.45
                 else:
                     # Demote incidental sentences that merely contain the word in passing
                     def_bonus = -0.35

@@ -16,7 +16,7 @@ import socketserver
 from pathlib import Path
 import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import torch
 
@@ -26,7 +26,7 @@ from .checkpoint import (
     verify_checkpoint_integrity,
 )
 from .config import BrainstineConfig
-from .generation import GenerationConfig, generate_text
+from .generation import GenerationConfig, generate_text, generate_tokens
 from .instruction import (
     ConversationExample,
     ConversationTurn,
@@ -90,22 +90,51 @@ class BrainstineInferenceEngine:
 
     def _resolve_tokenizer(self, tokenizer_path: Optional[Union[str, Path]]) -> BrainstineTokenizer:
         target_vocab_size = self.config.vocab_size
+        saved_tok_meta = self.checkpoint_dict.get("tokenizer_metadata") or {}
+        expected_sha = saved_tok_meta.get("vocab_sha256")
+        expected_sha_str = str(expected_sha).strip() if expected_sha else None
+
+        if tokenizer_path is not None:
+            explicit = Path(tokenizer_path)
+            if not explicit.is_file():
+                raise InferenceEngineError(f"Tokenizer file not found: {explicit}")
+            tok = BrainstineTokenizer.load(explicit)
+            if tok.vocab_size != target_vocab_size:
+                raise InferenceEngineError(
+                    f"Tokenizer vocab_size ({tok.vocab_size}) does not match checkpoint config ({target_vocab_size})."
+                )
+            if expected_sha_str and getattr(tok, "vocab_sha256", None) != expected_sha_str:
+                raise InferenceEngineError(
+                    f"Tokenizer vocab_sha256 ({getattr(tok, 'vocab_sha256', None)}) does not match checkpoint metadata ({expected_sha_str})."
+                )
+            return tok
+
         candidates = [
-            Path(tokenizer_path) if tokenizer_path else None,
             self.checkpoint_path.parent / "tokenizer.json",
+            self.checkpoint_path.parent / "tokenizer_v3.json",
+            Path("data/corpus_phase10/tokenizer_v3.json"),
             Path("artifacts/checkpoints/tokenizer.json"),
             Path("artifacts/checkpoints/real_sft/tokenizer.json"),
         ]
         for cand in candidates:
-            if cand and cand.is_file():
+            if cand.is_file():
                 try:
                     tok = BrainstineTokenizer.load(cand)
-                    if tok.vocab_size == target_vocab_size:
-                        return tok
+                    if tok.vocab_size != target_vocab_size:
+                        continue
+                    if expected_sha_str and getattr(tok, "vocab_sha256", None) != expected_sha_str:
+                        continue
+                    return tok
                 except Exception:
                     pass
 
-        # If not found, train on all CC0 corpus texts to reach full target_vocab_size
+        if expected_sha_str:
+            raise InferenceEngineError(
+                f"Checkpoint requires tokenizer with vocab_sha256={expected_sha_str}, "
+                "but no matching tokenizer file was found. Pass tokenizer_path explicitly."
+            )
+
+        # Legacy unhashed test/pilot checkpoints only: recover tokenizer from CC0 corpus if present.
         pretrain_path = Path("data/pretraining/brainstine_general_cc0.jsonl")
         sft_path = Path("data/instruction/brainstine_sft_train_cc0.jsonl")
         texts: List[str] = []
@@ -147,6 +176,7 @@ class BrainstineInferenceEngine:
 
     def get_readiness_report(self) -> Dict[str, Any]:
         """Return operational readiness and checkpoint metadata report."""
+        saved_tok_meta = self.checkpoint_dict.get("tokenizer_metadata") or {}
         return {
             "status": "ready" if self.is_ready else "uninitialized",
             "model_loaded": self.is_ready,
@@ -154,6 +184,9 @@ class BrainstineInferenceEngine:
             "device": str(self.device),
             "parameter_count": self.model.num_parameters,
             "vocab_size": self.tokenizer.vocab_size,
+            "tokenizer_format_version": getattr(self.tokenizer, "format_version", None),
+            "tokenizer_vocab_sha256": getattr(self.tokenizer, "vocab_sha256", None),
+            "checkpoint_tokenizer_sha256": saved_tok_meta.get("vocab_sha256"),
             "max_context_length": self.config.context_length,
             "format_version": self.integrity_report.get("format_version", 2),
             "step": self.integrity_report.get("step", 0),
@@ -172,8 +205,11 @@ class BrainstineInferenceEngine:
         top_k: int = 40,
         top_p: Optional[float] = 0.9,
         repetition_penalty: float = 1.0,
+        no_repeat_ngram_size: Optional[int] = None,
+        suppress_token_ids: Optional[Sequence[int]] = None,
+        mode: str = "instruction",
     ) -> Dict[str, Any]:
-        """Generate text completion or instruction reply thread-safely."""
+        """Generate text completion ('raw') or instruction reply ('instruction') thread-safely."""
         if not isinstance(prompt, str):
             raise InferenceEngineError("Prompt must be a string.")
         if not prompt.strip():
@@ -188,27 +224,76 @@ class BrainstineInferenceEngine:
             )
         if temperature < 0.0:
             raise InferenceEngineError("Temperature must be >= 0.0.")
+        if mode not in ("instruction", "raw"):
+            raise InferenceEngineError(f"Unsupported generation mode {mode!r}; expected 'instruction' or 'raw'.")
 
         with self._lock:
             self.request_count += 1
             t0 = time.perf_counter()
             try:
-                messages = []
-                if system_prompt:
-                    messages.append({"role": "system", "content": system_prompt})
-                messages.append({"role": "user", "content": prompt})
+                if mode == "raw":
+                    prompt_ids = self.tokenizer.encode(prompt, add_bos=True, add_eos=False)
+                    max_prompt_len = max(1, self.config.context_length - 1)
+                    if len(prompt_ids) > max_prompt_len:
+                        prompt_ids = [self.tokenizer.bos_token_id] + prompt_ids[-(max_prompt_len - 1) :]
+                    input_tensor = torch.tensor(prompt_ids, dtype=torch.long, device=self.device)
+                    suppress = (
+                        tuple(int(t) for t in suppress_token_ids)
+                        if suppress_token_ids is not None
+                        else tuple(
+                            t
+                            for t in (
+                                self.tokenizer.pad_token_id,
+                                self.tokenizer.unk_token_id,
+                                self.tokenizer.bos_token_id,
+                            )
+                            if t is not None
+                        )
+                    )
+                    out_ids = generate_tokens(
+                        model=self.model,
+                        input_ids=input_tensor,
+                        max_new_tokens=int(max_new_tokens),
+                        temperature=float(temperature),
+                        top_k=int(top_k) if top_k is not None else None,
+                        top_p=float(top_p) if top_p is not None else None,
+                        repetition_penalty=float(repetition_penalty),
+                        no_repeat_ngram_size=int(no_repeat_ngram_size) if no_repeat_ngram_size else None,
+                        suppress_token_ids=suppress,
+                        do_sample=(temperature > 0.0),
+                        eos_token_id=self.tokenizer.eos_token_id,
+                        stop_on_eos=True,
+                    )
+                    new_ids = out_ids.tolist()[len(prompt_ids) :]
+                    stopped_on_eos = bool(new_ids and new_ids[-1] == self.tokenizer.eos_token_id)
+                    raw_cont = self.tokenizer.decode(new_ids, skip_special_tokens=False)
+                    completion_text = self.tokenizer.decode(new_ids, skip_special_tokens=True)
+                    reply_info = {
+                        "prompt_text": prompt,
+                        "prompt_tokens": len(prompt_ids),
+                        "generated_token_ids": new_ids,
+                        "raw_continuation": raw_cont,
+                        "reply": completion_text,
+                        "stopped_on_eos": stopped_on_eos,
+                        "stopped_on_turn_marker": False,
+                    }
+                else:
+                    messages = []
+                    if system_prompt:
+                        messages.append({"role": "system", "content": system_prompt})
+                    messages.append({"role": "user", "content": prompt})
 
-                reply_info = generate_instruction_reply(
-                    model=self.model,
-                    tokenizer=self.tokenizer,
-                    messages=messages,
-                    max_new_tokens=int(max_new_tokens),
-                    temperature=float(temperature),
-                    top_k=int(top_k) if top_k is not None else None,
-                    top_p=float(top_p) if top_p is not None else None,
-                    repetition_penalty=float(repetition_penalty),
-                    do_sample=(temperature > 0.0),
-                )
+                    reply_info = generate_instruction_reply(
+                        model=self.model,
+                        tokenizer=self.tokenizer,
+                        messages=messages,
+                        max_new_tokens=int(max_new_tokens),
+                        temperature=float(temperature),
+                        top_k=int(top_k) if top_k is not None else None,
+                        top_p=float(top_p) if top_p is not None else None,
+                        repetition_penalty=float(repetition_penalty),
+                        do_sample=(temperature > 0.0),
+                    )
 
                 completion_text = reply_info["reply"]
                 generated_token_ids = reply_info.get("generated_token_ids", [])
@@ -216,12 +301,13 @@ class BrainstineInferenceEngine:
                 latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
                 logger.info(
-                    f"Generated request #{self.request_count}: tokens_generated={tokens_generated}, "
+                    f"Generated request #{self.request_count} ({mode}): tokens_generated={tokens_generated}, "
                     f"latency_ms={latency_ms}"
                 )
 
                 return {
                     "status": "success",
+                    "mode": mode,
                     "prompt": prompt,
                     "system_prompt": system_prompt,
                     "formatted_prompt": reply_info.get("prompt_text", prompt),
@@ -236,11 +322,13 @@ class BrainstineInferenceEngine:
                     "stopped_on_turn_marker": reply_info.get("stopped_on_turn_marker", False),
                     "latency_ms": latency_ms,
                     "generation_config": {
+                        "mode": mode,
                         "max_new_tokens": max_new_tokens,
                         "temperature": temperature,
                         "top_k": top_k,
                         "top_p": top_p,
                         "repetition_penalty": repetition_penalty,
+                        "no_repeat_ngram_size": no_repeat_ngram_size,
                     },
                 }
             except Exception as exc:
@@ -573,6 +661,8 @@ class BrainstineAPIHandler(http.server.BaseHTTPRequestHandler):
         top_k = int(body.get("top_k", 40))
         top_p = float(body.get("top_p", 0.9)) if body.get("top_p") is not None else 0.9
         repetition_penalty = float(body.get("repetition_penalty", 1.0))
+        no_repeat_ngram_size = int(body["no_repeat_ngram_size"]) if body.get("no_repeat_ngram_size") is not None else None
+        mode = str(body.get("mode", "instruction"))
 
         try:
             result = self.engine.generate(
@@ -583,6 +673,8 @@ class BrainstineAPIHandler(http.server.BaseHTTPRequestHandler):
                 top_k=top_k,
                 top_p=top_p,
                 repetition_penalty=repetition_penalty,
+                no_repeat_ngram_size=no_repeat_ngram_size,
+                mode=mode,
             )
             if parsed_path in ("/v1/chat", "/chat"):
                 result["reply"] = result["text"]

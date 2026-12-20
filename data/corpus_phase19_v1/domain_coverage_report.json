@@ -1,0 +1,521 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-20T22:01:01.956443+00:00",
+  "separation_policy": "retrieval_db_documents_and_neural_training_tokens_tracked_independently",
+  "neural_training_snapshot": {
+    "present": true,
+    "snapshot": "corpus_phase19_v1",
+    "verified_unique_train_tokens": 21674599,
+    "val_tokens": 1308858,
+    "test_tokens": 894460,
+    "train_documents": 5888,
+    "val_documents": 318,
+    "test_documents": 213,
+    "tokenizer_vocab_sha256": null
+  },
+  "retrieval_knowledge_db": {
+    "present": true,
+    "db_path": "/app/applet/data/brainstine_knowledge.db",
+    "document_count": 533,
+    "total_words": 99531,
+    "note": "Indexed for retrieval QA only \u2014 NOT counted toward neural training tokens."
+  },
+  "taxonomy_subject_count": 49,
+  "neural_covered_subject_count": 49,
+  "neural_coverage_ratio": 1.0,
+  "strongly_represented_subjects": [
+    "mathematics",
+    "statistics",
+    "physics",
+    "chemistry",
+    "biology",
+    "botany",
+    "zoology",
+    "astronomy",
+    "earth_science",
+    "environmental_science",
+    "computer_science",
+    "programming",
+    "software_engineering",
+    "artificial_intelligence",
+    "machine_learning",
+    "robotics",
+    "electrical_engineering",
+    "mechanical_engineering",
+    "civil_engineering",
+    "world_history",
+    "geography",
+    "economics",
+    "philosophy",
+    "psychology",
+    "sociology",
+    "political_science",
+    "law_civics",
+    "business",
+    "entrepreneurship",
+    "accounting",
+    "finance",
+    "agriculture",
+    "education",
+    "communication",
+    "research_methodology",
+    "english_language",
+    "grammar",
+    "linguistics",
+    "literature",
+    "writing",
+    "art",
+    "music_theory",
+    "design",
+    "general_knowledge",
+    "everyday_science",
+    "problem_solving",
+    "practical_technology",
+    "digital_literacy",
+    "everyday_mathematics"
+  ],
+  "weakly_represented_subjects": [],
+  "missing_subjects": [],
+  "duplicate_heavy_subjects": [],
+  "low_quality_sources": [],
+  "unlicensed_neural_records": [],
+  "subjects_requiring_acquisition": [],
+  "train_source_doc_counts": {
+    "English Wikipedia (Text Extracts via Official MediaWiki API)": 4438,
+    "English Wikibooks (Open Educational Textbooks via Official MediaWiki API)": 1032,
+    "Simple English Wikipedia (Text Extracts via Official MediaWiki API)": 229,
+    "Brainstine Curated General Educational Corpus (CC0-1.0)": 189
+  },
+  "pillar_summary": {
+    "fundamental_sciences": {
+      "subjects_total": 10,
+      "subjects_covered_train": 10,
+      "train_docs": 1784,
+      "retrieval_docs": 200
+    },
+    "technology_and_engineering": {
+      "subjects_total": 9,
+      "subjects_covered_train": 9,
+      "train_docs": 1188,
+      "retrieval_docs": 50
+    },
+    "humanities_and_social_sciences": {
+      "subjects_total": 8,
+      "subjects_covered_train": 8,
+      "train_docs": 1000,
+      "retrieval_docs": 109
+    },
+    "practical_and_professional": {
+      "subjects_total": 8,
+      "subjects_covered_train": 8,
+      "train_docs": 749,
+      "retrieval_docs": 25
+    },
+    "language_and_creative": {
+      "subjects_total": 8,
+      "subjects_covered_train": 8,
+      "train_docs": 623,
+      "retrieval_docs": 79
+    },
+    "everyday_knowledge": {
+      "subjects_total": 6,
+      "subjects_covered_train": 6,
+      "train_docs": 544,
+      "retrieval_docs": 70
+    }
+  },
+  "per_subject": {
+    "mathematics": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 368,
+      "neural_val_docs": 20,
+      "neural_test_docs": 17,
+      "retrieval_db_docs": 39,
+      "status_in_neural_train": "strong"
+    },
+    "statistics": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 173,
+      "neural_val_docs": 8,
+      "neural_test_docs": 4,
+      "retrieval_db_docs": 4,
+      "status_in_neural_train": "strong"
+    },
+    "physics": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 247,
+      "neural_val_docs": 21,
+      "neural_test_docs": 9,
+      "retrieval_db_docs": 40,
+      "status_in_neural_train": "strong"
+    },
+    "chemistry": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 245,
+      "neural_val_docs": 19,
+      "neural_test_docs": 15,
+      "retrieval_db_docs": 31,
+      "status_in_neural_train": "strong"
+    },
+    "biology": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 217,
+      "neural_val_docs": 9,
+      "neural_test_docs": 8,
+      "retrieval_db_docs": 41,
+      "status_in_neural_train": "strong"
+    },
+    "botany": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 100,
+      "neural_val_docs": 4,
+      "neural_test_docs": 2,
+      "retrieval_db_docs": 7,
+      "status_in_neural_train": "strong"
+    },
+    "zoology": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 94,
+      "neural_val_docs": 6,
+      "neural_test_docs": 2,
+      "retrieval_db_docs": 2,
+      "status_in_neural_train": "strong"
+    },
+    "astronomy": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 117,
+      "neural_val_docs": 6,
+      "neural_test_docs": 4,
+      "retrieval_db_docs": 14,
+      "status_in_neural_train": "strong"
+    },
+    "earth_science": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 119,
+      "neural_val_docs": 11,
+      "neural_test_docs": 1,
+      "retrieval_db_docs": 15,
+      "status_in_neural_train": "strong"
+    },
+    "environmental_science": {
+      "pillar": "fundamental_sciences",
+      "neural_train_docs": 104,
+      "neural_val_docs": 6,
+      "neural_test_docs": 1,
+      "retrieval_db_docs": 7,
+      "status_in_neural_train": "strong"
+    },
+    "computer_science": {
+      "pillar": "technology_and_engineering",
+      "neural_train_docs": 143,
+      "neural_val_docs": 9,
+      "neural_test_docs": 8,
+      "retrieval_db_docs": 24,
+      "status_in_neural_train": "strong"
+    },
+    "programming": {
+      "pillar": "technology_and_engineering",
+      "neural_train_docs": 270,
+      "neural_val_docs": 11,
+      "neural_test_docs": 6,
+      "retrieval_db_docs": 12,
+      "status_in_neural_train": "strong"
+    },
+    "software_engineering": {
+      "pillar": "technology_and_engineering",
+      "neural_train_docs": 94,
+      "neural_val_docs": 3,
+      "neural_test_docs": 8,
+      "retrieval_db_docs": 3,
+      "status_in_neural_train": "strong"
+    },
+    "artificial_intelligence": {
+      "pillar": "technology_and_engineering",
+      "neural_train_docs": 100,
+      "neural_val_docs": 3,
+      "neural_test_docs": 3,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "machine_learning": {
+      "pillar": "technology_and_engineering",
+      "neural_train_docs": 95,
+      "neural_val_docs": 5,
+      "neural_test_docs": 3,
+      "retrieval_db_docs": 2,
+      "status_in_neural_train": "strong"
+    },
+    "robotics": {
+      "pillar": "technology_and_engineering",
+      "neural_train_docs": 146,
+      "neural_val_docs": 6,
+      "neural_test_docs": 2,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "electrical_engineering": {
+      "pillar": "technology_and_engineering",
+      "neural_train_docs": 151,
+      "neural_val_docs": 6,
+      "neural_test_docs": 6,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "mechanical_engineering": {
+      "pillar": "technology_and_engineering",
+      "neural_train_docs": 92,
+      "neural_val_docs": 4,
+      "neural_test_docs": 5,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "civil_engineering": {
+      "pillar": "technology_and_engineering",
+      "neural_train_docs": 97,
+      "neural_val_docs": 3,
+      "neural_test_docs": 2,
+      "retrieval_db_docs": 5,
+      "status_in_neural_train": "strong"
+    },
+    "world_history": {
+      "pillar": "humanities_and_social_sciences",
+      "neural_train_docs": 124,
+      "neural_val_docs": 6,
+      "neural_test_docs": 1,
+      "retrieval_db_docs": 11,
+      "status_in_neural_train": "strong"
+    },
+    "geography": {
+      "pillar": "humanities_and_social_sciences",
+      "neural_train_docs": 112,
+      "neural_val_docs": 6,
+      "neural_test_docs": 7,
+      "retrieval_db_docs": 16,
+      "status_in_neural_train": "strong"
+    },
+    "economics": {
+      "pillar": "humanities_and_social_sciences",
+      "neural_train_docs": 160,
+      "neural_val_docs": 15,
+      "neural_test_docs": 6,
+      "retrieval_db_docs": 21,
+      "status_in_neural_train": "strong"
+    },
+    "philosophy": {
+      "pillar": "humanities_and_social_sciences",
+      "neural_train_docs": 145,
+      "neural_val_docs": 5,
+      "neural_test_docs": 7,
+      "retrieval_db_docs": 25,
+      "status_in_neural_train": "strong"
+    },
+    "psychology": {
+      "pillar": "humanities_and_social_sciences",
+      "neural_train_docs": 116,
+      "neural_val_docs": 5,
+      "neural_test_docs": 5,
+      "retrieval_db_docs": 6,
+      "status_in_neural_train": "strong"
+    },
+    "sociology": {
+      "pillar": "humanities_and_social_sciences",
+      "neural_train_docs": 128,
+      "neural_val_docs": 7,
+      "neural_test_docs": 4,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "political_science": {
+      "pillar": "humanities_and_social_sciences",
+      "neural_train_docs": 96,
+      "neural_val_docs": 4,
+      "neural_test_docs": 1,
+      "retrieval_db_docs": 2,
+      "status_in_neural_train": "strong"
+    },
+    "law_civics": {
+      "pillar": "humanities_and_social_sciences",
+      "neural_train_docs": 119,
+      "neural_val_docs": 6,
+      "neural_test_docs": 7,
+      "retrieval_db_docs": 27,
+      "status_in_neural_train": "strong"
+    },
+    "business": {
+      "pillar": "practical_and_professional",
+      "neural_train_docs": 93,
+      "neural_val_docs": 3,
+      "neural_test_docs": 2,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "entrepreneurship": {
+      "pillar": "practical_and_professional",
+      "neural_train_docs": 92,
+      "neural_val_docs": 5,
+      "neural_test_docs": 2,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "accounting": {
+      "pillar": "practical_and_professional",
+      "neural_train_docs": 88,
+      "neural_val_docs": 7,
+      "neural_test_docs": 3,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "finance": {
+      "pillar": "practical_and_professional",
+      "neural_train_docs": 90,
+      "neural_val_docs": 4,
+      "neural_test_docs": 6,
+      "retrieval_db_docs": 3,
+      "status_in_neural_train": "strong"
+    },
+    "agriculture": {
+      "pillar": "practical_and_professional",
+      "neural_train_docs": 97,
+      "neural_val_docs": 4,
+      "neural_test_docs": 3,
+      "retrieval_db_docs": 7,
+      "status_in_neural_train": "strong"
+    },
+    "education": {
+      "pillar": "practical_and_professional",
+      "neural_train_docs": 97,
+      "neural_val_docs": 6,
+      "neural_test_docs": 4,
+      "retrieval_db_docs": 7,
+      "status_in_neural_train": "strong"
+    },
+    "communication": {
+      "pillar": "practical_and_professional",
+      "neural_train_docs": 93,
+      "neural_val_docs": 5,
+      "neural_test_docs": 4,
+      "retrieval_db_docs": 3,
+      "status_in_neural_train": "strong"
+    },
+    "research_methodology": {
+      "pillar": "practical_and_professional",
+      "neural_train_docs": 99,
+      "neural_val_docs": 4,
+      "neural_test_docs": 1,
+      "retrieval_db_docs": 2,
+      "status_in_neural_train": "strong"
+    },
+    "english_language": {
+      "pillar": "language_and_creative",
+      "neural_train_docs": 92,
+      "neural_val_docs": 8,
+      "neural_test_docs": 3,
+      "retrieval_db_docs": 7,
+      "status_in_neural_train": "strong"
+    },
+    "grammar": {
+      "pillar": "language_and_creative",
+      "neural_train_docs": 120,
+      "neural_val_docs": 1,
+      "neural_test_docs": 6,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "linguistics": {
+      "pillar": "language_and_creative",
+      "neural_train_docs": 52,
+      "neural_val_docs": 3,
+      "neural_test_docs": 0,
+      "retrieval_db_docs": 5,
+      "status_in_neural_train": "strong"
+    },
+    "literature": {
+      "pillar": "language_and_creative",
+      "neural_train_docs": 71,
+      "neural_val_docs": 6,
+      "neural_test_docs": 3,
+      "retrieval_db_docs": 22,
+      "status_in_neural_train": "strong"
+    },
+    "writing": {
+      "pillar": "language_and_creative",
+      "neural_train_docs": 127,
+      "neural_val_docs": 10,
+      "neural_test_docs": 2,
+      "retrieval_db_docs": 12,
+      "status_in_neural_train": "strong"
+    },
+    "art": {
+      "pillar": "language_and_creative",
+      "neural_train_docs": 53,
+      "neural_val_docs": 3,
+      "neural_test_docs": 1,
+      "retrieval_db_docs": 8,
+      "status_in_neural_train": "strong"
+    },
+    "music_theory": {
+      "pillar": "language_and_creative",
+      "neural_train_docs": 49,
+      "neural_val_docs": 5,
+      "neural_test_docs": 1,
+      "retrieval_db_docs": 10,
+      "status_in_neural_train": "strong"
+    },
+    "design": {
+      "pillar": "language_and_creative",
+      "neural_train_docs": 59,
+      "neural_val_docs": 1,
+      "neural_test_docs": 2,
+      "retrieval_db_docs": 14,
+      "status_in_neural_train": "strong"
+    },
+    "general_knowledge": {
+      "pillar": "everyday_knowledge",
+      "neural_train_docs": 87,
+      "neural_val_docs": 5,
+      "neural_test_docs": 7,
+      "retrieval_db_docs": 40,
+      "status_in_neural_train": "strong"
+    },
+    "everyday_science": {
+      "pillar": "everyday_knowledge",
+      "neural_train_docs": 57,
+      "neural_val_docs": 7,
+      "neural_test_docs": 4,
+      "retrieval_db_docs": 16,
+      "status_in_neural_train": "strong"
+    },
+    "problem_solving": {
+      "pillar": "everyday_knowledge",
+      "neural_train_docs": 53,
+      "neural_val_docs": 2,
+      "neural_test_docs": 3,
+      "retrieval_db_docs": 6,
+      "status_in_neural_train": "strong"
+    },
+    "practical_technology": {
+      "pillar": "everyday_knowledge",
+      "neural_train_docs": 50,
+      "neural_val_docs": 4,
+      "neural_test_docs": 3,
+      "retrieval_db_docs": 7,
+      "status_in_neural_train": "strong"
+    },
+    "digital_literacy": {
+      "pillar": "everyday_knowledge",
+      "neural_train_docs": 122,
+      "neural_val_docs": 5,
+      "neural_test_docs": 6,
+      "retrieval_db_docs": 1,
+      "status_in_neural_train": "strong"
+    },
+    "everyday_mathematics": {
+      "pillar": "everyday_knowledge",
+      "neural_train_docs": 175,
+      "neural_val_docs": 6,
+      "neural_test_docs": 3,
+      "retrieval_db_docs": 0,
+      "status_in_neural_train": "strong"
+    }
+  }
+}

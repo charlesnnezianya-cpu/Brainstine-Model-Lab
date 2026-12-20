@@ -1,0 +1,305 @@
+{
+  "format_version": 1,
+  "created_at_utc": "2026-12-20T21:56:54.984441+00:00",
+  "vocab_size": 4096,
+  "pad_token_id": 0,
+  "bos_token_id": 2,
+  "eos_token_id": 3,
+  "tokenizer": {
+    "vocab_size": 4096,
+    "max_vocab_size": 4096,
+    "byte_fallback": true,
+    "format_version": 3,
+    "special_tokens": {
+      "<PAD>": 0,
+      "<UNK>": 1,
+      "<BOS>": 2,
+      "<EOS>": 3,
+      "[SYSTEM]": 4,
+      "[USER]": 5,
+      "[ASSISTANT]": 6,
+      "[END_TURN]": 7
+    },
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "pad_token_id": 0,
+    "unk_token_id": 1,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "system_token_id": 4,
+    "user_token_id": 5,
+    "assistant_token_id": 6,
+    "end_turn_token_id": 7
+  },
+  "dataset": {
+    "sources": [
+      "brainstine_general_cc0",
+      "simple_wikipedia_en",
+      "wikibooks_en",
+      "wikipedia_en"
+    ],
+    "licenses": [
+      "CC-BY-SA-4.0",
+      "CC0-1.0"
+    ],
+    "split_seed": 42,
+    "phase18_splits_preserved": true,
+    "snapshot_version": "corpus_phase19_v1"
+  },
+  "split": "train",
+  "total_tokens": 21674599,
+  "document_count": 5888,
+  "shards": [
+    {
+      "filename": "train_0000.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "94867aedb8d2b5118782e52d4b26cd3ef8dcc59a3452c07b757556a125894c31"
+    },
+    {
+      "filename": "train_0001.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "14f3c9c2640c83c9cd62a21da21315a952efc219bd78b5c03194d88030014c47"
+    },
+    {
+      "filename": "train_0002.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "8d40d9dd349e2a2eaf3158c6504b4e890672c9925fbefa20fe6d76787a1c5737"
+    },
+    {
+      "filename": "train_0003.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "3f95a944519679b1f78385f1581b40a4110a8f65a4b05161063e951392a289ad"
+    },
+    {
+      "filename": "train_0004.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "5431b36448c1e02baf93fc15acd1bdac26307c7b20af9dae8979157ef44c3584"
+    },
+    {
+      "filename": "train_0005.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "a065b13c834b818cd1b3d03344a11d844f9c70c48528a809c23af7c0d4820303"
+    },
+    {
+      "filename": "train_0006.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "a20ae877a52d8b6512c53ce79c1de50c0568d1d71abb118ef9b3b592b7cded51"
+    },
+    {
+      "filename": "train_0007.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "8bc465bcc792b68a3fde899ed6d4f1dad658e3dca55817fd6f208330a5383a59"
+    },
+    {
+      "filename": "train_0008.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "66e828007fca20448530fd3861cf0b138023a9dcabe89b21067748018cb2355d"
+    },
+    {
+      "filename": "train_0009.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "fc70566c968738d07075fd73c7675430a540043718440415acdfcecdae555277"
+    },
+    {
+      "filename": "train_0010.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "663e37adaa5d1039d81620342bbcd67f223b7c3bc8d108db49afcbb08ca4f6ab"
+    },
+    {
+      "filename": "train_0011.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "251a4942f7b10b6d43bec8c62b20a2eb6af700cfd3175b30745ab35d32218fd2"
+    },
+    {
+      "filename": "train_0012.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "0b83ace458b2d5d9fa32c37f182b0c6d3ac3334c7b60f08b09c677c5aae3104a"
+    },
+    {
+      "filename": "train_0013.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "4078fdc8f53bd76f8f7a281e0c9f27e91da4e414321ce0808cfac9fce31b40b2"
+    },
+    {
+      "filename": "train_0014.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "ed37e04c199076c61726b3083ef05137f6237875678a8f00bbaabf01d81664ea"
+    },
+    {
+      "filename": "train_0015.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "de62c62a53f70711da84267370a9c2211d0c83f7c1739eb71894632ea6dc6408"
+    },
+    {
+      "filename": "train_0016.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "9b74f7a283b260d843c5dd4e1e1beb891b7c6770b18c7423ec5ca308572ca5bf"
+    },
+    {
+      "filename": "train_0017.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "58afebe9fbed0e8b1c31b0b661bf178a8033a867aeb54a0e32cee93b3d452836"
+    },
+    {
+      "filename": "train_0018.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "77fe0ef9d559cb9263416b08dbd731082156319c4d0dcfa4ab49eb3ba0b132de"
+    },
+    {
+      "filename": "train_0019.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "44db9121628875235e06b5c7d7af089a26bb8c30d07c3df4e98051d12a00e70e"
+    },
+    {
+      "filename": "train_0020.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "07364b4ebb83099297918f95cc345dcf68c368b8ffadf47287e6cac9ee08fd3f"
+    },
+    {
+      "filename": "train_0021.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "fa1a333945e8a6a1244d83bef274b0122b23daa5b88f0ff64bf829acf15837f9"
+    },
+    {
+      "filename": "train_0022.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "722019cd50fb995bb1063593c3cba5ea331fa6dfc914bbac44596d39288a3141"
+    },
+    {
+      "filename": "train_0023.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "9cbc034e54c1e529d29b284234a7960f5517d24f6e9911f2bc1c798963688650"
+    },
+    {
+      "filename": "train_0024.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "80a2713dad45f4a9181e1bbb9849b0cc098c3e71af3dc37a447c76d9fc4fae43"
+    },
+    {
+      "filename": "train_0025.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "cf92803d3cbc85d3d4a0e4efe4f76b481165ae7c7f3797bf9379efefbe9b29b8"
+    },
+    {
+      "filename": "train_0026.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "0ee6b6002dcdad2a5fd6ab703959615eed91930eb809e9f092d72bc4316b23a7"
+    },
+    {
+      "filename": "train_0027.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "a88d6236347172096b4c9e6811ae4240f38a9dd27f1805c484a5c51457075dbe"
+    },
+    {
+      "filename": "train_0028.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "62b87312e7693497cdc1909d691dfe24854085330ac9fac9432a0591d4d7f9f1"
+    },
+    {
+      "filename": "train_0029.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "665193e7630340f81d443d227940195bbb2139007f3c339f72373781d5fa309b"
+    },
+    {
+      "filename": "train_0030.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "e345ed6e23040e9e463ca9154468d495afe47b8c39b9ee5ee83cbeb041f4ff67"
+    },
+    {
+      "filename": "train_0031.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "7f5c511799b5936b5cd3794d3110b17d42255fc28ce98257999c5ca924d82bdd"
+    },
+    {
+      "filename": "train_0032.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "d9e320a35fb76d0853d6286e20d13298e815fb65a497e20bc8050e93f6c9154f"
+    },
+    {
+      "filename": "train_0033.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "dc8a5f1f38e03c8b62cf19bd1e81d40fd9341c034f5e684c8698f690f6d51f6e"
+    },
+    {
+      "filename": "train_0034.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "5b8e1926191873b08b13290658be908161447fb42da58ad88fb272d3217f7286"
+    },
+    {
+      "filename": "train_0035.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "2f149e0bf251c5807818e2261107de59e02c9c3bf3010bd4f61de9e733d63aac"
+    },
+    {
+      "filename": "train_0036.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "135fc2c38df89bbf05797d533d97e409d8087b634b8b6a69856f9b4c4cf9f097"
+    },
+    {
+      "filename": "train_0037.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "91a2fcc12b7fccbb04d709935c26e5e36957cf09f324fe9b292f5b51d34542b4"
+    },
+    {
+      "filename": "train_0038.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "67acd74395614bacc887ea40b293b69e40906ff407a3c751877a6604f13c2e9e"
+    },
+    {
+      "filename": "train_0039.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "4590ff4381acea1dd3ac799e1e8f60779921ee2071f83ebe5b36dbaf0761ac3b"
+    },
+    {
+      "filename": "train_0040.bin",
+      "num_tokens": 524288,
+      "dtype_code": 2,
+      "sha256": "e597fe59bc0fe1b027ca22e3e6a22b5cf2b80dd6aa6d266f4460bd40f0cc944e"
+    },
+    {
+      "filename": "train_0041.bin",
+      "num_tokens": 178791,
+      "dtype_code": 2,
+      "sha256": "3df5aad75a6602129ef53cf5a3af392d50d61306247b6572aaf021e82a499c51"
+    }
+  ]
+}
