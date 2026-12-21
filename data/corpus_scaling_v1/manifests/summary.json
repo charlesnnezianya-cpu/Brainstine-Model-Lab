@@ -1,0 +1,198 @@
+{
+  "pool_audit": {
+    "train_docs": 6515,
+    "val_docs": 322,
+    "test_docs": 243,
+    "train_subjects_covered": 49,
+    "val_subjects_covered": 48,
+    "test_subjects_covered": 47,
+    "total_canonical_subjects": 49,
+    "skipped_duplicates_within_split": 80,
+    "skipped_cross_split_conflicts": 34,
+    "verified_cross_split_overlap": 0,
+    "loaded_by_origin": {
+      "p19_train": 5812,
+      "p19_val": 290,
+      "p19_test": 203,
+      "c1b_train": 703,
+      "c1b_val": 32,
+      "c1b_test": 40
+    }
+  },
+  "subsets": {
+    "train_strat_490_seed42": {
+      "split": "train",
+      "seed": 42,
+      "selected_docs": 490,
+      "unique_doc_ids": 490,
+      "duplicate_doc_ids": 0,
+      "duplicate_sha256": 0,
+      "subjects_covered": 49,
+      "total_canonical_subjects": 49,
+      "missing_canonical_subjects": [],
+      "manifest_sha256": "7a9e5017e107a24d0779dafa437e18a1a2eab99d2eb7ce951db9eeb26b39d96a",
+      "per_pillar_docs": {
+        "everyday_knowledge": 53,
+        "fundamental_sciences": 103,
+        "humanities_and_social_sciences": 82,
+        "language_and_creative": 73,
+        "practical_and_professional": 85,
+        "technology_and_engineering": 94
+      },
+      "per_license_docs": {
+        "CC-BY-SA-4.0": 464,
+        "CC0-1.0": 26
+      }
+    },
+    "train_strat_490_seed137": {
+      "split": "train",
+      "seed": 137,
+      "selected_docs": 490,
+      "unique_doc_ids": 490,
+      "duplicate_doc_ids": 0,
+      "duplicate_sha256": 0,
+      "subjects_covered": 49,
+      "total_canonical_subjects": 49,
+      "missing_canonical_subjects": [],
+      "manifest_sha256": "516db9cff150365265eab2ad6cbe5c3f92f9ae9fe1b059d0798e39fc8597293e",
+      "per_pillar_docs": {
+        "everyday_knowledge": 53,
+        "fundamental_sciences": 103,
+        "humanities_and_social_sciences": 83,
+        "language_and_creative": 72,
+        "practical_and_professional": 85,
+        "technology_and_engineering": 94
+      },
+      "per_license_docs": {
+        "CC-BY-SA-4.0": 459,
+        "CC0-1.0": 31
+      }
+    },
+    "train_strat_1200_seed42": {
+      "split": "train",
+      "seed": 42,
+      "selected_docs": 1200,
+      "unique_doc_ids": 1200,
+      "duplicate_doc_ids": 0,
+      "duplicate_sha256": 0,
+      "subjects_covered": 49,
+      "total_canonical_subjects": 49,
+      "missing_canonical_subjects": [],
+      "manifest_sha256": "fe45c5e75175da8921463c626e7ae99b07223a3df9b7767c373d12f32a59aa32",
+      "per_pillar_docs": {
+        "everyday_knowledge": 104,
+        "fundamental_sciences": 271,
+        "humanities_and_social_sciences": 217,
+        "language_and_creative": 144,
+        "practical_and_professional": 218,
+        "technology_and_engineering": 246
+      },
+      "per_license_docs": {
+        "CC-BY-SA-4.0": 1147,
+        "CC0-1.0": 53
+      }
+    },
+    "train_strat_2400_seed42": {
+      "split": "train",
+      "seed": 42,
+      "selected_docs": 2400,
+      "unique_doc_ids": 2400,
+      "duplicate_doc_ids": 0,
+      "duplicate_sha256": 0,
+      "subjects_covered": 49,
+      "total_canonical_subjects": 49,
+      "missing_canonical_subjects": [],
+      "manifest_sha256": "2746c8918a6d4ea9ef386ddb7b997b1edae45175b4bb1bc1a1361de70cced2ae",
+      "per_pillar_docs": {
+        "everyday_knowledge": 206,
+        "fundamental_sciences": 575,
+        "humanities_and_social_sciences": 471,
+        "language_and_creative": 255,
+        "practical_and_professional": 412,
+        "technology_and_engineering": 481
+      },
+      "per_license_docs": {
+        "CC-BY-SA-4.0": 2290,
+        "CC0-1.0": 110
+      }
+    },
+    "train_full_seed42": {
+      "split": "train",
+      "seed": 42,
+      "selected_docs": 6515,
+      "unique_doc_ids": 6515,
+      "duplicate_doc_ids": 0,
+      "duplicate_sha256": 0,
+      "subjects_covered": 49,
+      "total_canonical_subjects": 49,
+      "missing_canonical_subjects": [],
+      "manifest_sha256": "329a44e10b17ede4744ab5b31cbacc570f4153442265a60b76de41cd3ef9cd14",
+      "per_pillar_docs": {
+        "everyday_knowledge": 2567,
+        "fundamental_sciences": 1570,
+        "humanities_and_social_sciences": 659,
+        "language_and_creative": 308,
+        "practical_and_professional": 466,
+        "technology_and_engineering": 945
+      },
+      "per_license_docs": {
+        "CC-BY-SA-4.0": 6326,
+        "CC0-1.0": 189
+      }
+    },
+    "val_full_seed42": {
+      "split": "val",
+      "seed": 42,
+      "selected_docs": 322,
+      "unique_doc_ids": 322,
+      "duplicate_doc_ids": 0,
+      "duplicate_sha256": 0,
+      "subjects_covered": 48,
+      "total_canonical_subjects": 49,
+      "missing_canonical_subjects": [
+        "artificial_intelligence"
+      ],
+      "manifest_sha256": "e606e16dd62ad8d7497d285792178243ff03c3eefe8de0d8e686dfdade18c13a",
+      "per_pillar_docs": {
+        "everyday_knowledge": 32,
+        "fundamental_sciences": 112,
+        "humanities_and_social_sciences": 49,
+        "language_and_creative": 37,
+        "practical_and_professional": 39,
+        "technology_and_engineering": 53
+      },
+      "per_license_docs": {
+        "CC-BY-SA-4.0": 295,
+        "CC0-1.0": 27
+      }
+    },
+    "test_full_seed42": {
+      "split": "test",
+      "seed": 42,
+      "selected_docs": 243,
+      "unique_doc_ids": 243,
+      "duplicate_doc_ids": 0,
+      "duplicate_sha256": 0,
+      "subjects_covered": 47,
+      "total_canonical_subjects": 49,
+      "missing_canonical_subjects": [
+        "linguistics",
+        "music_theory"
+      ],
+      "manifest_sha256": "e6f28561328275c06155fcc0d5aa4834b87bf0c1404696f92e95174982d4fa0a",
+      "per_pillar_docs": {
+        "everyday_knowledge": 32,
+        "fundamental_sciences": 72,
+        "humanities_and_social_sciences": 39,
+        "language_and_creative": 18,
+        "practical_and_professional": 27,
+        "technology_and_engineering": 55
+      },
+      "per_license_docs": {
+        "CC-BY-SA-4.0": 235,
+        "CC0-1.0": 8
+      }
+    }
+  },
+  "repeatability_verified": true
+}

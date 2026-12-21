@@ -1,0 +1,142 @@
+{
+  "manifest_version": "brainstine_frontier_multimodal_registry_v1",
+  "total_unique_parameters_across_8_models": 296427883280,
+  "shared_components_double_counted": false,
+  "any_frontier_model_trained": false,
+  "models": {
+    "dense_70b": {
+      "model_id": "dense_70b",
+      "display_name": "Brainstine Dense LM (70B)",
+      "modality": "text",
+      "operation": "understanding_and_generation",
+      "architecture_version": "brainstine_dense_70b_v1",
+      "total_params": 70599843840,
+      "active_params": 70599843840,
+      "shared_component_note": "Standalone untied dense backbone (80L, 64Q/8KV GQA, SwiGLU).",
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null
+    },
+    "moe_200b": {
+      "model_id": "moe_200b",
+      "display_name": "Brainstine Sparse MoE LM (200B total / 64E / 8A)",
+      "modality": "text",
+      "operation": "understanding_and_generation",
+      "architecture_version": "brainstine_moe_200b_64e_8a_v1",
+      "total_params": 200207372288,
+      "active_params": 28450623488,
+      "shared_component_note": "With 8/64 experts active per token, routed active params alone equal 24,536,678,400 (12.50% of routed).",
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null
+    },
+    "vision_2b": {
+      "model_id": "vision_2b",
+      "display_name": "Brainstine Vision Encoder (2B)",
+      "modality": "image",
+      "operation": "understanding",
+      "architecture_version": "brainstine_frontier_vision_2b_v1",
+      "total_params": 2029750272,
+      "active_params": 2029750272,
+      "shared_component_note": "Shared spatial encoder reused by Video Understanding 3B.",
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null
+    },
+    "image_dit_5b": {
+      "model_id": "image_dit_5b",
+      "display_name": "Brainstine Image Generator DiT (5B)",
+      "modality": "image",
+      "operation": "generation",
+      "architecture_version": "brainstine_frontier_image_dit_5b_v1",
+      "total_params": 5047633984,
+      "active_params": 5047633984,
+      "shared_component_note": "Receives conditioning from Frontier Multimodal Bridge.",
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null
+    },
+    "video_understanding_3b": {
+      "model_id": "video_understanding_3b",
+      "display_name": "Brainstine Video Understanding (3B temporal)",
+      "modality": "video",
+      "operation": "understanding",
+      "architecture_version": "brainstine_frontier_video_understanding_3b_v1",
+      "total_params": 3027464193,
+      "active_params": 3027464193,
+      "shared_component_note": "Temporal+AV fusion only (3,027,464,193); shared Vision 2B (2,029,750,272) & Audio 1.5B accounted separately.",
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null
+    },
+    "video_dit_10b": {
+      "model_id": "video_dit_10b",
+      "display_name": "Brainstine Video Generator VDiT (10B)",
+      "modality": "video",
+      "operation": "generation",
+      "architecture_version": "brainstine_frontier_video_dit_10b_v1",
+      "total_params": 10212814912,
+      "active_params": 10212814912,
+      "shared_component_note": "10s @ 24-30 FPS spatio-temporal DiT.",
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null
+    },
+    "audio_encoder_1_5b": {
+      "model_id": "audio_encoder_1_5b",
+      "display_name": "Brainstine Audio Understanding Conformer (1.5B)",
+      "modality": "audio",
+      "operation": "understanding",
+      "architecture_version": "brainstine_frontier_audio_encoder_1_5b_v1",
+      "total_params": 1940496911,
+      "active_params": 1940496911,
+      "shared_component_note": "16-48 kHz Conformer; shared with Video Understanding AV fusion.",
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null
+    },
+    "audio_generator_3b": {
+      "model_id": "audio_generator_3b",
+      "display_name": "Brainstine Audio Generator (3B, 48 kHz)",
+      "modality": "audio",
+      "operation": "generation",
+      "architecture_version": "brainstine_frontier_audio_gen_3b_v1",
+      "total_params": 3362506880,
+      "active_params": 3362506880,
+      "shared_component_note": "48 kHz mel + discrete codec generator.",
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null
+    }
+  },
+  "memory_estimates_4k_ctx": {
+    "dense_70b": {
+      "total_params": 70599843840.0,
+      "active_params": 70599843840.0,
+      "weights_bf16_gib": 131.5,
+      "grads_bf16_gib": 131.5,
+      "adamw_states_mixed_gib": 789.01,
+      "estimated_full_train_gib_no_offload": 1052.02,
+      "estimated_infer_bf16_gib": 132.75,
+      "estimated_infer_int4_gib": 34.13,
+      "kv_cache_gib_at_seq_len": 1.25,
+      "seq_len": 4096,
+      "fits_free_colab_t4_16gb_train": false,
+      "fits_free_colab_t4_16gb_infer_bf16": false
+    },
+    "moe_200b": {
+      "total_params": 200207372288.0,
+      "active_params": 28450623488.0,
+      "weights_bf16_gib": 372.92,
+      "grads_bf16_gib": 372.92,
+      "adamw_states_mixed_gib": 2237.49,
+      "estimated_full_train_gib_no_offload": 2983.32,
+      "estimated_infer_bf16_gib": 374.17,
+      "estimated_infer_int4_gib": 94.48,
+      "kv_cache_gib_at_seq_len": 1.25,
+      "seq_len": 4096,
+      "fits_free_colab_t4_16gb_train": false,
+      "fits_free_colab_t4_16gb_infer_bf16": false
+    }
+  }
+}

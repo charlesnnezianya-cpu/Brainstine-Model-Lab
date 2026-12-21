@@ -1,7 +1,7 @@
 # Brainstine Model Lab — Verified Corpus Progress Report
 
-- **Generated (UTC):** `2026-12-20T22:01:01.554090+00:00`
-- **Dataset Directory:** `/app/applet/data/corpus_phase19_v1/shards`
+- **Generated (UTC):** `2026-12-21T13:15:08.844041+00:00`
+- **Dataset Directory:** `data/corpus_phase19_v1/shards`
 - **Authoritative Target:** **`10,000,000,000`** verified unique training tokens
 - **Verified Training Tokens:** **`21,674,599`** (0.216746% of 10B target)
 - **Verified Validation Tokens (excluded from target):** `1,308,858`
@@ -11,9 +11,9 @@
 - **Current Milestone:** `10,000,000` | **Next Milestone:** `100,000,000`
 - **Manifest Valid:** `True` | **Corrupted/Unverified Shards:** `0`
 - **Verified Shards:** train `42`, val `3`, test `2` (total `47`)
-- **Documents:** raw `0`, accepted `6419`, rejected `0`, duplicates `0`, unique train `5888`, unique val `318`, unique test `213`
-- **Storage Consumed:** `114,023,432` bytes (108.74 MiB)
-- **Available Disk Space:** `404,779,630,592` bytes (376.98 GiB)
+- **Documents:** raw `6419`, accepted `6419`, rejected `0`, duplicates `0`, unique train `5888`, unique val `318`, unique test `213`
+- **Storage Consumed:** `111,858,404` bytes (106.68 MiB)
+- **Available Disk Space:** `404,806,057,984` bytes (377.01 GiB)
 - **Last Acquisition Checkpoint:** `2026-12-20T21:49:53.456889+00:00`
 
 ## Official Milestones

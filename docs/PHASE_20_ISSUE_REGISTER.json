@@ -1,0 +1,103 @@
+{
+  "phase": 20,
+  "generated_at_utc": "2026-12-21T13:30:14Z",
+  "issues": [
+    {
+      "id": "P20-01",
+      "category": "code_defect",
+      "severity": "critical",
+      "title": "'What is a plaant?' and typo queries failed evidence retrieval & leaked incidental Cell/Agriculture chunks",
+      "root_cause": "Definition target extraction and typo correction did not safely normalize isolated high-confidence single-typo nouns like 'plaant' -> 'plant', and unboosted botany routing allowed general biology/agriculture chunks to outrank exact title matches.",
+      "files_fixed": [
+        "brainstine/knowledge.py",
+        "brainstine/task_router.py",
+        "tests/test_phase20_plant_preview.py"
+      ],
+      "status": "fixed_and_verified"
+    },
+    {
+      "id": "P20-02",
+      "category": "code_defect",
+      "severity": "high",
+      "title": "Preview server (server.ts) bypassed KnowledgeEngine or returned hardcoded stale Phase 7 model status",
+      "root_cause": "/api/generate did not route standard chat/tutor questions through KnowledgeEngine or propagate normalized_query/diagnostics, and /api/model/info & /api/readiness surfaced stale hardcoded metrics and invalid checkpoint assumptions.",
+      "files_fixed": [
+        "server.ts",
+        "src/App.tsx"
+      ],
+      "status": "fixed_and_verified"
+    },
+    {
+      "id": "P20-03",
+      "category": "code_defect",
+      "severity": "high",
+      "title": "KnowledgeDatabase._init_schema() mutated production SQLite DB SHA-256 on every read query",
+      "root_cause": "_init_schema() executed CREATE/DROP VIRTUAL TABLE _fts5_probe, PRAGMA journal_mode writes, schema_meta REPLACE, and general_knowledge backfill UPDATE on every connection open, altering brainstine_knowledge.db bytes on pure read/CLI ask calls.",
+      "files_fixed": [
+        "brainstine/knowledge.py",
+        "tests/test_phase20_plant_preview.py"
+      ],
+      "status": "fixed_and_verified"
+    },
+    {
+      "id": "P20-04",
+      "category": "corpus_integrity_defect",
+      "severity": "critical",
+      "title": "Missing data/corpus_phase19_v1/shards/splits/train_docs.jsonl broke anti-leakage checks, coverage audit, and --verify-only",
+      "root_cause": "2,243 wikipedia_en train docs were omitted from fetched/wikipedia_en_p19.jsonl in the archive, while all 5,888/5,888 train documents existed losslessly in train_0000..0041.bin; missing train_docs.jsonl caused verify_eval_suite_not_in_train to skip and build_domain_coverage_report to undercount.",
+      "files_fixed": [
+        "data/corpus_phase19_v1/shards/splits/train_docs.jsonl",
+        "data/corpus_phase19_v1/corpus_composition_report.json",
+        "data/corpus_phase19_v1/corpus_progress_report.json",
+        "data/corpus_phase19_v1/domain_coverage_report.json",
+        "brainstine/neural_eval_v2.py",
+        "brainstine/corpus_engineering.py"
+      ],
+      "status": "fixed_and_verified",
+      "verification": "5888/5888 exact SHA-256 ledger match; CC-BY-SA-4.0 source_url populated; immutable manifest.json SHA-256 preserved (9e944f545e89356cdd0b4705722cc4873bcee310f4f49b9cc198fd8d0584b5db); run_track01_pretraining.py --verify-only passes."
+    },
+    {
+      "id": "P20-05",
+      "category": "code_defect",
+      "severity": "medium",
+      "title": "verify_eval_suite_not_in_train could report ambiguous status when train_docs.jsonl was absent & raw_acquired_docs reported 0",
+      "root_cause": "verify_eval_suite_not_in_train lacked clean=False on missing split file, and compute_corpus_progress_report relied solely on records_read_total without accepted_docs fallback.",
+      "files_fixed": [
+        "brainstine/neural_eval_v2.py",
+        "brainstine/corpus_engineering.py",
+        "tests/test_general_intelligence.py"
+      ],
+      "status": "fixed_and_verified"
+    },
+    {
+      "id": "P20-06",
+      "category": "code_defect",
+      "severity": "medium",
+      "title": "Colab notebook had wrong manifest tokenizer SHA key and assumed absent step-400 anchor",
+      "root_cause": "manifest.json stores vocab_sha256 nested under manifest['tokenizer']['vocab_sha256'], not manifest['tokenizer_vocab_sha256'], and local workspace contains no step-400 checkpoint.",
+      "files_fixed": [
+        "notebooks/brainstine_track02_colab.ipynb",
+        "scripts/build_phase19_corpus.py"
+      ],
+      "status": "fixed_and_verified"
+    },
+    {
+      "id": "P20-07",
+      "category": "missing_external_artifact",
+      "severity": "high",
+      "title": "No .pt neural checkpoints or phase18_15domain_benchmark.json exist in container workspace",
+      "root_cause": "External training artifacts (.pt bundles across Phases 11-19 and artifacts/evals/phase18_15domain_benchmark.json) were not included in this CPU container workspace.",
+      "impact": "6 historical checkpoint/eval tests fail with FileNotFoundError/AssertionError; preview runs honestly with model_loaded=false backed by KnowledgeEngine; neural evaluation executed against step-0 random-init baseline pending Colab GPU run.",
+      "status": "documented_external_blocker_colab_ready"
+    },
+    {
+      "id": "P20-08",
+      "category": "environment_missing_remote",
+      "severity": "low",
+      "title": "No .git repository present in workspace",
+      "root_cause": "Workspace container was provisioned without .git directory.",
+      "impact": "Git commit/push skipped cleanly per Phase 20 Part J instructions.",
+      "status": "documented_not_applicable"
+    }
+  ]
+}

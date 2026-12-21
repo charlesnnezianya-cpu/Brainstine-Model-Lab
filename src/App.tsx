@@ -24,6 +24,9 @@ interface Message {
   content: string;
   provider?: string;
   latency?: number;
+  originalQuery?: string;
+  normalizedQuery?: string;
+  sources?: Array<{ title: string; license: string; source_name: string }>;
 }
 
 interface Provider {
@@ -136,6 +139,9 @@ export default function App() {
             content: data.text || data.reply,
             provider: data.provider,
             latency: data.latency_ms,
+            originalQuery: data.original_query,
+            normalizedQuery: data.normalized_query,
+            sources: Array.isArray(data.sources) ? data.sources : undefined,
           },
         ]);
       } else {
@@ -251,8 +257,14 @@ export default function App() {
         {/* System Health & Provider Selector */}
         <div className="flex items-center space-x-4">
           <div className="hidden md:flex items-center space-x-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-slate-300">Model Ready</span>
+            <span className={`w-2 h-2 rounded-full ${readiness?.knowledge_engine_ready || readiness?.model_loaded ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+            <span className="text-slate-300">
+              {readiness?.model_loaded
+                ? "Neural + KB Ready"
+                : readiness?.knowledge_engine_ready
+                  ? "Knowledge Engine Ready"
+                  : "Initializing"}
+            </span>
             <span className="text-slate-500 font-mono">(5.85M params)</span>
           </div>
 
@@ -363,9 +375,12 @@ export default function App() {
                       <div className="whitespace-pre-wrap">{msg.content}</div>
                     </div>
                     {msg.role === "assistant" && (
-                      <div className="flex items-center space-x-3 mt-1.5 text-xs text-slate-500 px-2 font-mono">
+                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-500 px-2 font-mono">
                         <span>Provider: <strong className="text-slate-400">{msg.provider || "brainstine"}</strong></span>
                         {msg.latency && <span>Latency: <strong className="text-slate-400">{msg.latency}ms</strong></span>}
+                        {msg.normalizedQuery && msg.originalQuery && msg.normalizedQuery !== msg.originalQuery && (
+                          <span>Interpreted as: <strong className="text-slate-400">{msg.normalizedQuery}</strong></span>
+                        )}
                       </div>
                     )}
                   </div>

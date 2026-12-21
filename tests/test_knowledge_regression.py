@@ -272,6 +272,31 @@ class TestKnowledgeEngineRegression(unittest.TestCase):
             self.assertEqual(ans_unsup.related_topics, [])
 
     @unittest.skipUnless(PROD_DB.is_file(), "Production knowledge database not present")
+    def test_plant_query_typo_robustness_and_preservation(self) -> None:
+        with KnowledgeDatabase(PROD_DB) as db:
+            engine = KnowledgeEngine(db)
+            # Correct query
+            ans_correct = engine.answer("What is a plant?")
+            self.assertEqual(ans_correct.evidence_status, "sufficient")
+            self.assertEqual(ans_correct.retrieved_evidence[0].title, "Plant")
+            self.assertEqual(ans_correct.original_query, "What is a plant?")
+            self.assertEqual(ans_correct.normalized_query, "What is a plant?")
+
+            # Typo query: "What is a plaant?"
+            ans_typo1 = engine.answer("What is a plaant?")
+            self.assertEqual(ans_typo1.evidence_status, "sufficient")
+            self.assertEqual(ans_typo1.retrieved_evidence[0].title, "Plant")
+            self.assertEqual(ans_typo1.original_query, "What is a plaant?")
+            self.assertEqual(ans_typo1.normalized_query, "What is a plant?")
+
+            # Typo query: "What is a plnat?"
+            ans_typo2 = engine.answer("What is a plnat?")
+            self.assertEqual(ans_typo2.evidence_status, "sufficient")
+            self.assertEqual(ans_typo2.retrieved_evidence[0].title, "Plant")
+            self.assertEqual(ans_typo2.original_query, "What is a plnat?")
+            self.assertEqual(ans_typo2.normalized_query, "What is a plant?")
+
+    @unittest.skipUnless(PROD_DB.is_file(), "Production knowledge database not present")
     def test_production_db_coverage_and_integrity(self) -> None:
         with KnowledgeDatabase(PROD_DB) as db:
             cov = db.get_knowledge_coverage_report()

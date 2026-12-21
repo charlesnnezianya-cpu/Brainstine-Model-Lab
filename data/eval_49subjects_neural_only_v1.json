@@ -1,0 +1,593 @@
+[
+  {
+    "probe_id": "s_math",
+    "subject": "mathematics",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: What is the derivative of x^3 with respect to x? Answer:",
+    "expected_keywords": [
+      "3x^2",
+      "3x2",
+      "3*x^2"
+    ],
+    "reference_completion": " 3x^2."
+  },
+  {
+    "probe_id": "s_stat",
+    "subject": "statistics",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: In a symmetric normal distribution, the mean equals the median and the",
+    "expected_keywords": [
+      "mode"
+    ],
+    "reference_completion": " mode."
+  },
+  {
+    "probe_id": "s_phys",
+    "subject": "physics",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: According to Newton's second law, force equals mass multiplied by",
+    "expected_keywords": [
+      "acceleration"
+    ],
+    "reference_completion": " acceleration."
+  },
+  {
+    "probe_id": "s_chem",
+    "subject": "chemistry",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: What is the atomic number of carbon? Answer:",
+    "expected_keywords": [
+      "6",
+      "six"
+    ],
+    "reference_completion": " 6."
+  },
+  {
+    "probe_id": "s_biol",
+    "subject": "biology",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: Which organelle is widely known as the powerhouse of eukaryotic cells? Answer:",
+    "expected_keywords": [
+      "mitochondria",
+      "mitochondrion"
+    ],
+    "reference_completion": " Mitochondria."
+  },
+  {
+    "probe_id": "s_bota",
+    "subject": "botany",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: Which pigment gives most green plant leaves their color and absorbs light? Answer:",
+    "expected_keywords": [
+      "chlorophyll"
+    ],
+    "reference_completion": " Chlorophyll."
+  },
+  {
+    "probe_id": "s_zool",
+    "subject": "zoology",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: Animals that maintain a constant internal body temperature are called warm-blooded or",
+    "expected_keywords": [
+      "endothermic",
+      "endotherms",
+      "homeothermic"
+    ],
+    "reference_completion": " endothermic."
+  },
+  {
+    "probe_id": "s_astr",
+    "subject": "astronomy",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: Which planet in our solar system is closest to the Sun? Answer:",
+    "expected_keywords": [
+      "mercury"
+    ],
+    "reference_completion": " Mercury."
+  },
+  {
+    "probe_id": "s_eart",
+    "subject": "earth_science",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: Molten rock beneath Earth's surface is called",
+    "expected_keywords": [
+      "magma"
+    ],
+    "reference_completion": " magma."
+  },
+  {
+    "probe_id": "s_envi",
+    "subject": "environmental_science",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: Which atmospheric gas traps outgoing infrared radiation as the primary human-driven greenhouse gas? Answer:",
+    "expected_keywords": [
+      "carbon dioxide",
+      "co2"
+    ],
+    "reference_completion": " Carbon dioxide."
+  },
+  {
+    "probe_id": "s_cs",
+    "subject": "computer_science",
+    "pillar": "technology_and_engineering",
+    "prompt": "Question: What is the worst-case time complexity of binary search on a sorted array of size n? Answer:",
+    "expected_keywords": [
+      "log",
+      "o(log n)"
+    ],
+    "reference_completion": " O(log n)."
+  },
+  {
+    "probe_id": "s_prog",
+    "subject": "programming",
+    "pillar": "technology_and_engineering",
+    "prompt": "In Python, the keyword used to handle an exception raised inside a try block is",
+    "expected_keywords": [
+      "except"
+    ],
+    "reference_completion": " except."
+  },
+  {
+    "probe_id": "s_swe",
+    "subject": "software_engineering",
+    "pillar": "technology_and_engineering",
+    "prompt": "Question: Automated tests that verify a single isolated function or class are called",
+    "expected_keywords": [
+      "unit"
+    ],
+    "reference_completion": " unit tests."
+  },
+  {
+    "probe_id": "s_ai",
+    "subject": "artificial_intelligence",
+    "pillar": "technology_and_engineering",
+    "prompt": "Question: A search algorithm that combines path cost g(n) with an admissible heuristic h(n) is called",
+    "expected_keywords": [
+      "a*",
+      "a-star",
+      "a star"
+    ],
+    "reference_completion": " A* search."
+  },
+  {
+    "probe_id": "s_ml",
+    "subject": "machine_learning",
+    "pillar": "technology_and_engineering",
+    "prompt": "Question: When a model memorizes training noise and fails to generalize to unseen data, it is called",
+    "expected_keywords": [
+      "overfitting",
+      "overfit"
+    ],
+    "reference_completion": " overfitting."
+  },
+  {
+    "probe_id": "s_robo",
+    "subject": "robotics",
+    "pillar": "technology_and_engineering",
+    "prompt": "Question: In robotics, devices that convert control signals into physical motion are called",
+    "expected_keywords": [
+      "actuators",
+      "actuator",
+      "motors"
+    ],
+    "reference_completion": " actuators."
+  },
+  {
+    "probe_id": "s_ee",
+    "subject": "electrical_engineering",
+    "pillar": "technology_and_engineering",
+    "prompt": "Question: Ohm's law states that voltage equals current multiplied by",
+    "expected_keywords": [
+      "resistance"
+    ],
+    "reference_completion": " resistance."
+  },
+  {
+    "probe_id": "s_me",
+    "subject": "mechanical_engineering",
+    "pillar": "technology_and_engineering",
+    "prompt": "Question: The ratio of output force to input force in a simple machine is called mechanical",
+    "expected_keywords": [
+      "advantage"
+    ],
+    "reference_completion": " advantage."
+  },
+  {
+    "probe_id": "s_ce",
+    "subject": "civil_engineering",
+    "pillar": "technology_and_engineering",
+    "prompt": "Question: A horizontal structural beam supported at both ends carries loads mainly through",
+    "expected_keywords": [
+      "bending",
+      "flexure"
+    ],
+    "reference_completion": " bending."
+  },
+  {
+    "probe_id": "s_hist",
+    "subject": "world_history",
+    "pillar": "humanities_and_social_sciences",
+    "prompt": "Question: Which ancient river valley civilization built the Great Pyramid of Giza? Answer:",
+    "expected_keywords": [
+      "egypt",
+      "egyptian"
+    ],
+    "reference_completion": " Ancient Egypt."
+  },
+  {
+    "probe_id": "s_geog",
+    "subject": "geography",
+    "pillar": "humanities_and_social_sciences",
+    "prompt": "Question: Which continent contains the Sahara Desert? Answer:",
+    "expected_keywords": [
+      "africa"
+    ],
+    "reference_completion": " Africa."
+  },
+  {
+    "probe_id": "s_econ",
+    "subject": "economics",
+    "pillar": "humanities_and_social_sciences",
+    "prompt": "Question: When demand rises while supply stays fixed, the market price typically",
+    "expected_keywords": [
+      "increases",
+      "rises",
+      "goes up",
+      "higher"
+    ],
+    "reference_completion": " rises."
+  },
+  {
+    "probe_id": "s_phil",
+    "subject": "philosophy",
+    "pillar": "humanities_and_social_sciences",
+    "prompt": "Question: The branch of philosophy that studies the nature of knowledge and belief is called",
+    "expected_keywords": [
+      "epistemology"
+    ],
+    "reference_completion": " epistemology."
+  },
+  {
+    "probe_id": "s_psyc",
+    "subject": "psychology",
+    "pillar": "humanities_and_social_sciences",
+    "prompt": "Question: Temporary storage used to hold and manipulate a few items in mind is called working",
+    "expected_keywords": [
+      "memory"
+    ],
+    "reference_completion": " memory."
+  },
+  {
+    "probe_id": "s_soci",
+    "subject": "sociology",
+    "pillar": "humanities_and_social_sciences",
+    "prompt": "Question: The lifelong process of learning a society's norms and values is called",
+    "expected_keywords": [
+      "socialization",
+      "socialisation"
+    ],
+    "reference_completion": " socialization."
+  },
+  {
+    "probe_id": "s_pols",
+    "subject": "political_science",
+    "pillar": "humanities_and_social_sciences",
+    "prompt": "Question: A system of government in which citizens elect representatives is called a representative",
+    "expected_keywords": [
+      "democracy",
+      "republic"
+    ],
+    "reference_completion": " democracy."
+  },
+  {
+    "probe_id": "s_law",
+    "subject": "law_civics",
+    "pillar": "humanities_and_social_sciences",
+    "prompt": "Question: The fundamental supreme legal charter outlining a nation's government is its",
+    "expected_keywords": [
+      "constitution"
+    ],
+    "reference_completion": " constitution."
+  },
+  {
+    "probe_id": "s_bus",
+    "subject": "business",
+    "pillar": "practical_and_professional",
+    "prompt": "Question: Total sales money collected before subtracting expenses is called",
+    "expected_keywords": [
+      "revenue",
+      "gross"
+    ],
+    "reference_completion": " revenue."
+  },
+  {
+    "probe_id": "s_entr",
+    "subject": "entrepreneurship",
+    "pillar": "practical_and_professional",
+    "prompt": "Question: An early simplified product built to test assumptions with customers is a minimum viable",
+    "expected_keywords": [
+      "product",
+      "mvp"
+    ],
+    "reference_completion": " product."
+  },
+  {
+    "probe_id": "s_acct",
+    "subject": "accounting",
+    "pillar": "practical_and_professional",
+    "prompt": "Question: In the fundamental accounting equation, assets equal liabilities plus",
+    "expected_keywords": [
+      "equity",
+      "capital"
+    ],
+    "reference_completion": " equity."
+  },
+  {
+    "probe_id": "s_fin",
+    "subject": "finance",
+    "pillar": "practical_and_professional",
+    "prompt": "Question: Spreading investments across different assets to lower risk is called",
+    "expected_keywords": [
+      "diversification",
+      "diversifying"
+    ],
+    "reference_completion": " diversification."
+  },
+  {
+    "probe_id": "s_agri",
+    "subject": "agriculture",
+    "pillar": "practical_and_professional",
+    "prompt": "Question: Planting different crops sequentially on the same field to preserve soil nutrients is crop",
+    "expected_keywords": [
+      "rotation"
+    ],
+    "reference_completion": " rotation."
+  },
+  {
+    "probe_id": "s_edu",
+    "subject": "education",
+    "pillar": "practical_and_professional",
+    "prompt": "Question: Ongoing checks during a lesson used to adjust teaching are called formative",
+    "expected_keywords": [
+      "assessment",
+      "assessments",
+      "evaluation"
+    ],
+    "reference_completion": " assessment."
+  },
+  {
+    "probe_id": "s_comm",
+    "subject": "communication",
+    "pillar": "practical_and_professional",
+    "prompt": "Question: Listening closely and paraphrasing to confirm understanding is called active",
+    "expected_keywords": [
+      "listening"
+    ],
+    "reference_completion": " listening."
+  },
+  {
+    "probe_id": "s_resm",
+    "subject": "research_methodology",
+    "pillar": "practical_and_professional",
+    "prompt": "Question: A study design where participants are randomly assigned to treatment or control groups is a randomized controlled",
+    "expected_keywords": [
+      "trial",
+      "experiment"
+    ],
+    "reference_completion": " trial."
+  },
+  {
+    "probe_id": "s_engl",
+    "subject": "english_language",
+    "pillar": "language_and_creative",
+    "prompt": "Question: An antonym for the adjective generous is",
+    "expected_keywords": [
+      "selfish",
+      "stingy",
+      "greedy",
+      "mean"
+    ],
+    "reference_completion": " stingy or selfish."
+  },
+  {
+    "probe_id": "s_gram",
+    "subject": "grammar",
+    "pillar": "language_and_creative",
+    "prompt": "Correct the verb tense: Yesterday the students walk to school. Corrected: Yesterday the students",
+    "expected_keywords": [
+      "walked"
+    ],
+    "reference_completion": " walked to school."
+  },
+  {
+    "probe_id": "s_ling",
+    "subject": "linguistics",
+    "pillar": "language_and_creative",
+    "prompt": "Question: The smallest meaningful unit in a language is called a",
+    "expected_keywords": [
+      "morpheme"
+    ],
+    "reference_completion": " morpheme."
+  },
+  {
+    "probe_id": "s_lit",
+    "subject": "literature",
+    "pillar": "language_and_creative",
+    "prompt": "Question: A figure of speech comparing two unlike things using the word like or as is a",
+    "expected_keywords": [
+      "simile"
+    ],
+    "reference_completion": " simile."
+  },
+  {
+    "probe_id": "s_writ",
+    "subject": "writing",
+    "pillar": "language_and_creative",
+    "prompt": "Question: The sentence that states the central argument of an essay is the",
+    "expected_keywords": [
+      "thesis"
+    ],
+    "reference_completion": " thesis statement."
+  },
+  {
+    "probe_id": "s_art",
+    "subject": "art",
+    "pillar": "language_and_creative",
+    "prompt": "Question: Red, yellow, and blue are traditionally known as the primary",
+    "expected_keywords": [
+      "colors",
+      "colours",
+      "color"
+    ],
+    "reference_completion": " colors."
+  },
+  {
+    "probe_id": "s_mus",
+    "subject": "music_theory",
+    "pillar": "language_and_creative",
+    "prompt": "Question: Three or more distinct musical notes sounded together form a",
+    "expected_keywords": [
+      "chord"
+    ],
+    "reference_completion": " chord."
+  },
+  {
+    "probe_id": "s_des",
+    "subject": "design",
+    "pillar": "language_and_creative",
+    "prompt": "Question: Strong difference between dark text and a light background improves visual",
+    "expected_keywords": [
+      "contrast",
+      "readability",
+      "legibility"
+    ],
+    "reference_completion": " contrast."
+  },
+  {
+    "probe_id": "s_gk",
+    "subject": "general_knowledge",
+    "pillar": "everyday_knowledge",
+    "prompt": "Question: How many months in a standard calendar year have 31 days? Answer:",
+    "expected_keywords": [
+      "7",
+      "seven"
+    ],
+    "reference_completion": " Seven."
+  },
+  {
+    "probe_id": "s_esci",
+    "subject": "everyday_science",
+    "pillar": "everyday_knowledge",
+    "prompt": "Question: At standard sea-level pressure, pure water boils at 100 degrees",
+    "expected_keywords": [
+      "celsius",
+      "centigrade"
+    ],
+    "reference_completion": " Celsius."
+  },
+  {
+    "probe_id": "s_ps",
+    "subject": "problem_solving",
+    "pillar": "everyday_knowledge",
+    "prompt": "Premise: Every bicycle has two wheels. Sam counts 14 wheels on bicycles. Number of bicycles:",
+    "expected_keywords": [
+      "7",
+      "seven"
+    ],
+    "reference_completion": " 7."
+  },
+  {
+    "probe_id": "s_ptec",
+    "subject": "practical_technology",
+    "pillar": "everyday_knowledge",
+    "prompt": "Question: Creating a separate copy of important files to protect against loss is called a",
+    "expected_keywords": [
+      "backup",
+      "back up"
+    ],
+    "reference_completion": " backup."
+  },
+  {
+    "probe_id": "s_dlit",
+    "subject": "digital_literacy",
+    "pillar": "everyday_knowledge",
+    "prompt": "Question: A deceptive email trying to steal passwords or bank details is known as",
+    "expected_keywords": [
+      "phishing"
+    ],
+    "reference_completion": " phishing."
+  },
+  {
+    "probe_id": "s_emat",
+    "subject": "everyday_mathematics",
+    "pillar": "everyday_knowledge",
+    "prompt": "Question: If an item costs 40 dollars and is discounted by 25 percent, the sale price is",
+    "expected_keywords": [
+      "30",
+      "thirty"
+    ],
+    "reference_completion": " 30 dollars."
+  },
+  {
+    "probe_id": "x_reas_1",
+    "subject": "problem_solving",
+    "pillar": "everyday_knowledge",
+    "prompt": "If Maya finishes before Liam, and Liam finishes before Noah, who finishes first? Answer:",
+    "expected_keywords": [
+      "maya"
+    ],
+    "reference_completion": " Maya."
+  },
+  {
+    "probe_id": "x_reas_2",
+    "subject": "problem_solving",
+    "pillar": "everyday_knowledge",
+    "prompt": "All oaks are trees. All trees need sunlight. Therefore, all oaks need",
+    "expected_keywords": [
+      "sunlight",
+      "light"
+    ],
+    "reference_completion": " sunlight."
+  },
+  {
+    "probe_id": "x_inst_1",
+    "subject": "communication",
+    "pillar": "practical_and_professional",
+    "prompt": "Instruction: Reply with only the word green. Response:",
+    "expected_keywords": [
+      "green"
+    ],
+    "reference_completion": " green"
+  },
+  {
+    "probe_id": "x_inst_2",
+    "subject": "communication",
+    "pillar": "practical_and_professional",
+    "prompt": "Instruction: Answer yes or no. Is a week seven days long? Response:",
+    "expected_keywords": [
+      "yes"
+    ],
+    "reference_completion": " Yes"
+  },
+  {
+    "probe_id": "x_math_1",
+    "subject": "everyday_mathematics",
+    "pillar": "everyday_knowledge",
+    "prompt": "Question: A box holds 6 apples. How many apples are in 8 boxes? Answer:",
+    "expected_keywords": [
+      "48"
+    ],
+    "reference_completion": " 48."
+  },
+  {
+    "probe_id": "x_math_2",
+    "subject": "mathematics",
+    "pillar": "fundamental_sciences",
+    "prompt": "Question: What is the square root of 144? Answer:",
+    "expected_keywords": [
+      "12",
+      "twelve"
+    ],
+    "reference_completion": " 12."
+  }
+]

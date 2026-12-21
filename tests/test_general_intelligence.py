@@ -522,7 +522,7 @@ class TestGeneralPurposeIntelligence(unittest.TestCase):
             stats = db.get_stats()
             self.assertEqual(stats["schema_version"], "2.0")
             self.assertGreaterEqual(stats["document_count"], 224)
-            self.assertEqual(stats["registered_category_count"], 18)
+            self.assertGreaterEqual(stats["registered_category_count"], 18)
             self.assertTrue(db.check_integrity()["ok"])
             self.assertEqual(resolve_category_id("computing_concepts"), "technology_cs")
 

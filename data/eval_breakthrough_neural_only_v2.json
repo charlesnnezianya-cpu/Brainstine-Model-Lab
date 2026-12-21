@@ -1,0 +1,255 @@
+[
+  {
+    "prompt_id": "lang_1",
+    "category": "language_understanding",
+    "prompt": "Complete the sentence logically: When the sun sets behind the distant hills, the sky grows",
+    "expected_keywords": [
+      "dark",
+      "night",
+      "orange",
+      "red",
+      "dim",
+      "twilight",
+      "evening"
+    ],
+    "reference_completion": " dark and the stars gradually appear overhead."
+  },
+  {
+    "prompt_id": "lang_2",
+    "category": "language_understanding",
+    "prompt": "Complete the sentence logically: Reading books regularly helps students improve their",
+    "expected_keywords": [
+      "vocabulary",
+      "reading",
+      "writing",
+      "knowledge",
+      "comprehension",
+      "skills"
+    ],
+    "reference_completion": " vocabulary and comprehension skills over time."
+  },
+  {
+    "prompt_id": "lang_3",
+    "category": "language_understanding",
+    "prompt": "A synonym for the word rapid is",
+    "expected_keywords": [
+      "fast",
+      "quick",
+      "swift",
+      "speedy"
+    ],
+    "reference_completion": " fast or quick."
+  },
+  {
+    "prompt_id": "math_1",
+    "category": "mathematics",
+    "prompt": "Question: What is 17 plus 25? Answer:",
+    "expected_keywords": [
+      "42"
+    ],
+    "reference_completion": " 42."
+  },
+  {
+    "prompt_id": "math_2",
+    "category": "mathematics",
+    "prompt": "Question: Solve for x if 3x + 6 = 21. Answer: x =",
+    "expected_keywords": [
+      "5"
+    ],
+    "reference_completion": " 5."
+  },
+  {
+    "prompt_id": "math_3",
+    "category": "mathematics",
+    "prompt": "Question: What is the derivative of x^2 with respect to x? Answer:",
+    "expected_keywords": [
+      "2x",
+      "2*x"
+    ],
+    "reference_completion": " 2x."
+  },
+  {
+    "prompt_id": "sci_1",
+    "category": "science",
+    "prompt": "Question: What gas do green plants absorb during photosynthesis? Answer:",
+    "expected_keywords": [
+      "carbon dioxide",
+      "co2"
+    ],
+    "reference_completion": " Carbon dioxide."
+  },
+  {
+    "prompt_id": "sci_2",
+    "category": "science",
+    "prompt": "Question: What is the chemical symbol for water? Answer:",
+    "expected_keywords": [
+      "h2o"
+    ],
+    "reference_completion": " H2O."
+  },
+  {
+    "prompt_id": "sci_3",
+    "category": "science",
+    "prompt": "Question: What force keeps planets orbiting the Sun? Answer:",
+    "expected_keywords": [
+      "gravity",
+      "gravitational"
+    ],
+    "reference_completion": " Gravity."
+  },
+  {
+    "prompt_id": "reas_1",
+    "category": "reasoning",
+    "prompt": "Premise: All mammals are warm-blooded. Premise: Whales are mammals. Conclusion: Whales are",
+    "expected_keywords": [
+      "warm-blooded",
+      "warm blooded"
+    ],
+    "reference_completion": " warm-blooded."
+  },
+  {
+    "prompt_id": "reas_2",
+    "category": "reasoning",
+    "prompt": "If Alice is taller than Bob, and Bob is taller than Carol, the tallest person is",
+    "expected_keywords": [
+      "alice"
+    ],
+    "reference_completion": " Alice."
+  },
+  {
+    "prompt_id": "reas_3",
+    "category": "reasoning",
+    "prompt": "A jar has 10 red marbles and 0 blue marbles. Picking one at random must give a",
+    "expected_keywords": [
+      "red"
+    ],
+    "reference_completion": " red marble."
+  },
+  {
+    "prompt_id": "prog_1",
+    "category": "programming",
+    "prompt": "In Python, the keyword used to define a function is",
+    "expected_keywords": [
+      "def"
+    ],
+    "reference_completion": " def."
+  },
+  {
+    "prompt_id": "prog_2",
+    "category": "programming",
+    "prompt": "What does print(2 + 3 * 4) output in Python? Output:",
+    "expected_keywords": [
+      "14"
+    ],
+    "reference_completion": " 14."
+  },
+  {
+    "prompt_id": "prog_3",
+    "category": "programming",
+    "prompt": "A loop that iterates while a condition remains true uses the keyword",
+    "expected_keywords": [
+      "while"
+    ],
+    "reference_completion": " while."
+  },
+  {
+    "prompt_id": "inst_1",
+    "category": "instruction_following",
+    "prompt": "Instruction: Reply with only the color of a clear daytime sky. Response:",
+    "expected_keywords": [
+      "blue"
+    ],
+    "reference_completion": " Blue"
+  },
+  {
+    "prompt_id": "inst_2",
+    "category": "instruction_following",
+    "prompt": "Instruction: Repeat the single word apple. Response:",
+    "expected_keywords": [
+      "apple"
+    ],
+    "reference_completion": " apple"
+  },
+  {
+    "prompt_id": "inst_3",
+    "category": "instruction_following",
+    "prompt": "Instruction: Answer yes or no. Is ice frozen water? Response:",
+    "expected_keywords": [
+      "yes"
+    ],
+    "reference_completion": " Yes"
+  },
+  {
+    "prompt_id": "gen_1",
+    "category": "general_knowledge",
+    "prompt": "Question: Which ocean is the largest on Earth? Answer:",
+    "expected_keywords": [
+      "pacific"
+    ],
+    "reference_completion": " The Pacific Ocean."
+  },
+  {
+    "prompt_id": "gen_2",
+    "category": "general_knowledge",
+    "prompt": "Question: How many continents are commonly recognized on Earth? Answer:",
+    "expected_keywords": [
+      "seven",
+      "7"
+    ],
+    "reference_completion": " Seven."
+  },
+  {
+    "prompt_id": "gen_3",
+    "category": "general_knowledge",
+    "prompt": "Question: In what season do deciduous trees usually shed their leaves? Answer:",
+    "expected_keywords": [
+      "autumn",
+      "fall"
+    ],
+    "reference_completion": " Autumn."
+  },
+  {
+    "prompt_id": "gram_1",
+    "category": "grammar_structure",
+    "prompt": "The children plays outside every afternoon. Corrected sentence: The children",
+    "expected_keywords": [
+      "play"
+    ],
+    "reference_completion": " play outside every afternoon."
+  },
+  {
+    "prompt_id": "gram_2",
+    "category": "grammar_structure",
+    "prompt": "Yesterday she go to the library. Past tense verb: Yesterday she",
+    "expected_keywords": [
+      "went"
+    ],
+    "reference_completion": " went to the library."
+  },
+  {
+    "prompt_id": "gram_3",
+    "category": "grammar_structure",
+    "prompt": "One mouse, two",
+    "expected_keywords": [
+      "mice"
+    ],
+    "reference_completion": " mice."
+  },
+  {
+    "prompt_id": "gram_4",
+    "category": "grammar_structure",
+    "prompt": "An apple and a",
+    "expected_keywords": [
+      "pear",
+      "banana",
+      "orange",
+      "book",
+      "cup",
+      "cat",
+      "dog",
+      "tree",
+      "hat"
+    ],
+    "reference_completion": " banana."
+  }
+]

@@ -330,6 +330,12 @@ _SUBJECT_TO_CATEGORY_ALIAS: Dict[str, str] = {
     "tv_seasons_episodes": "films_television",
     "tv_episodes": "films_television",
     "media": "films_television",
+    "botany": "botany",
+    "zoology": "zoology",
+    "agriculture": "agriculture",
+    "environmental_science": "environmental_science",
+    "flora": "botany",
+    "fauna": "zoology",
 }
 
 # Lightweight keyword lexicons used when a document has no explicit subject metadata.
@@ -910,6 +916,202 @@ def _infer_source_quality_score(
 
 
 
+_GLOBAL_VOCAB_CACHE: Optional[Tuple[Set[str], Set[str]]] = None
+_DB_SHA_CACHE: Dict[str, Tuple[float, int, str]] = {}
+
+
+def _get_db_file_sha256(db_path: Path) -> Optional[str]:
+    if str(db_path) == ":memory:" or not db_path.is_file():
+        return None
+    try:
+        st = db_path.stat()
+        key = str(db_path.resolve())
+        cached = _DB_SHA_CACHE.get(key)
+        if cached and cached[0] == st.st_mtime and cached[1] == st.st_size:
+            return cached[2]
+        h = hashlib.sha256()
+        with db_path.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                h.update(chunk)
+        digest = h.hexdigest()
+        _DB_SHA_CACHE[key] = (st.st_mtime, st.st_size, digest)
+        return digest
+    except OSError:
+        return None
+
+
+def _get_query_normalization_vocab(db: Optional[KnowledgeDatabase] = None) -> Tuple[Set[str], Set[str]]:
+    global _GLOBAL_VOCAB_CACHE
+    if _GLOBAL_VOCAB_CACHE is not None and len(_GLOBAL_VOCAB_CACHE[0]) > 500:
+        return _GLOBAL_VOCAB_CACHE
+
+    # High-confidence domain/concept/query words allowed as typo correction targets
+    correction_targets: Set[str] = {
+        "plant", "plants", "science", "scientific", "law", "laws", "cell", "cells",
+        "photosynthesis", "chloroplast", "chloroplasts", "chlorophyll", "mitochondria",
+        "energy", "gravity", "gravitation", "dna", "rna", "protein", "proteins",
+        "enzyme", "enzymes", "ecosystem", "ecosystems", "evolution", "neuron", "neurons",
+        "fertilization", "zygote", "gamete", "mitosis", "meiosis", "respiration",
+        "atom", "atoms", "molecule", "molecules", "electron", "proton", "neutron",
+        "acid", "base", "thermodynamics", "entropy", "quantum", "doppler", "newton",
+        "ohm", "voltage", "botany", "zoology", "biology", "chemistry", "physics",
+        "geology", "astronomy", "mathematics", "algebra", "geometry", "calculus",
+        "trigonometry", "probability", "statistics", "algorithm", "algorithms",
+        "python", "javascript", "typescript", "database", "history", "geography",
+        "ethics", "philosophy", "economics", "grammar", "syntax", "agriculture",
+        "education", "language", "literature", "psychology", "sociology", "robotics",
+        "what", "where", "when", "why", "how", "define", "explain", "compare",
+    }
+
+    vocab: Set[str] = set(correction_targets) | {
+        "a", "an", "the", "is", "are", "was", "were", "who", "which", "definition",
+        "definitions", "explanation", "meaning", "mean", "means", "of", "in", "to",
+        "for", "with", "on", "at", "by", "from", "and", "or", "not", "no", "yes",
+        "can", "do", "does", "did", "will", "would", "could", "should", "all",
+        "some", "any", "each", "every", "most", "many", "few", "other", "another",
+        "such", "than", "as", "like", "into", "about", "between", "through", "after",
+        "before", "under", "over", "both", "either", "neither",
+        # Valid common words that must never be transformed into neighboring domain terms
+        "plan", "plans", "planning", "planned", "planner",
+        "plane", "planes", "planet", "planets", "planetary", "plain", "plains",
+        "planted", "planting", "planter", "play", "plays", "playing", "played",
+        "player", "players", "plate", "plates", "place", "places", "placed",
+        "pan", "pans", "pant", "pants", "paint", "paints", "painting", "call",
+        "calls", "called", "calling", "star", "stars", "stat", "stats", "heat",
+        "heart", "part", "parts", "path", "paths", "past", "post", "posts",
+        "form", "forms", "from", "work", "word", "words", "seed", "seeds",
+        "root", "roots", "leaf", "leaves", "stem", "stems", "tree", "trees",
+        "flower", "flowers", "animal", "animals", "prokaryote", "prokaryotes",
+        "prokaryotic", "eukaryote", "eukaryotes", "eukaryotic", "xylem", "phloem",
+        "stoichiometry", "organelle", "organelles", "ribosome", "ribosomes",
+        "chlorophyll", "sparkles", "brainstine",
+    }
+
+    target_db = db
+    if target_db is None and DEFAULT_DB_PATH.is_file():
+        try:
+            target_db = KnowledgeDatabase(DEFAULT_DB_PATH)
+        except Exception:
+            target_db = None
+
+    if target_db is not None:
+        try:
+            c = target_db._conn
+            rows = c.execute("SELECT DISTINCT title, subject, category_id FROM documents").fetchall()
+            for r in rows:
+                for col in ("title", "subject", "category_id"):
+                    val = r[col]
+                    if val:
+                        for w in _WORD_RE.findall(str(val).lower()):
+                            if len(w) >= 3:
+                                vocab.add(w)
+                                correction_targets.add(w)
+            chunk_rows = c.execute("SELECT text FROM chunks").fetchall()
+            for cr in chunk_rows:
+                for w in _WORD_RE.findall(str(cr["text"]).lower()):
+                    if len(w) >= 2:
+                        vocab.add(w)
+        except Exception:
+            pass
+
+    _GLOBAL_VOCAB_CACHE = (vocab, correction_targets)
+    return _GLOBAL_VOCAB_CACHE
+
+
+def _normalize_query_text(query: str, db: Optional[KnowledgeDatabase] = None) -> Tuple[str, List[str]]:
+    """Cautious, deterministic, local typo correction and query normalization.
+    Preserves technical terms, proper nouns, math, code identifiers, and valid English words.
+    Returns (normalized_query, notes).
+    """
+    if not isinstance(query, str) or not query.strip():
+        return query, []
+
+    notes: List[str] = []
+    vocab, correction_targets = _get_query_normalization_vocab(db)
+
+    def _levenshtein_distance_leq_one(s1: str, s2: str) -> bool:
+        if abs(len(s1) - len(s2)) > 1:
+            return False
+        if len(s1) > len(s2):
+            s1, s2 = s2, s1
+        diffs = 0
+        i = 0
+        j = 0
+        while i < len(s1) and j < len(s2):
+            if s1[i] == s2[j]:
+                i += 1
+                j += 1
+            else:
+                diffs += 1
+                if diffs > 1:
+                    return False
+                if len(s1) == len(s2):
+                    i += 1
+                    j += 1
+                else:
+                    j += 1
+        if j < len(s2):
+            diffs += 1
+        return diffs <= 1
+
+    def _get_corrections(word: str) -> Optional[str]:
+        lw = word.lower()
+        if lw in vocab or len(lw) < 4:
+            return None
+        # 1. Obvious repeated-letter typo (e.g. plaant -> plant, atomm -> atom, photosyntheesis -> photosynthesis)
+        for i in range(len(lw) - 1):
+            if lw[i] == lw[i + 1]:
+                cand = lw[:i] + lw[i + 1 :]
+                if cand in correction_targets:
+                    return cand
+                if i + 2 < len(lw) and lw[i] == lw[i + 2]:
+                    cand2 = lw[:i] + lw[i + 2 :]
+                    if cand2 in correction_targets:
+                        return cand2
+        # 2. Adjacent transposition typo (e.g. plnat -> plant, atmo -> atom)
+        trans_cands = []
+        for i in range(len(lw) - 1):
+            if lw[i] == lw[i + 1]:
+                continue
+            cand = list(lw)
+            cand[i], cand[i + 1] = cand[i + 1], cand[i]
+            c_str = "".join(cand)
+            if c_str in correction_targets and c_str not in trans_cands:
+                trans_cands.append(c_str)
+        if len(trans_cands) == 1:
+            return trans_cands[0]
+        # 3. Single edit-distance correction only for longer words (>= 6 chars) with unique high-confidence target
+        if len(lw) >= 6:
+            ed_cands = [
+                v
+                for v in correction_targets
+                if len(v) >= 5 and abs(len(v) - len(lw)) <= 1 and _levenshtein_distance_leq_one(lw, v)
+            ]
+            if len(ed_cands) == 1:
+                return ed_cands[0]
+        return None
+
+    words = _WORD_RE.findall(query)
+    normalized = query
+    corrected_any = False
+
+    for w in words:
+        if w.isdigit() or (w.isupper() and len(w) > 1) or "_" in w or any(c.isupper() for c in w[1:]):
+            continue
+        corr = _get_corrections(w)
+        if corr:
+            if w[0].isupper():
+                corr = corr.capitalize()
+            pattern = re.compile(rf"\b{re.escape(w)}\b")
+            normalized = pattern.sub(corr, normalized)
+            notes.append(f"Corrected typo '{w}' -> '{corr}'")
+            corrected_any = True
+
+    if corrected_any:
+        notes.insert(0, "Query normalized and corrected for spelling robustness.")
+    return normalized, notes
+
+
 def _escape_fts5_term(term: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9_]+", "", term.lower())
     if not cleaned:
@@ -1134,6 +1336,14 @@ def classify_query_intent(question: str) -> str:
     return "factual"
 
 
+_PASSIVE_PAST_EVENT_RE = re.compile(
+    r"^\s*(?:(?:independently|originally|first|widely|commonly|also|previously|historically|later|often|typically|mostly|traditionally)\s+)?"
+    r"(?:cultivated|domesticated|planted|grown|harvested|discovered|invented|built|created|used|established|"
+    r"founded|formed|born|developed|published|written|adopted|banned|introduced|studied|observed|measured|made|sold|bought)\b",
+    re.IGNORECASE,
+)
+
+
 def _sentence_is_definitional(sentence: str, target_phrase: str) -> Tuple[bool, float]:
     """Assess whether `sentence` genuinely defines/explains `target_phrase` (not an incidental mention)."""
     s_clean = re.sub(r"\s+", " ", sentence).strip()
@@ -1177,7 +1387,10 @@ def _sentence_is_definitional(sentence: str, target_phrase: str) -> Tuple[bool, 
     )
     m_lead = lead_pat.match(s_clean)
     if m_lead:
+        verb_used = m_lead.group(2).strip().lower()
         after_pred = m_lead.group(3)
+        if verb_used in ("was", "were") and _PASSIVE_PAST_EVENT_RE.match(after_pred):
+            return False, 0.0
         if not _INV_NAMING_AFTER_COPULA_RE.match(after_pred):
             return True, 1.0
 
@@ -1192,6 +1405,7 @@ def _sentence_is_definitional(sentence: str, target_phrase: str) -> Tuple[bool, 
     m_mod = mod_lead_pat.match(s_clean)
     if m_mod:
         prefix_mods = m_mod.group(1)
+        verb_used = m_mod.group(3).strip().lower()
         after_pred = m_mod.group(4)
         mod_words = {w.lower() for w in _WORD_RE.findall(prefix_mods)}
         bad_mod_words = {
@@ -1199,8 +1413,9 @@ def _sentence_is_definitional(sentence: str, target_phrase: str) -> Tuple[bool, 
             "into", "between", "among", "about", "as", "than", "like", "include", "includes",
             "including", "such", "that", "which", "who", "where", "when",
         }
-        if not (mod_words & bad_mod_words) and not _INV_NAMING_AFTER_COPULA_RE.match(after_pred):
-            return True, 0.92
+        if not (verb_used in ("was", "were") and _PASSIVE_PAST_EVENT_RE.match(after_pred)):
+            if not (mod_words & bad_mod_words) and not _INV_NAMING_AFTER_COPULA_RE.match(after_pred):
+                return True, 0.92
 
     # Secondary pattern: exact phrase in genuine subject position followed by definitional predicate.
     # Rejects object-of-preposition ("of an animal or plant are..."), list items, relative clauses,
@@ -1462,10 +1677,15 @@ class KnowledgeAnswer:
     retrieval_confidence: float = 0.0
     related_topics: List[str] = field(default_factory=list)
     multi_doc_synthesis: Optional[Dict[str, Any]] = None
+    original_query: Optional[str] = None
+    normalized_query: Optional[str] = None
+    diagnostics: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "question": self.question,
+            "original_query": self.original_query or self.question,
+            "normalized_query": self.normalized_query,
             "concepts": list(self.concepts),
             "answer": self.answer,
             "answer_mode": self.answer_mode,
@@ -1483,6 +1703,7 @@ class KnowledgeAnswer:
             "isolated_doc_ids": list(self.isolated_doc_ids) if self.isolated_doc_ids is not None else None,
             "retrieval_config": dict(self.retrieval_config),
             "notes": list(self.notes),
+            "diagnostics": dict(self.diagnostics) if self.diagnostics is not None else None,
         }
 
 
@@ -1660,20 +1881,35 @@ class KnowledgeDatabase:
         cur.execute("PRAGMA foreign_keys = ON;")
         cur.execute("PRAGMA busy_timeout = 10000;")
         if self._enable_wal:
-            cur.execute("PRAGMA journal_mode = WAL;")
-            cur.execute("PRAGMA synchronous = NORMAL;")
-        self._conn.commit()
+            current_mode = str(cur.execute("PRAGMA journal_mode;").fetchone()[0]).lower()
+            if current_mode != "wal":
+                cur.execute("PRAGMA journal_mode = WAL;")
+                cur.execute("PRAGMA synchronous = NORMAL;")
+                self._conn.commit()
+            else:
+                cur.execute("PRAGMA synchronous = NORMAL;")
 
     def _init_schema(self) -> None:
         cur = self._conn.cursor()
-        # Verify FTS5 availability loudly rather than silently degrading.
+        # Verify FTS5 availability cleanly in memory without mutating the persistent DB file.
         try:
-            cur.execute("CREATE VIRTUAL TABLE IF NOT EXISTS _fts5_probe USING fts5(x);")
-            cur.execute("DROP TABLE IF EXISTS _fts5_probe;")
+            probe_conn = sqlite3.connect(":memory:")
+            probe_conn.execute("CREATE VIRTUAL TABLE _fts5_probe USING fts5(x);")
+            probe_conn.close()
         except sqlite3.OperationalError as exc:
             raise KnowledgeError(
                 f"SQLite FTS5 extension is required by Brainstine KnowledgeDatabase: {exc}"
             ) from exc
+
+        existing_tables = {
+            r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table';").fetchall()
+        }
+        if {"schema_meta", "documents", "chunks", "chunks_fts", "knowledge_categories"}.issubset(existing_tables):
+            row = cur.execute(
+                "SELECT value FROM schema_meta WHERE key = 'schema_version'"
+            ).fetchone()
+            if row and str(row[0]) == str(SCHEMA_VERSION):
+                return
 
         cur.executescript(
             """
@@ -3594,6 +3830,9 @@ class KnowledgeRetriever:
         """
         if not isinstance(query, str) or not query.strip():
             return []
+        original_query = query.strip()
+        normalized_query, norm_notes = _normalize_query_text(original_query, self.db)
+        query = normalized_query
         if top_k <= 0:
             raise ValueError("top_k must be positive.")
 
@@ -4184,6 +4423,8 @@ def _select_best_evidence_sentences(
                 + 0.80 * exact_overlap
                 + def_bonus
                 + 0.35 * passage.combined_score
+                + (0.55 * passage.title_match if def_target else 0.0)
+                - (0.45 if (def_target and passage.title_match == 0.0) else 0.0)
                 - 0.03 * p_rank
                 - 0.008 * s_idx
                 - 0.02 * passage.chunk_index
@@ -4191,10 +4432,16 @@ def _select_best_evidence_sentences(
             scored.append((score, s_idx, sent, passage))
 
     scored.sort(key=lambda item: (-item[0], item[1]))
+    has_dedicated_article = bool(
+        def_target and any(p.title_match >= 0.85 and p.definition_match for p in passages)
+    )
     chosen: List[Tuple[str, RetrievedPassage]] = []
     for sc, _, sent, p in scored:
         if def_target and sc < 0.20 and chosen:
             break
+        # Do not append unrelated zero-title-match passages when a dedicated exact-title article already exists
+        if has_dedicated_article and p.title_match == 0.0 and len(chosen) >= 1:
+            continue
         chosen.append((sent, p))
         if len(chosen) >= max_sentences:
             break
@@ -4447,13 +4694,15 @@ class KnowledgeEngine:
         if not isinstance(question, str) or not question.strip():
             raise ValueError("Question must be a non-empty string.")
 
-        q = question.strip()
+        original_query = question.strip()
+        normalized_query, norm_notes = _normalize_query_text(original_query, self.db)
+        q = normalized_query
         query_intent = classify_query_intent(q)
         def_target = _extract_definition_target(q)
         comp_subjects = _extract_comparison_subjects(q) if query_intent == "comparison" else None
         concepts = self.identify_concepts(def_target if def_target else q)
         is_summary_request = bool(_SUMMARY_INTENT_RE.search(q))
-        notes: List[str] = []
+        notes: List[str] = list(norm_notes)
 
         # Dual-subject comparison retrieval: retrieve dedicated evidence for BOTH subjects!
         if comp_subjects is not None:
@@ -4508,7 +4757,9 @@ class KnowledgeEngine:
             }
             if comp_status == "insufficient":
                 return KnowledgeAnswer(
-                    question=q,
+                    question=original_query,
+                    original_query=original_query,
+                    normalized_query=normalized_query,
                     concepts=[subj_a, subj_b],
                     answer=(
                         f"Insufficient evidence in the internal knowledge database to compare "
@@ -4549,7 +4800,9 @@ class KnowledgeEngine:
             comp_conflicts = detect_evidence_conflicts(merged_comp)
             comp_conf = round(max((p.retrieval_confidence for p in merged_comp), default=0.0), 4)
             return KnowledgeAnswer(
-                question=q,
+                question=original_query,
+                original_query=original_query,
+                normalized_query=normalized_query,
                 concepts=[subj_a, subj_b],
                 answer="\n".join(lines),
                 answer_mode="extractive_only",
@@ -4599,6 +4852,17 @@ class KnowledgeEngine:
             )
         ][:max(top_k, 4 if (def_target and def_target in _AMBIGUOUS_TERM_SENSES) else top_k)]
 
+        # When a definition query has a dedicated exact-title article (and isn't a known multi-sense ambiguous word),
+        # exclude zero-title-match incidental documents so unrelated material (e.g. Agriculture for "What is a plant?") is not mixed in.
+        if (
+            def_target
+            and def_target not in _AMBIGUOUS_TERM_SENSES
+            and any(p.title_match >= 0.85 and p.definition_match for p in passages)
+        ):
+            dedicated_passages = [p for p in passages if p.title_match >= 0.85]
+            if len(dedicated_passages) >= 2 or (len(dedicated_passages) == 1 and len(dedicated_passages[0].text) >= 220):
+                passages = dedicated_passages
+
         evidence_status = self._evaluate_sufficiency(q, passages)
         conflicts = detect_evidence_conflicts(passages) if (evidence_status != "insufficient" and passages) else []
         sources = _unique_sources(passages) if evidence_status != "insufficient" else []
@@ -4640,8 +4904,49 @@ class KnowledgeEngine:
             "summary_requested": is_summary_request,
         }
 
+        db_stats = self.db.get_stats()
+        db_docs = int(db_stats.get("document_count", 0))
+        db_sha256 = _get_db_file_sha256(self.db.db_path)
+
+        def _build_diagnostics(
+            final_ans_text: str,
+            used_model: bool,
+            chosen_sentences: Sequence[str],
+            sufficiency_decision: str,
+        ) -> Dict[str, Any]:
+            return {
+                "original_query": original_query,
+                "normalized_query": normalized_query,
+                "normalization_notes": list(norm_notes),
+                "detected_intent": query_intent,
+                "definition_target": def_target,
+                "preferred_subjects": list(preferred_subjects) if preferred_subjects else [],
+                "preferred_categories": list(preferred_categories) if preferred_categories else [],
+                "database_path": str(self.db.db_path),
+                "database_sha256": db_sha256,
+                "database_document_count": db_docs,
+                "exact_title_matches": [
+                    p.title for p in raw_passages if p.title_match >= 0.85
+                ],
+                "top_retrieved_titles": [p.title for p in passages],
+                "top_retrieved_scores": [
+                    {
+                        "title": p.title,
+                        "chunk_id": p.chunk_id,
+                        "combined_score": round(p.combined_score, 4),
+                        "title_match": round(p.title_match, 4),
+                        "definition_match": bool(p.definition_match),
+                        "category_id": p.category_id,
+                    }
+                    for p in raw_passages[:6]
+                ],
+                "evidence_sufficiency_decision": sufficiency_decision,
+                "selected_evidence_sentences": list(chosen_sentences),
+                "final_answer": final_ans_text,
+                "model_used": used_model,
+            }
+
         if evidence_status == "insufficient" or not passages:
-            db_docs = self.db.get_stats()["document_count"]
             if db_docs == 0:
                 msg = (
                     "The internal knowledge database is currently empty. "
@@ -4658,7 +4963,9 @@ class KnowledgeEngine:
                     "Brainstine will not invent unsupported facts or present incidental mentions as an answer."
                 )
             return KnowledgeAnswer(
-                question=q,
+                question=original_query,
+                original_query=original_query,
+                normalized_query=normalized_query,
                 concepts=concepts,
                 answer=msg,
                 answer_mode="insufficient_evidence",
@@ -4676,6 +4983,7 @@ class KnowledgeEngine:
                 isolated_doc_ids=list(doc_ids) if doc_ids is not None else None,
                 retrieval_config=retrieval_cfg,
                 notes=["Refused to present weak or incidental mentions as grounded evidence."],
+                diagnostics=_build_diagnostics(msg, False, [], "insufficient"),
             )
 
         # Do NOT automatically summarize unless explicitly requested.
@@ -4684,6 +4992,10 @@ class KnowledgeEngine:
 
         model_raw: Optional[str] = None
         fallback_reason: Optional[str] = None
+        selected_pairs = _select_best_evidence_sentences(
+            q, passages, max_sentences=max_extractive_sentences
+        )
+        selected_sents = [sent for sent, _ in selected_pairs]
 
         if use_model and self.generator_fn is not None:
             context_block = self._build_evidence_context(passages)
@@ -4706,7 +5018,9 @@ class KnowledgeEngine:
                         conflict_lines = "\n".join(f"- {c.description}" for c in conflicts)
                         final_answer += f"\n\nConflicting evidence notice:\n{conflict_lines}"
                     return KnowledgeAnswer(
-                        question=q,
+                        question=original_query,
+                        original_query=original_query,
+                        normalized_query=normalized_query,
                         concepts=concepts,
                         answer=final_answer,
                         answer_mode="model_grounded",
@@ -4724,6 +5038,7 @@ class KnowledgeEngine:
                         isolated_doc_ids=list(doc_ids) if doc_ids is not None else None,
                         retrieval_config=retrieval_cfg,
                         notes=notes + ["Model output passed coherence and evidence-grounding checks."],
+                        diagnostics=_build_diagnostics(final_answer, True, selected_sents, evidence_status),
                     )
                 fallback_reason = reason
 
@@ -4740,7 +5055,9 @@ class KnowledgeEngine:
             notes.append("Returned direct extractive evidence from retrieved passages.")
 
         return KnowledgeAnswer(
-            question=q,
+            question=original_query,
+            original_query=original_query,
+            normalized_query=normalized_query,
             concepts=concepts,
             answer=extractive,
             answer_mode=mode,
@@ -4758,6 +5075,7 @@ class KnowledgeEngine:
             isolated_doc_ids=list(doc_ids) if doc_ids is not None else None,
             retrieval_config=retrieval_cfg,
             notes=notes,
+            diagnostics=_build_diagnostics(extractive, False, selected_sents, evidence_status),
         )
 
 

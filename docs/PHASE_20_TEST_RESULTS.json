@@ -1,0 +1,106 @@
+{
+  "phase": 20,
+  "generated_at_utc": "2026-12-21T13:30:14Z",
+  "python_executable": "/tmp/brainstine_test_venv/bin/python",
+  "torch_version": "2.16.0+cpu",
+  "git_repository_present": false,
+  "full_pytest_suite": {
+    "command": "PYTHONPATH=. /tmp/brainstine_test_venv/bin/python -m pytest tests/ -q --tb=short",
+    "collected": 255,
+    "passed": 240,
+    "skipped": 8,
+    "failed": 7,
+    "duration_seconds": 121.17,
+    "code_failures": 0,
+    "artifact_or_historical_failures": [
+      {
+        "test": "tests/test_phase13_expansion.py::TestPhase13ExpansionAndLearning::test_pretraining_progress_report_exists_and_completed",
+        "category": "missing_external_checkpoint",
+        "detail": "Missing data/corpus_phase13/progress_pilot_ckpt/brainstine_step_000010.pt in container workspace"
+      },
+      {
+        "test": "tests/test_phase15_pipeline.py::TestStorageQualityAndProgressReports::test_preserved_phase10_to_14_datasets_and_checkpoints",
+        "category": "missing_external_checkpoint",
+        "detail": "Missing data/corpus_phase13/progress_pilot_ckpt/brainstine_step_000010.pt"
+      },
+      {
+        "test": "tests/test_phase16.py::test_track02_colab_notebook_and_cpu_run_manifest",
+        "category": "historical_notebook_reference",
+        "detail": "Phase 16 test asserts notebook contains 'corpus_phase16_v1'; notebook legitimately upgraded to 'corpus_phase19_v1' in Phases 19-20"
+      },
+      {
+        "test": "tests/test_phase17.py::test_preserved_snapshots_and_phase17_artifacts_integrity",
+        "category": "missing_external_checkpoint",
+        "detail": "Missing artifacts/runs/track02_p16_v1/brainstine_step_000064.pt"
+      },
+      {
+        "test": "tests/test_phase18.py::test_15domain_benchmark_separation_and_saved_artifacts",
+        "category": "missing_external_artifact",
+        "detail": "Missing artifacts/evals/phase18_15domain_benchmark.json"
+      },
+      {
+        "test": "tests/test_phase18.py::test_immutable_snapshots_and_checkpoints_preserved",
+        "category": "missing_external_checkpoint",
+        "detail": "Missing artifacts/runs/track02_p16_v1/brainstine_step_000064.pt"
+      },
+      {
+        "test": "tests/test_phase19.py::test_inference_engine_sha_verification_and_raw_mode",
+        "category": "missing_external_checkpoint",
+        "detail": "Missing artifacts/runs/track03_p19_v1_continued/brainstine_step_000400.pt"
+      }
+    ]
+  },
+  "targeted_verification_runs": {
+    "phase20_plant_preview_and_knowledge_regression": {
+      "command": "PYTHONPATH=. /tmp/brainstine_test_venv/bin/python -m pytest tests/test_phase20_plant_preview.py tests/test_knowledge_regression.py -v",
+      "passed": 14,
+      "subtests_passed": 10,
+      "failed": 0
+    },
+    "phase19_tests": {
+      "passed": 6,
+      "failed": 1,
+      "failing_test": "test_inference_engine_sha_verification_and_raw_mode (missing external step-400 .pt checkpoint)"
+    },
+    "live_http_preview_server": {
+      "base_url": "http://127.0.0.1:3000",
+      "readiness_endpoint": {
+        "status": "ready",
+        "model_loaded": false,
+        "knowledge_engine_ready": true
+      },
+      "generate_plant_exact": {
+        "original_query": "What is a plant?",
+        "normalized_query": "What is a plant?",
+        "evidence_status": "sufficient",
+        "sources": ["Plant"]
+      },
+      "generate_plaant_typo": {
+        "original_query": "What is a plaant?",
+        "normalized_query": "What is a plant?",
+        "evidence_status": "sufficient",
+        "sources": ["Plant"]
+      },
+      "generate_plan_negative_control": {
+        "original_query": "What is a plan?",
+        "normalized_query": "What is a plan?",
+        "evidence_status": "insufficient",
+        "sources": []
+      },
+      "generate_martian_olympics_negative_control": {
+        "original_query": "Who won the 2099 Martian Olympics?",
+        "normalized_query": "Who won the 2099 Martian Olympics?",
+        "evidence_status": "insufficient",
+        "sources": []
+      },
+      "database_sha256_invariant_across_queries": true,
+      "database_sha256": "d57fe39d0b2f7cf6f70e5e169ca2222e9894fd59807ff959e13d1aab1c36bb5d"
+    },
+    "colab_gpu_preflight_and_notebook": {
+      "cli_verify_only_exit_code": 0,
+      "notebook_cells_verified_count": 4,
+      "tokenizer_sha_verified": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "cuda_fail_fast_guard_verified": true
+    }
+  }
+}

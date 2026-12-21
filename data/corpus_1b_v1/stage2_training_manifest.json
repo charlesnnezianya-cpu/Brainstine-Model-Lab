@@ -1,0 +1,136 @@
+{
+  "manifest_version": "brainstine_stage2_training_manifest_v1",
+  "generated_at_utc": "2026-12-21T14:46:33.144761+00:00",
+  "production_tokenizer": "tokenizer_v3",
+  "tokenizer_v3_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "tokenizer_v4_status": "experimental_kept_separate",
+  "arithmetic_reconciliation": {
+    "phase19_immutable_train_tokens": 21674599,
+    "master_report_runs_0_1_added_train_tokens": 1127837,
+    "master_report_cumulative_total": 22802436,
+    "frontier_report_runs_2_4_delta_train_tokens": 2205542,
+    "cumulative_new_since_phase19": 3333379,
+    "sqlite_ledger_new_train_tokens": 3333379,
+    "authoritative_total_unique_train_tokens": 25007978,
+    "discrepancy_root_cause": "The Frontier Report printed the cumulative addition since Phase 19 (3,333,379) alongside the previous Master total (22,802,436), instead of the incremental delta between Master and Frontier (2,205,542). Zero tokens were lost or fabricated: 21,674,599 + 1,127,837 = 22,802,436; 22,802,436 + 2,205,542 = 25,007,978.",
+    "exact_math_verified": true
+  },
+  "validation_tokens_total_excluded_from_train": 1452260,
+  "test_tokens_total_excluded_from_train": 1043351,
+  "corpus_1b_v1_audit": {
+    "total_docs": 775,
+    "splits": {
+      "test": {
+        "docs": 40,
+        "tokens": 148891
+      },
+      "train": {
+        "docs": 703,
+        "tokens": 3333379
+      },
+      "val": {
+        "docs": 32,
+        "tokens": 143402
+      }
+    },
+    "p19_overlap_docs": 0,
+    "cross_split_leak_docs": 0,
+    "missing_provenance_docs": 0,
+    "disallowed_license_docs": 0,
+    "high_repetition_docs": 0,
+    "non_ascii_heavy_docs": 0,
+    "stream_jsonl_sha256": "55f58a3fe3da1f4f574798b8ff1c55112d947863672361c4d3e6de193c4fc03a",
+    "phase19_manifest_sha256": "9e944f545e89356cdd0b4705722cc4873bcee310f4f49b9cc198fd8d0584b5db"
+  },
+  "subject_distribution_new_corpus": [
+    {
+      "subject": "computer_science",
+      "docs": 108,
+      "tokens": 631824
+    },
+    {
+      "subject": "physics",
+      "docs": 169,
+      "tokens": 595059
+    },
+    {
+      "subject": "medicine_health",
+      "docs": 105,
+      "tokens": 511197
+    },
+    {
+      "subject": "mathematics",
+      "docs": 108,
+      "tokens": 491347
+    },
+    {
+      "subject": "finance",
+      "docs": 49,
+      "tokens": 322412
+    },
+    {
+      "subject": "programming",
+      "docs": 63,
+      "tokens": 256085
+    },
+    {
+      "subject": "business",
+      "docs": 44,
+      "tokens": 195327
+    },
+    {
+      "subject": "language",
+      "docs": 31,
+      "tokens": 183598
+    },
+    {
+      "subject": "chemistry",
+      "docs": 31,
+      "tokens": 138629
+    },
+    {
+      "subject": "economics",
+      "docs": 28,
+      "tokens": 137573
+    },
+    {
+      "subject": "engineering",
+      "docs": 27,
+      "tokens": 121644
+    },
+    {
+      "subject": "literature",
+      "docs": 12,
+      "tokens": 40977
+    }
+  ],
+  "subject_gaps_to_prioritize_next": [
+    "biology",
+    "history",
+    "geography",
+    "law",
+    "philosophy",
+    "social_sciences",
+    "everyday_knowledge"
+  ],
+  "reproducible_data_mixing_config": {
+    "strategy": "temperature_balanced_subject_sampling",
+    "alpha": 0.5,
+    "document_boundary_masking": true,
+    "pad_token_id": 0,
+    "target_subject_batch_weights": {
+      "computer_science": 0.1278,
+      "physics": 0.124,
+      "medicine_health": 0.1149,
+      "mathematics": 0.1127,
+      "finance": 0.0913,
+      "programming": 0.0813,
+      "business": 0.071,
+      "language": 0.0689,
+      "chemistry": 0.0599,
+      "economics": 0.0596,
+      "engineering": 0.0561,
+      "literature": 0.0325
+    }
+  }
+}

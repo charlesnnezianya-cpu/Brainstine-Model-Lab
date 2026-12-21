@@ -1,0 +1,439 @@
+{
+  "report_version": "brainstine_master_baseline_v1",
+  "generated_at_utc": "2026-12-21T14:04:15.008120+00:00",
+  "environment": {
+    "python": "3.11.2",
+    "torch": "2.16.0+cpu",
+    "cuda_available": false,
+    "cpu_count": 2,
+    "ram_gib": {
+      "total_gib": 4.0,
+      "available_gib": 1.31
+    },
+    "git_initialized": false
+  },
+  "language_model_comparison_table": {
+    "parameters": {
+      "current": 5853184,
+      "required_approx": 4000000000,
+      "implemented_meta_exact": 3942894080,
+      "increase_factor": 673.63
+    },
+    "layers": {
+      "current": 6,
+      "required": 48,
+      "increase_required": 42
+    },
+    "attention_heads": {
+      "current": 8,
+      "required": 40,
+      "increase_required": 32
+    },
+    "d_model": {
+      "current": 256,
+      "required": 2560,
+      "increase_required": 2304
+    },
+    "d_head": {
+      "current": 32,
+      "required": 64,
+      "increase_required": 32
+    },
+    "d_ff": {
+      "current": 1024,
+      "required": 10240,
+      "increase_required": 9216
+    },
+    "vocab_size": {
+      "current": 4096,
+      "required": 65536,
+      "increase_required": 61440
+    },
+    "context_length": {
+      "current": 256,
+      "required": 32768,
+      "increase_required": 32512
+    }
+  },
+  "corpus_comparison": {
+    "phase19_verified_unique_train_tokens": 21674599,
+    "phase19_manifest_sha256": "9e944f545e89356cdd0b4705722cc4873bcee310f4f49b9cc198fd8d0584b5db",
+    "master_new_unique_train_tokens": 1127837,
+    "master_total_verified_unique_train_tokens": 22802436,
+    "required_unique_train_tokens": 1000000000,
+    "remaining_tokens_to_1b": 977197564,
+    "percent_completed": 2.2802,
+    "one_billion_achieved": false,
+    "subject_token_counts_new": {
+      "chemistry": 138629,
+      "mathematics": 491347,
+      "physics": 595059
+    }
+  },
+  "multimodal_data_manifest": {
+    "path": "data/multimodal_datasets_v1/multimodal_dataset_manifest.json",
+    "total_unique_media_samples": 0,
+    "text_token_accounting_isolated": true
+  },
+  "model_family_meta_verification": {
+    "brainstine_lm_v1_baseline": {
+      "params": 5853184,
+      "layers": 6,
+      "heads": 8,
+      "d_model": 256,
+      "d_ff": 1024,
+      "vocab_size": 4096,
+      "context_length": 256
+    },
+    "brainstine_lm_v2_4b": {
+      "params_meta": 3942894080,
+      "params_analytical": 3942894080,
+      "exact_match": true,
+      "config": {
+        "architecture_version": "brainstine_lm_v2_4b",
+        "vocab_size": 65536,
+        "context_length": 32768,
+        "d_model": 2560,
+        "n_layers": 48,
+        "n_heads": 40,
+        "n_kv_heads": 40,
+        "d_ff": 10240,
+        "ffn_type": "gelu",
+        "dropout": 0.0,
+        "bias": false,
+        "tie_weights": true,
+        "norm_eps": 1e-06,
+        "rope_theta": 500000.0,
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02,
+        "gradient_checkpointing": true,
+        "use_sdpa": true
+      },
+      "memory_gib": {
+        "total_params": 3942894080.0,
+        "weights_gib": 7.344,
+        "gradients_gib": 7.344,
+        "optimizer_states_gib": 29.377,
+        "activations_gib": 1.211,
+        "logits_fp32_gib": 1.0,
+        "estimated_total_train_gib": 46.276,
+        "inference_weights_only_gib": 7.344,
+        "kv_cache_at_seq_len_gib": 1.875,
+        "kv_cache_at_max_ctx_gib": 15.0,
+        "fits_free_colab_t4_16gb_train": false,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "gqa_vs_mha": [
+        {
+          "mode": "MHA_specified_default",
+          "n_heads": 40,
+          "n_kv_heads": 40,
+          "group_size": 1,
+          "total_params": 3942894080,
+          "param_delta_vs_mha": 0,
+          "kv_cache_32k_bf16_gib": 15.0,
+          "kv_cache_reduction_pct": 0.0
+        },
+        {
+          "mode": "GQA_eval_kv20",
+          "n_heads": 40,
+          "n_kv_heads": 20,
+          "group_size": 2,
+          "total_params": 3628321280,
+          "param_delta_vs_mha": -314572800,
+          "kv_cache_32k_bf16_gib": 7.5,
+          "kv_cache_reduction_pct": 50.0
+        },
+        {
+          "mode": "GQA_eval_kv10",
+          "n_heads": 40,
+          "n_kv_heads": 10,
+          "group_size": 4,
+          "total_params": 3471034880,
+          "param_delta_vs_mha": -471859200,
+          "kv_cache_32k_bf16_gib": 3.75,
+          "kv_cache_reduction_pct": 75.0
+        },
+        {
+          "mode": "GQA_eval_kv8",
+          "n_heads": 40,
+          "n_kv_heads": 8,
+          "group_size": 5,
+          "total_params": 3439577600,
+          "param_delta_vs_mha": -503316480,
+          "kv_cache_32k_bf16_gib": 3.0,
+          "kv_cache_reduction_pct": 80.0
+        },
+        {
+          "mode": "GQA_eval_kv5",
+          "n_heads": 40,
+          "n_kv_heads": 5,
+          "group_size": 8,
+          "total_params": 3392391680,
+          "param_delta_vs_mha": -550502400,
+          "kv_cache_32k_bf16_gib": 1.875,
+          "kv_cache_reduction_pct": 87.5
+        },
+        {
+          "mode": "GQA_eval_kv4",
+          "n_heads": 40,
+          "n_kv_heads": 4,
+          "group_size": 10,
+          "total_params": 3376663040,
+          "param_delta_vs_mha": -566231040,
+          "kv_cache_32k_bf16_gib": 1.5,
+          "kv_cache_reduction_pct": 90.0
+        }
+      ]
+    },
+    "brainstine_vision_encoder_630m": {
+      "params_meta": 633304320,
+      "params_analytical": 633304320,
+      "config": {
+        "architecture_version": "brainstine_vit_630m",
+        "image_size": 448,
+        "patch_size": 14,
+        "in_channels": 3,
+        "d_model": 1280,
+        "n_layers": 32,
+        "n_heads": 20,
+        "d_ff": 5120,
+        "embed_dim": 1280,
+        "dropout": 0.0,
+        "bias": true,
+        "norm_eps": 1e-06,
+        "init_std": 0.02,
+        "gradient_checkpointing": true
+      }
+    },
+    "brainstine_image_dit_1b": {
+      "params_meta": 1227588160,
+      "params_analytical": 1227588160,
+      "exact_match": true,
+      "config": {
+        "architecture_version": "brainstine_image_dit_1b",
+        "image_size": 512,
+        "high_res_image_size": 1024,
+        "latent_downsample": 8,
+        "latent_channels": 16,
+        "patch_size": 2,
+        "d_model": 1536,
+        "n_layers": 32,
+        "n_heads": 24,
+        "d_ff": 6144,
+        "text_dim": 1536,
+        "dropout": 0.0,
+        "norm_eps": 1e-06,
+        "gradient_checkpointing": true
+      }
+    },
+    "brainstine_video_understanding_full": {
+      "params_meta_total_including_shared_vit": 941966656,
+      "params_analytical_breakdown": {
+        "shared_vision_encoder": 633304320,
+        "temporal_transformer_and_fusion": 308662336,
+        "total_combined": 941966656
+      },
+      "config": {
+        "architecture_version": "brainstine_video_understanding_full",
+        "d_model": 1024,
+        "n_layers": 24,
+        "n_heads": 16,
+        "d_ff": 4096,
+        "initial_min_frames": 8,
+        "initial_max_frames": 32,
+        "expanded_max_frames": 128,
+        "audio_dim": 1024,
+        "norm_eps": 1e-06,
+        "rope_theta": 10000.0,
+        "gradient_checkpointing": true
+      }
+    },
+    "brainstine_video_dit_2b": {
+      "params_meta": 2693818432,
+      "params_analytical": 2693818432,
+      "config": {
+        "architecture_version": "brainstine_video_dit_2b",
+        "d_model": 2048,
+        "n_layers": 40,
+        "n_heads": 32,
+        "d_ff": 8192,
+        "latent_channels": 16,
+        "patch_t": 1,
+        "patch_h": 2,
+        "patch_w": 2,
+        "text_dim": 2048,
+        "fps": 24,
+        "initial_duration_s": 5.0,
+        "extended_max_duration_s": 30.0,
+        "norm_eps": 1e-06,
+        "gradient_checkpointing": true
+      }
+    },
+    "brainstine_audio_encoder_300m": {
+      "params_meta": 310944000,
+      "params_analytical": 310944000,
+      "config": {
+        "architecture_version": "brainstine_audio_encoder_300m",
+        "sample_rate": 16000,
+        "n_mels": 80,
+        "d_model": 1024,
+        "n_layers": 24,
+        "n_heads": 16,
+        "d_ff": 4096,
+        "vocab_size": 4096,
+        "num_sound_classes": 256,
+        "embed_dim": 1024,
+        "norm_eps": 1e-06,
+        "gradient_checkpointing": true
+      }
+    },
+    "brainstine_audio_generator_1b": {
+      "params_meta": 908683856,
+      "params_analytical": 908683856,
+      "config": {
+        "architecture_version": "brainstine_audio_gen_1b",
+        "sample_rate": 16000,
+        "n_mels": 80,
+        "d_model": 1536,
+        "n_layers": 32,
+        "n_heads": 24,
+        "d_ff": 6144,
+        "text_dim": 1536,
+        "max_frames": 1024,
+        "norm_eps": 1e-06,
+        "gradient_checkpointing": true
+      }
+    }
+  },
+  "pilot_checkpoint_on_disk": {
+    "present": true,
+    "path": "data/corpus_phase11/pilot_test_ckpt/brainstine_step_000005.pt",
+    "size_bytes": 74569443,
+    "sha256": "c8109c022b625fbabe7bd5dcd9742156184f58bd472224a1999247b02bbc846b",
+    "step": 5,
+    "epoch": 0,
+    "parameter_count": 5853184,
+    "eval_random_token_ce_loss": 8.3843,
+    "logits_finite": true,
+    "status": "trained_pilot_step5_only_not_general_purpose"
+  },
+  "tiny_cpu_benchmarks": {
+    "lm_v2_tiny_cpu": {
+      "params": 115008,
+      "tokens_per_sec": 8085.8,
+      "ms_per_step": 7.92,
+      "last_loss": 4.0774
+    },
+    "vision_encoder_tiny_cpu": {
+      "params": 142784,
+      "forward_ms": 2.91,
+      "pooled_shape": [
+        1,
+        64
+      ]
+    },
+    "image_dit_tiny_cpu": {
+      "params": 183376,
+      "sample_2step_ms": 6.38,
+      "output_shape": [
+        1,
+        4,
+        8,
+        8
+      ]
+    },
+    "video_dit_tiny_cpu": {
+      "params": 159440,
+      "sample_2step_ms": 5.53,
+      "output_shape": [
+        1,
+        4,
+        4,
+        4,
+        4
+      ],
+      "temporal_motion_check": {
+        "valid_temporal_motion": true,
+        "mean_frame_delta": 1.132395,
+        "frames": 4
+      }
+    },
+    "audio_generator_tiny_cpu": {
+      "params": 107232,
+      "generate_16frames_ms": 28.97,
+      "mel_shape": [
+        1,
+        16,
+        32
+      ]
+    },
+    "audio_fingerprint_dsp": {
+      "matched": true,
+      "top_match": "synth_chord_a",
+      "exact_match_ok": true,
+      "aligned_votes": 190,
+      "confidence": 1.0
+    }
+  },
+  "colab_notebooks": [
+    {
+      "path": "notebooks/brainstine_4b_lm_colab.ipynb",
+      "sha256": "4808ff16cad0983acd0e9f93ca7b4a0fbd638770566a578eba2479308a5906b9",
+      "total_cells": 2,
+      "code_cells": 1,
+      "syntax_ok": true,
+      "syntax_errors": []
+    },
+    {
+      "path": "notebooks/brainstine_audio_colab.ipynb",
+      "sha256": "ecf33648db5f2b488dccc1a217befed21e3b400897792cffbbdd9fd277cc00ac",
+      "total_cells": 2,
+      "code_cells": 1,
+      "syntax_ok": true,
+      "syntax_errors": []
+    },
+    {
+      "path": "notebooks/brainstine_phase14_colab.ipynb",
+      "sha256": "23c240b2b465e5753ecc48f791808fa90b322a76a6b66d29aff0fad79fe8c219",
+      "total_cells": 13,
+      "code_cells": 6,
+      "syntax_ok": true,
+      "syntax_errors": []
+    },
+    {
+      "path": "notebooks/brainstine_track01_pretraining_colab.ipynb",
+      "sha256": "e27355fcf8b18b2e40dcbba5ea5a67b6f0743967dd17ba6084a4149ddef64fb8",
+      "total_cells": 14,
+      "code_cells": 6,
+      "syntax_ok": true,
+      "syntax_errors": []
+    },
+    {
+      "path": "notebooks/brainstine_track02_colab.ipynb",
+      "sha256": "3eed08808dae02d5962fc2b900a4acbb70d3338282611a784776193d7732f72e",
+      "total_cells": 5,
+      "code_cells": 4,
+      "syntax_ok": true,
+      "syntax_errors": []
+    },
+    {
+      "path": "notebooks/brainstine_video_colab.ipynb",
+      "sha256": "6d4c13a30492401c638b0c1eaa4a5be70bc07ddd0e7a1129e1cf984f523a5926",
+      "total_cells": 2,
+      "code_cells": 1,
+      "syntax_ok": true,
+      "syntax_errors": []
+    },
+    {
+      "path": "notebooks/brainstine_vision_dit_colab.ipynb",
+      "sha256": "596b93001e945827f42fcb1caa75769434fd1a36ebd6d682a724072c841b3681",
+      "total_cells": 2,
+      "code_cells": 1,
+      "syntax_ok": true,
+      "syntax_errors": []
+    }
+  ]
+}

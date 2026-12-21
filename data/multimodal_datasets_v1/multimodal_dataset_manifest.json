@@ -1,0 +1,105 @@
+{
+  "manifest_version": "brainstine_multimodal_data_v1",
+  "generated_at_utc": "2026-12-21T13:59:36.443447+00:00",
+  "text_token_accounting_isolated": true,
+  "total_unique_media_samples": 0,
+  "total_media_storage_bytes": 0,
+  "modalities": {
+    "images": {
+      "unique_samples": 0,
+      "splits": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "licenses": {},
+      "storage_bytes": 0,
+      "total_duration_seconds": 0.0,
+      "counted_as_text_tokens": false
+    },
+    "image_text_pairs": {
+      "unique_samples": 0,
+      "splits": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "licenses": {},
+      "storage_bytes": 0,
+      "total_duration_seconds": 0.0,
+      "counted_as_text_tokens": false
+    },
+    "video": {
+      "unique_samples": 0,
+      "splits": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "licenses": {},
+      "storage_bytes": 0,
+      "total_duration_seconds": 0.0,
+      "counted_as_text_tokens": false
+    },
+    "video_captions": {
+      "unique_samples": 0,
+      "splits": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "licenses": {},
+      "storage_bytes": 0,
+      "total_duration_seconds": 0.0,
+      "counted_as_text_tokens": false
+    },
+    "audio": {
+      "unique_samples": 0,
+      "splits": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "licenses": {},
+      "storage_bytes": 0,
+      "total_duration_seconds": 0.0,
+      "counted_as_text_tokens": false
+    },
+    "speech_transcripts": {
+      "unique_samples": 0,
+      "splits": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "licenses": {},
+      "storage_bytes": 0,
+      "total_duration_seconds": 0.0,
+      "counted_as_text_tokens": false
+    },
+    "music": {
+      "unique_samples": 0,
+      "splits": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "licenses": {},
+      "storage_bytes": 0,
+      "total_duration_seconds": 0.0,
+      "counted_as_text_tokens": false
+    },
+    "audio_video_pairs": {
+      "unique_samples": 0,
+      "splits": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "licenses": {},
+      "storage_bytes": 0,
+      "total_duration_seconds": 0.0,
+      "counted_as_text_tokens": false
+    }
+  }
+}

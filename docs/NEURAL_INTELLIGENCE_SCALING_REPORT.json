@@ -1,0 +1,93 @@
+{
+  "report_version": "brainstine_neural_intelligence_scaling_v1",
+  "date": "2026-12-21",
+  "honest_scale_label": "SMALL_DEVELOPMENT_EXPERIMENT_NOT_FULL_70B_OR_200B",
+  "hardware": {
+    "torch_version": "2.16.0+cpu",
+    "cpu_count": 2,
+    "cuda_available": false,
+    "threads_used_phase4": 1
+  },
+  "provenance_note": "Phases 1-3 executed on full 6,515-doc (49/49-subject) pool; manifests saved in data/corpus_scaling_v1/manifests/summary.json. Prior sandbox restarted after Phase 3 without preserving .git/, artifacts/, or 55MB train_docs.jsonl. Phase 4 and final tests executed freshly on the recovered snapshot.",
+  "phase1_stratified_manifests": {
+    "summary_path": "data/corpus_scaling_v1/manifests/summary.json",
+    "pool_audit": {
+      "train_docs": 6515,
+      "val_docs": 322,
+      "test_docs": 243,
+      "train_subjects_covered": 49,
+      "val_subjects_covered": 48,
+      "test_subjects_covered": 47,
+      "total_canonical_subjects": 49,
+      "skipped_duplicates_within_split": 80,
+      "skipped_cross_split_conflicts": 34,
+      "verified_cross_split_overlap": 0
+    },
+    "repeatability_verified": true
+  },
+  "phase2_v3_vs_v4_multiseed_490docs": {
+    "v3_bytes_per_token": 2.3335,
+    "v4_exp_bytes_per_token": 3.5404,
+    "compression_ratio": 1.52,
+    "seed_42": {
+      "v3": {"val_ns_ppl": 708.906, "test_ns_ppl": 689.692, "val_bpb": 2.6852, "test_bpb": 2.665, "b49_bpb": 4.2204, "pure_space_rate": 0.7885, "greedy_rep3": 0.7606, "non_ws_acc": 0.0, "kw_acc_greedy": 0.0, "kw_acc_ctrl": 0.0},
+      "v4_exp": {"val_ns_ppl": 564.557, "test_ns_ppl": 561.166, "val_bpb": 2.6427, "test_bpb": 2.599, "b49_bpb": 4.0404, "pure_space_rate": 0.0, "greedy_rep3": 0.602, "non_ws_acc": 0.0238, "kw_acc_greedy": 0.0, "kw_acc_ctrl": 0.0}
+    },
+    "seed_137": {
+      "v3": {"val_ns_ppl": 642.808, "test_ns_ppl": 633.673, "val_bpb": 2.6423, "test_bpb": 2.6291, "b49_bpb": 4.183, "pure_space_rate": 0.7724, "greedy_rep3": 0.7515, "non_ws_acc": 0.0, "kw_acc_greedy": 0.0, "kw_acc_ctrl": 0.0},
+      "v4_exp": {"val_ns_ppl": 588.343, "test_ns_ppl": 579.371, "val_bpb": 2.6599, "test_bpb": 2.6123, "b49_bpb": 4.1241, "pure_space_rate": 0.0, "greedy_rep3": 0.6312, "non_ws_acc": 0.0095, "kw_acc_greedy": 0.0, "kw_acc_ctrl": 0.0}
+    }
+  },
+  "phase3_scaling_v4_exp_49subjects": {
+    "dense_490docs_250s": {"val_ns_ppl": 543.261, "test_ns_ppl": 542.381, "test_bpb": 2.5831, "b49_bpb": 4.0354, "greedy_rep3": 0.8156, "non_ws_acc": 0.0619, "tok_per_s": 2817.1},
+    "dense_1200docs_400s": {"val_ns_ppl": 377.901, "test_ns_ppl": 377.951, "test_bpb": 2.435, "b49_bpb": 3.8676, "greedy_rep3": 0.5078, "non_ws_acc": 0.1095, "tok_per_s": 2958.9},
+    "dense_2400docs_600s": {"val_ns_ppl": 290.474, "test_ns_ppl": 296.049, "test_bpb": 2.3346, "b49_bpb": 3.7914, "greedy_rep3": 0.3945, "non_ws_acc": 0.1286, "tok_per_s": 3196.1, "ctrl_kw_acc": 0.0182},
+    "moe_490docs_250s": {"val_ns_ppl": 519.226, "test_ns_ppl": 511.577, "test_bpb": 2.5591, "b49_bpb": 3.9647, "greedy_rep3": 0.626, "non_ws_acc": 0.0524, "tok_per_s": 2391.1},
+    "moe_2400docs_450s": {"val_ns_ppl": 338.289, "test_ns_ppl": 341.896, "test_bpb": 2.3938, "b49_bpb": 3.8538, "greedy_rep3": 0.3392, "non_ws_acc": 0.0905, "tok_per_s": 2576.0},
+    "pillar_transfer_dense_490_to_2400": {
+      "everyday_knowledge": {"ns_ppl_490": 379.55, "ns_ppl_2400": 227.59, "bpb_490": 5.2154, "bpb_2400": 4.7663},
+      "fundamental_sciences": {"ns_ppl_490": 456.55, "ns_ppl_2400": 269.17, "bpb_490": 5.2166, "bpb_2400": 4.7666},
+      "humanities_and_social_sciences": {"ns_ppl_490": 252.03, "ns_ppl_2400": 178.43, "bpb_490": 3.0349, "bpb_2400": 2.8454},
+      "language_and_creative": {"ns_ppl_490": 292.53, "ns_ppl_2400": 237.83, "bpb_490": 3.7618, "bpb_2400": 3.6247},
+      "practical_and_professional": {"ns_ppl_490": 366.62, "ns_ppl_2400": 279.71, "bpb_490": 3.4805, "bpb_2400": 3.321},
+      "technology_and_engineering": {"ns_ppl_490": 312.9, "ns_ppl_2400": 261.19, "bpb_490": 3.6747, "bpb_2400": 3.5592}
+    }
+  },
+  "phase4_ablations_fresh_snapshot": {
+    "summary_path": "artifacts/scaling_runs/phase4_ablations_summary.json",
+    "elapsed_seconds": 119.24,
+    "lr_best": "0.003 (val_ns_ppl=1048.386, test_ns_ppl=1062.915, all_grads_finite=true)",
+    "alpha_best": "0.5 (val_ns_ppl=1100.386, test_ns_ppl=1111.969; beats 0.0 and 1.0 on both val and test)",
+    "seq_batch_best_throughput": "seq64_mb6 (2465.9 tok/s, 583.39 MiB vs seq96_mb4 2194.9 tok/s, 584.89 MiB)",
+    "resume_verification": {
+      "ckpt40_sha256": "dd35893952731f1b436fb4cd02942e5f59d104815ee7a50b010f9f679fd601bb",
+      "step40_val_loss": 4.8382,
+      "step80_val_loss": 4.6488,
+      "recovery_ok": true
+    }
+  },
+  "tokenizer_decision": {
+    "production_baseline_retained": "v3 (data/corpus_phase10/tokenizer_v3.json)",
+    "recommended_gpu_validation_candidate": "v4_experimental_leading_space",
+    "promote_v4_now": false,
+    "reason": "V4 beat V3 reproducibly on both seeds for non-space ppl, test BPB, unseen 49-subject BPB, pure-space prediction rate (0%), greedy rep3, and compression (1.52x); however final promotion awaits full 25M-token Colab GPU validation because seed-137 val_bpb was nearly tied and factual competence remains near 0% at CPU scale."
+  },
+  "five_level_status": {
+    "implemented": true,
+    "tested": true,
+    "actually_trained_small_cpu_scale": true,
+    "evaluated_on_held_out_data_monotonic_improvement": true,
+    "demonstrated_neural_competence": false
+  },
+  "verification": {
+    "pytest_scaling_generalization": "4 passed",
+    "pytest_other_10_files": "71 passed",
+    "total_pytest_passed": 75,
+    "notebooks_ast_ok": [
+      "notebooks/brainstine_stage3_cloud_trainer_colab.ipynb",
+      "notebooks/brainstine_scaling_49subjects_colab.ipynb"
+    ],
+    "compile_applet": "succeeded",
+    "lint_applet": "succeeded"
+  }
+}

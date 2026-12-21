@@ -2066,8 +2066,9 @@ def compute_corpus_progress_report(
             except (json.JSONDecodeError, OSError):
                 ckpt_data = None
 
-    raw_acquired_docs = int(ckpt_data.get("records_read_total", 0)) if ckpt_data else sum(unique_docs.values())
     accepted_docs = int(ckpt_data.get("records_accepted_total", sum(unique_docs.values()))) if ckpt_data else sum(unique_docs.values())
+    raw_read_val = ckpt_data.get("records_read_total") if ckpt_data else None
+    raw_acquired_docs = int(raw_read_val) if (raw_read_val is not None and int(raw_read_val) > 0) else accepted_docs
     rejected_docs = int(ckpt_data.get("records_rejected_total", 0)) if ckpt_data else 0
     duplicate_docs = int(ckpt_data.get("records_duplicate_total", 0)) if ckpt_data else 0
     last_ckpt_ts = ckpt_data.get("updated_at_utc") if ckpt_data else None

@@ -992,9 +992,18 @@ def run_build_snapshot(args: argparse.Namespace) -> int:
     _LSH_ROWS = 6
     buckets: List[Dict[Tuple[int, ...], List[int]]] = [{} for _ in range(_LSH_BANDS)]
     signatures: List[Set[int]] = []
+    seen_source_titles: Set[Tuple[str, str]] = set()
+    val_test_source_titles: Set[Tuple[str, str]] = set()
+
+    def _source_title_key(rec: Dict[str, Any]) -> Optional[Tuple[str, str]]:
+        src = str(rec.get("source") or rec.get("source_name") or "").strip().lower()
+        ttl = " ".join(str(rec.get("title") or "").strip().lower().split())
+        if src and ttl and src in ("wikipedia_en", "simple_wikipedia_en", "wikibooks_en"):
+            return (src, ttl)
+        return None
 
     def _register_lsh(text: str) -> bool:
-        """Fast C-speed bottom-k MinHash near-duplicate detector (Jaccard >= 0.85)."""
+        """Fast C-speed bottom-k MinHash near-duplicate & containment detector (Jaccard >= 0.85 or overlap >= 0.80)."""
         words = text.lower().split()
         if len(words) < 25:
             return False
@@ -1020,7 +1029,8 @@ def run_build_snapshot(args: argparse.Namespace) -> int:
             other = signatures[c_idx]
             inter = len(sig_set & other)
             union = len(sig_set | other)
-            if union > 0 and (inter / union) >= 0.85:
+            min_len = min(len(sig_set), len(other))
+            if (union > 0 and (inter / union) >= 0.85) or (min_len >= 12 and (inter / min_len) >= 0.80):
                 return True
         doc_idx = len(signatures)
         signatures.append(sig_set)
@@ -1042,13 +1052,18 @@ def run_build_snapshot(args: argparse.Namespace) -> int:
                 if not txt.strip():
                     continue
                 h = _normalize_for_exact_hash(txt)
+                st_key = _source_title_key(rec)
                 if sp in ("val", "test"):
                     val_test_hashes.add(h)
-                elif h in val_test_hashes:
+                    if st_key is not None:
+                        val_test_source_titles.add(st_key)
+                elif h in val_test_hashes or (st_key is not None and st_key in val_test_source_titles):
                     continue
                 if h in exact_seen:
                     continue
                 exact_seen.add(h)
+                if st_key is not None:
+                    seen_source_titles.add(st_key)
                 _register_lsh(txt)
                 if not rec.get("token_count"):
                     rec["token_count"] = len(tokenizer.encode(txt, add_bos=True, add_eos=True))
@@ -1086,13 +1101,16 @@ def run_build_snapshot(args: argparse.Namespace) -> int:
                 if not txt.strip():
                     continue
                 h = _normalize_for_exact_hash(txt)
-                if h in exact_seen or h in val_test_hashes:
+                st_key = _source_title_key(rec)
+                if h in exact_seen or h in val_test_hashes or (st_key is not None and st_key in val_test_source_titles):
                     exact_dups += 1
                     continue
                 if _register_lsh(txt):
                     near_dups += 1
                     continue
                 exact_seen.add(h)
+                if st_key is not None:
+                    seen_source_titles.add(st_key)
                 if not rec.get("token_count"):
                     rec["token_count"] = len(tokenizer.encode(txt, add_bos=True, add_eos=True))
                 new_candidates.append(rec)

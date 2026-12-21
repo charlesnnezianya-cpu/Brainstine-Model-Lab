@@ -1,0 +1,362 @@
+{
+  "report_version": "brainstine_5stage_execution_v1",
+  "generated_at_utc": "2026-12-21T14:48:37.629732+00:00",
+  "git_status": {
+    "git_initialized": false,
+    "commit_push_performed": false,
+    "blocker": ".git not initialized in workspace"
+  },
+  "stage_classifications": {
+    "stage_1_neural_baseline": {
+      "status": "EXECUTED SUCCESSFULLY",
+      "notes": "Fixed trainer bugs, ran 150-step Dense & MoE runs (5x longer than 30-step baseline), verified 150->160 resume, ran strict 7-category neural-only eval with actual generated samples. Coherent intelligence NOT yet achieved on tiny 2L CPU runs.",
+      "dense_vs_prev_30step": {
+        "prev_30_val": 7.0227,
+        "new_150_val": 4.5885,
+        "prev_30_test": 7.0905,
+        "new_150_test": 4.1537
+      },
+      "moe_vs_prev_30step": {
+        "prev_30_val": 7.0488,
+        "new_150_val": 4.6912,
+        "prev_30_test": 7.1029,
+        "new_150_test": 4.2578
+      },
+      "dense_eval": {
+        "heldout_reference_loss": 5.8112,
+        "heldout_reference_ppl": 334.006,
+        "bits_per_byte": 5.0234,
+        "non_whitespace_token_accuracy": 0.0112,
+        "overall_task_keyword_accuracy": 0.0,
+        "avg_distinct_token_ratio": 0.125,
+        "avg_repetition_3gram_rate": 0.8333
+      },
+      "moe_eval": {
+        "heldout_reference_loss": 5.9541,
+        "heldout_reference_ppl": 385.328,
+        "bits_per_byte": 5.147,
+        "non_whitespace_token_accuracy": 0.0112,
+        "overall_task_keyword_accuracy": 0.0,
+        "avg_distinct_token_ratio": 0.125,
+        "avg_repetition_3gram_rate": 0.8333
+      },
+      "checkpoints": {
+        "dense_final": {
+          "checkpoint_path": "artifacts/stage1_runs/stage1_dense_150steps_balanced/dense_step_000160.pt",
+          "sha256": "5eb466aa18dcbbfb2db8d279c3e3ca109ac3c67c360b270b43ebae2c92c1fc76",
+          "step": 160,
+          "tokens_seen": 81920,
+          "non_pad_tokens_seen": 81718,
+          "data_cursor": 1280,
+          "best_val_loss": 4.5885,
+          "is_full_scale": false,
+          "model_kind": "dense",
+          "val_metrics": {
+            "loss": 4.5885,
+            "ppl": 98.343,
+            "windows": 64,
+            "non_pad_tokens": 4032
+          },
+          "saved_at_utc": "2026-12-21T14:46:52.453119+00:00"
+        },
+        "moe_final": {
+          "checkpoint_path": "artifacts/stage1_runs/stage1_moe_150steps_balanced/moe_step_000150.pt",
+          "sha256": "16f6039e3be9a39d4d578bbcd7721ba005aff5c439f91ab005cbc4645b62315b",
+          "step": 150,
+          "tokens_seen": 76800,
+          "non_pad_tokens_seen": 76598,
+          "data_cursor": 1200,
+          "best_val_loss": 4.6912,
+          "is_full_scale": false,
+          "model_kind": "moe",
+          "val_metrics": {
+            "loss": 4.6912,
+            "ppl": 108.988,
+            "windows": 64,
+            "non_pad_tokens": 4032
+          },
+          "saved_at_utc": "2026-12-21T14:47:07.466758+00:00"
+        }
+      }
+    },
+    "stage_2_data_quality": {
+      "status": "EXECUTED SUCCESSFULLY",
+      "arithmetic_reconciliation": {
+        "phase19_immutable_train_tokens": 21674599,
+        "master_report_runs_0_1_added_train_tokens": 1127837,
+        "master_report_cumulative_total": 22802436,
+        "frontier_report_runs_2_4_delta_train_tokens": 2205542,
+        "cumulative_new_since_phase19": 3333379,
+        "sqlite_ledger_new_train_tokens": 3333379,
+        "authoritative_total_unique_train_tokens": 25007978,
+        "discrepancy_root_cause": "The Frontier Report printed the cumulative addition since Phase 19 (3,333,379) alongside the previous Master total (22,802,436), instead of the incremental delta between Master and Frontier (2,205,542). Zero tokens were lost or fabricated: 21,674,599 + 1,127,837 = 22,802,436; 22,802,436 + 2,205,542 = 25,007,978.",
+        "exact_math_verified": true
+      },
+      "corpus_1b_v1_audit": {
+        "total_docs": 775,
+        "splits": {
+          "test": {
+            "docs": 40,
+            "tokens": 148891
+          },
+          "train": {
+            "docs": 703,
+            "tokens": 3333379
+          },
+          "val": {
+            "docs": 32,
+            "tokens": 143402
+          }
+        },
+        "p19_overlap_docs": 0,
+        "cross_split_leak_docs": 0,
+        "missing_provenance_docs": 0,
+        "disallowed_license_docs": 0,
+        "high_repetition_docs": 0,
+        "non_ascii_heavy_docs": 0,
+        "stream_jsonl_sha256": "55f58a3fe3da1f4f574798b8ff1c55112d947863672361c4d3e6de193c4fc03a",
+        "phase19_manifest_sha256": "9e944f545e89356cdd0b4705722cc4873bcee310f4f49b9cc198fd8d0584b5db"
+      },
+      "data_mixing": {
+        "strategy": "temperature_balanced_subject_sampling",
+        "alpha": 0.5,
+        "document_boundary_masking": true,
+        "pad_token_id": 0,
+        "target_subject_batch_weights": {
+          "computer_science": 0.1278,
+          "physics": 0.124,
+          "medicine_health": 0.1149,
+          "mathematics": 0.1127,
+          "finance": 0.0913,
+          "programming": 0.0813,
+          "business": 0.071,
+          "language": 0.0689,
+          "chemistry": 0.0599,
+          "economics": 0.0596,
+          "engineering": 0.0561,
+          "literature": 0.0325
+        }
+      },
+      "subject_gaps": [
+        "biology",
+        "history",
+        "geography",
+        "law",
+        "philosophy",
+        "social_sciences",
+        "everyday_knowledge"
+      ],
+      "manifest_path": "data/corpus_1b_v1/stage2_training_manifest.json"
+    },
+    "stage_3_cloud_infrastructure": {
+      "status": "IMPLEMENTED AND TESTED",
+      "notes": "Upgraded frontier_train.py + frontier_distributed.py + cloud Colab notebook. Single-process gloo & 5-shard SHA-256 checkpoint reload passed. Multi-GPU NCCL/FSDP & 70B/200B training BLOCKED on free single/CPU hardware.",
+      "notebook": {
+        "path": "notebooks/brainstine_stage3_cloud_trainer_colab.ipynb",
+        "sha256": "210d7fe813dc3b2617dec1c5bf2bf49c3ce87550ba56bfae35dcdef4755711c9",
+        "syntax_ok": true
+      },
+      "readiness": {
+        "hardware": {
+          "torch_version": "2.16.0+cpu",
+          "cpu_count": 2,
+          "ram_total_gib": 4.0,
+          "ram_available_gib": 1.19,
+          "cuda_available": false,
+          "gpu_count": 0,
+          "gpus": [],
+          "device_selected": "cpu"
+        },
+        "distributed_smoke_test": {
+          "backend": "gloo",
+          "world_size": 1,
+          "multi_gpu_tested": false,
+          "init_ok": true,
+          "all_reduce_ok": true,
+          "note": "Single-process gloo verified; multi-node NCCL/FSDP requires multi-GPU environment."
+        },
+        "sharded_ckpt_test": {
+          "num_shards": 5,
+          "loaded_tensors": 21,
+          "exact_weight_match": true
+        },
+        "scaling_plans_a100_80gb": {
+          "dense_70b": {
+            "model_name": "FrontierDenseLM_70B",
+            "total_params": 70599843840,
+            "active_params": 70599843840,
+            "seq_len": 4096,
+            "gpu_vram_gib": 80.0,
+            "static_train_memory_gib_bf16_adamw": 1052.02,
+            "weights_bf16_gib": 131.5,
+            "grads_bf16_gib": 131.5,
+            "adamw_mixed_gib": 789.01,
+            "min_gpus_sharded_static": 17,
+            "recommended_total_gpus": 24,
+            "recommended_8gpu_nodes": 3,
+            "parallelism_topology": {
+              "TP": 8,
+              "PP": 3,
+              "EP": 1,
+              "FSDP_or_ZeRO3": true,
+              "activation_checkpointing": true
+            },
+            "fits_single_free_colab_t4_16gb": false,
+            "fits_single_a100_80gb": false
+          },
+          "moe_200b": {
+            "model_name": "FrontierMoELM_200B_64E_8A",
+            "total_params": 200207372288,
+            "active_params": 28450623488,
+            "seq_len": 4096,
+            "gpu_vram_gib": 80.0,
+            "static_train_memory_gib_bf16_adamw": 2983.32,
+            "weights_bf16_gib": 372.92,
+            "grads_bf16_gib": 372.92,
+            "adamw_mixed_gib": 2237.49,
+            "min_gpus_sharded_static": 48,
+            "recommended_total_gpus": 48,
+            "recommended_8gpu_nodes": 6,
+            "parallelism_topology": {
+              "TP": 4,
+              "PP": 1,
+              "EP": 48,
+              "FSDP_or_ZeRO3": true,
+              "activation_checkpointing": true
+            },
+            "fits_single_free_colab_t4_16gb": false,
+            "fits_single_a100_80gb": false
+          }
+        }
+      }
+    },
+    "stage_4_multimodal_experiments": {
+      "status": "PARTIALLY COMPLETED",
+      "notes": "All 7 small synthetic/smoke training pipelines executed with checkpoints & real sample PPM/WAV files exported. Real licensed image/video/audio datasets are NOT yet ingested, so zero claims of trained real-world multimodal capability are made.",
+      "results": {
+        "A_vision_understanding": {
+          "dataset_status": "SYNTHETIC_GEOMETRIC_SMOKE_DATA (real Wikimedia Commons images not yet downloaded)",
+          "steps": 25,
+          "initial_loss": 1.4323,
+          "final_loss": 0.0013,
+          "heldout_synthetic_acc": 1.0,
+          "checkpoint": {
+            "path": "artifacts/stage4_multimodal_runs/vision_tiny_synth.pt",
+            "sha256": "5775cf3eec946ea11015887c796602ace4ffe44c156ae24f3ac13021adae6d17",
+            "size_bytes": 574827
+          }
+        },
+        "B_image_generation_dit": {
+          "dataset_status": "SYNTHETIC_LATENT_SMOKE_DATA (real captioned images not yet ingested)",
+          "resolution": "8x8 latent -> 64x64 preview PPM (NOT full 1024x1024)",
+          "steps": 20,
+          "initial_loss": 1.9742,
+          "final_loss": 1.8467,
+          "sample_output": "artifacts/stage4_multimodal_runs/image_dit_tiny_sample.ppm",
+          "sample_sha256": "f053e1ca4370b24f6756fb1605c953a948474d9b4fe9df8f0f32b0d884576515",
+          "checkpoint": {
+            "path": "artifacts/stage4_multimodal_runs/image_dit_tiny_synth.pt",
+            "sha256": "f8e35daf8e31cc08f2788fb689070c4a6f7a1c7d1ad9a270bdee1e4bc63ef5c2",
+            "size_bytes": 646425
+          }
+        },
+        "C_video_understanding": {
+          "dataset_status": "MISSING_REAL_VIDEO_DATASET (synthetic feature-sequence pipeline test only)",
+          "steps": 15,
+          "initial_loss": 0.6437,
+          "final_loss": 0.6264,
+          "checkpoint": {
+            "path": "artifacts/stage4_multimodal_runs/video_understanding_tiny_synth.pt",
+            "sha256": "3af6ca4a2fe3e47a158aff7194b5b577b6f932f8aca33ded1386c69dc5c20ef5",
+            "size_bytes": 702913
+          }
+        },
+        "D_video_generation_dit": {
+          "dataset_status": "MISSING_REAL_VIDEO_DATASET (tiny synthetic flow-matching step only; no real rendered video)",
+          "steps": 10,
+          "initial_loss": 2.2525,
+          "final_loss": 2.6107,
+          "non_static_tensor_check": {
+            "valid_temporal_motion": true,
+            "mean_frame_delta": 0.161444,
+            "frames": 4
+          },
+          "checkpoint": {
+            "path": "artifacts/stage4_multimodal_runs/video_dit_tiny_synth.pt",
+            "sha256": "ab5ac8645a213824036afd0b08d4608ab708cdda6cf66e7dc909d062eedd9158",
+            "size_bytes": 880593
+          }
+        },
+        "E_audio_understanding": {
+          "dataset_status": "SYNTHETIC_SPECTROGRAM_SMOKE_DATA (real LibriSpeech/Common Voice not yet ingested)",
+          "steps": 20,
+          "initial_loss": 0.6067,
+          "final_loss": 0.0961,
+          "checkpoint": {
+            "path": "artifacts/stage4_multimodal_runs/audio_encoder_tiny_synth.pt",
+            "sha256": "0a2b5b463b94a402c0d875824851ac51d645bf02aa0722ada2dd54ee0d81924e",
+            "size_bytes": 850547
+          }
+        },
+        "F_audio_generation": {
+          "dataset_status": "SYNTHETIC_AUDIO_SMOKE_DATA (real 48kHz audio datasets not yet ingested)",
+          "steps": 15,
+          "initial_loss": 3.1093,
+          "final_loss": 0.4017,
+          "sample_output": "artifacts/stage4_multimodal_runs/audio_gen_tiny_sample.wav",
+          "sample_sha256": "6bd89a615a9c953da4d707c327786c4f2fd915bba9200702c1874c549625dfed",
+          "sample_rate_hz": 16000,
+          "sample_duration_s": 0.15,
+          "checkpoint": {
+            "path": "artifacts/stage4_multimodal_runs/audio_gen_tiny_synth.pt",
+            "sha256": "820262046815bceb3816bcb7d0774e2617c8e406f03521de038a5673f9fbb9d2",
+            "size_bytes": 718981
+          }
+        },
+        "G_cross_modal_bridge": {
+          "dataset_status": "MISSING_REAL_PAIRED_DATASETS (architecture, gradient, missing-modality & synthetic InfoNCE verified)",
+          "contrastive_step_loss": 0.763,
+          "text_only_shape": [
+            2,
+            64
+          ],
+          "vision_audio_no_video_shape": [
+            2,
+            64
+          ],
+          "gradient_flow_finite": true,
+          "checkpoint": {
+            "path": "artifacts/stage4_multimodal_runs/multimodal_bridge_tiny_synth.pt",
+            "sha256": "0c9260110cf922aa166c94f9990a56ce3f055c96415c63f74568a0c774893066",
+            "size_bytes": 572331
+          }
+        }
+      }
+    },
+    "stage_5_scale_validate_integrate": {
+      "status": "IMPLEMENTED AND TESTED",
+      "dense_vs_moe_comparison": {
+        "winner_small_150steps": "Dense (lower val 4.5991 vs 4.6912, lower test 4.1714 vs 4.2578, faster 8,112 vs 5,228 tok/s, lower RAM 495.9 vs 512.9 MiB)",
+        "moe_routing_stable": true
+      },
+      "registry_unique_params_8_models": 296427883280,
+      "full_scale_70b_200b_training": "BLOCKED (requires 24x-48x A100 80GB; 4 GiB CPU host & free 16 GB Colab T4 cannot fit)",
+      "tests": {
+        "pytest_selected_9_files": "61 passed, 0 failed (26.68s)"
+      }
+    }
+  },
+  "files_created_or_modified": [
+    "brainstine/frontier_train.py",
+    "brainstine/neural_eval_stage1.py",
+    "brainstine/frontier_distributed.py",
+    "notebooks/brainstine_stage3_cloud_trainer_colab.ipynb",
+    "data/eval_stage1_neural_only.json",
+    "data/corpus_1b_v1/stage2_training_manifest.json",
+    "artifacts/stage1_runs/",
+    "artifacts/stage3_distributed_smoke/",
+    "artifacts/stage4_multimodal_runs/",
+    "docs/NEURAL_MULTIMODAL_TRAINING_EXECUTION_REPORT.md",
+    "docs/NEURAL_MULTIMODAL_TRAINING_EXECUTION_REPORT.json"
+  ]
+}

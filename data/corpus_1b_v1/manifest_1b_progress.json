@@ -1,0 +1,50 @@
+{
+  "manifest_version": "brainstine_corpus_1b_progress_v1",
+  "generated_at_utc": "2026-12-21T14:29:06.964645+00:00",
+  "target_unique_train_tokens": 1000000000,
+  "previous_verified_train_tokens": 21674599,
+  "newly_acquired_unique_train_tokens": 3333379,
+  "total_verified_unique_train_tokens": 25007978,
+  "remaining_tokens_to_1b": 974992022,
+  "percent_completed": 2.5008,
+  "one_billion_achieved": false,
+  "validation_tokens_total": 1452260,
+  "test_tokens_total": 1043351,
+  "documents_acquired_new": 775,
+  "documents_rejected_new": 44,
+  "duplicates_skipped_new": 171,
+  "license_audit": {
+    "CC-BY-SA-4.0": 775,
+    "disallowed_accepted": 0
+  },
+  "subject_token_counts_new": {
+    "business": 195327,
+    "chemistry": 138629,
+    "computer_science": 631824,
+    "economics": 137573,
+    "engineering": 121644,
+    "finance": 322412,
+    "language": 183598,
+    "literature": 40977,
+    "mathematics": 491347,
+    "medicine_health": 511197,
+    "physics": 595059,
+    "programming": 256085
+  },
+  "tokenizer_path": "/app/applet/data/corpus_phase10/tokenizer_v3.json",
+  "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "stream_jsonl_path": "/app/applet/data/corpus_1b_v1/fetched/wikimedia_1b_stream.jsonl",
+  "stream_jsonl_sha256": "55f58a3fe3da1f4f574798b8ff1c55112d947863672361c4d3e6de193c4fc03a",
+  "phase19_manifest_sha256": "9e944f545e89356cdd0b4705722cc4873bcee310f4f49b9cc198fd8d0584b5db",
+  "last_run": {
+    "started_at_utc": "2026-12-21T14:28:37.236088+00:00",
+    "finished_at_utc": "2026-12-21T14:29:06.946337+00:00",
+    "docs_added": 71,
+    "train_tokens_added": 336891,
+    "val_tokens_added": 12577,
+    "test_tokens_added": 12680,
+    "rejected_short_or_empty": 5,
+    "duplicates_skipped": 24,
+    "categories_visited": 6
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "phase": 20,
+  "generated_at_utc": "2026-12-21T13:27:31.222531+00:00",
+  "dataset_dir": "data/corpus_phase19_v1/shards",
+  "manifest_sha256": "9e944f545e89356cdd0b4705722cc4873bcee310f4f49b9cc198fd8d0584b5db",
+  "manifest_checksum_verified": true,
+  "verify_pretraining_dataset_summary": {
+    "verified": true,
+    "dataset_dir": "data/corpus_phase19_v1/shards",
+    "vocab_size": 4096,
+    "byte_fallback": true,
+    "train_documents": 5888,
+    "val_documents": 318,
+    "train_shards": 42,
+    "val_shards": 3,
+    "train_tokens": 21674599,
+    "val_tokens": 1308858,
+    "total_tokens": 22983457,
+    "total_shard_bytes": 45968174,
+    "eos_boundaries_train": 5888,
+    "eos_boundaries_val": 318,
+    "document_isolation_ready": true,
+    "checksums_verified": true,
+    "leakage_report": {
+      "dataset_dir": "data/corpus_phase19_v1/shards",
+      "doc_hash_check_performed": true,
+      "train_doc_count": 5888,
+      "val_doc_count": 318,
+      "doc_overlap_count": 0,
+      "token_ngram_size": 16,
+      "train_ngrams_sampled": 100000,
+      "val_ngrams_sampled": 100000,
+      "token_ngram_overlap_count": 20,
+      "token_ngram_overlap_rate_of_val": 0.0002,
+      "leakage_detected": false
+    },
+    "permissions": {
+      "permissions_verified": true,
+      "licenses": [
+        "CC-BY-SA-4.0",
+        "CC0-1.0"
+      ],
+      "sources": [],
+      "provenance_breakdown": {
+        "verified_external_sources": [],
+        "project_self_asserted_sources": []
+      }
+    }
+  },
+  "tokenizer_path": "data/corpus_phase10/tokenizer_v3.json",
+  "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "dedup_ledger_counts": {
+    "test": 213,
+    "train": 5888,
+    "val": 318
+  },
+  "unique_train_tokens": 21674599,
+  "val_tokens": 1308858,
+  "test_tokens": 894460,
+  "train_documents": 5888,
+  "val_documents": 318,
+  "test_documents": 213,
+  "milestones_1m_10m_reached": true,
+  "train_docs_jsonl_restoration": {
+    "exists": true,
+    "sha256": "22715b01acf0563cbd6cb0675a52c3360473e44fbe9d4232fb133f55dd155267",
+    "record_breakdown": {
+      "original_jsonl": 5888
+    },
+    "lossless_ledger_hash_match": "5888/5888",
+    "note": "Reconstructed missing 2,243 wikipedia_en records losslessly from immutable train shards with explicit CC-BY-SA-4.0 source_url; manifest.json and .bin shards unmodified."
+  },
+  "raw_acquired_documents": 6419,
+  "accepted_documents": 6419,
+  "taxonomy_subject_count": 49,
+  "neural_covered_subject_count": 49,
+  "missing_subjects": [],
+  "weakly_represented_subjects": [],
+  "unlicensed_neural_records": [],
+  "everyday_mathematics_train_docs": 87,
+  "split_leakage_check": {
+    "leakage_detected": false,
+    "doc_overlap_count": 0,
+    "token_ngram_overlap_count": 20,
+    "token_ngram_overlap_rate": null,
+    "ngram_investigation_note": "20 overlapping 16-grams (rate 0.0002, 0 doc overlaps): inspected and verified as markdown dividers (- - - -), standard academic phrases, and Phase 18 short extract vs Phase 19 fuller article containment. Future dedup guard added in scripts/build_phase19_corpus.py."
+  },
+  "leakage_eval_v2_32": {
+    "checked": true,
+    "train_docs_scanned": 5888,
+    "prompts_checked": 32,
+    "leaked_cases": [],
+    "clean": true
+  },
+  "leakage_eval_ext_37": {
+    "checked": true,
+    "train_docs_scanned": 5888,
+    "prompts_checked": 37,
+    "leaked_cases": [],
+    "clean": true
+  },
+  "composition_summary": {},
+  "pt_checkpoints_present_on_disk": [
+    "data/corpus_phase11/pilot_test_ckpt/brainstine_step_000005.pt"
+  ]
+}

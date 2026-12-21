@@ -20,6 +20,7 @@ from .knowledge import (
     ConflictNotice,
     RetrievedPassage,
     _WORD_RE,
+    _normalize_query_text,
     _query_terms,
     _select_best_evidence_sentences,
     extract_entities,
@@ -262,9 +263,14 @@ class RoutingDecision:
     preferred_subjects: List[str] = field(default_factory=list)
     is_ambiguous: bool = False
     notes: List[str] = field(default_factory=list)
+    original_request: Optional[str] = None
+    normalized_request: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        d = asdict(self)
+        d["original_request"] = self.original_request or self.request
+        d["normalized_request"] = self.normalized_request
+        return d
 
 
 def _infer_target_categories(text: str, task_type: str) -> Tuple[List[str], List[str], bool]:
@@ -320,6 +326,16 @@ def _infer_target_categories(text: str, task_type: str) -> Tuple[List[str], List
     if re.search(r"\b(?:math|mathematics|mathematical|arithmetic|algebra|geometry|calculus|trigonometry|probability|statistics|theorem|equation|matrix|fraction|prime number)\b", lower):
         _add_cat("mathematics")
         _add_subj("mathematics")
+    if re.search(r"\b(?:plant|plants|botany|flora|vegetation|flower|flowers|tree|trees|leaf|leaves|stem|roots|angiosperm|gymnosperm)\b", lower):
+        _add_cat("botany")
+        _add_cat("biology_medicine")
+        _add_subj("botany")
+        _add_subj("biology")
+    if re.search(r"\b(?:animal|animals|zoology|fauna|mammal|mammals|vertebrate|invertebrate|insect|insects|reptile|amphibian|bird|birds)\b", lower):
+        _add_cat("zoology")
+        _add_cat("biology_medicine")
+        _add_subj("zoology")
+        _add_subj("biology")
     if re.search(r"\b(?:cell|cells|dna|rna|protein|enzyme|fertilization|zygote|gamete|photosynthesis|chloroplast|vaccine|immune|disease|biology|biological|anatomy|medical|medicine|evolution|mitosis|meiosis|respiration|neuron|organism)\b", lower):
         _add_cat("biology_medicine")
         _add_subj("biology")
@@ -371,12 +387,14 @@ def route_request(request: str, has_context: bool = False) -> RoutingDecision:
     """Classify a user request into the right internal pathway without auto-summarizing."""
     if not isinstance(request, str) or not request.strip():
         raise ValueError("Request must be a non-empty string.")
-    text = request.strip()
+    original_request = request.strip()
+    normalized_request, norm_notes = _normalize_query_text(original_request)
+    text = normalized_request
     entities = extract_entities(text)
     concepts = _query_terms(text)[:10]
     math_res = solve_math_expression(text)
     comp_subjects: List[str] = []
-    notes: List[str] = []
+    notes: List[str] = list(norm_notes)
     requires_retrieval = True
     retrieval_top_k = 4
     auto_summarize = False
@@ -483,6 +501,8 @@ def route_request(request: str, has_context: bool = False) -> RoutingDecision:
         preferred_subjects=preferred_subjects,
         is_ambiguous=is_ambiguous,
         notes=notes,
+        original_request=original_request,
+        normalized_request=normalized_request,
     )
 
 

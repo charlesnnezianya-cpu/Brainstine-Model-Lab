@@ -1,0 +1,1218 @@
+{
+  "phase": 20,
+  "generated_at_utc": "2026-12-21T13:27:55.887014+00:00",
+  "checkpoint_inventory_status": "no_pt_checkpoints_present_in_workspace",
+  "pt_files_found": [
+    "data/corpus_phase11/pilot_test_ckpt/brainstine_step_000005.pt"
+  ],
+  "evaluated_neural_artifact": "BrainstineConfig.colab_starter(vocab_size=4096) random initialization (step 0) for honest baseline verification; NOT a trained checkpoint",
+  "model_parameter_count": 5853184,
+  "corpus_accounting": {
+    "unique_corpus_train_tokens": 21674599,
+    "training_tokens_processed_local_ckpt": 0,
+    "local_checkpoint_epoch_exposure": 0.0
+  },
+  "neural_competence_v2_extended_37": {
+    "schema_version": 2,
+    "benchmark_version": "phase19_neural_competence_v2",
+    "layer": "neural_only_weights_no_kb_no_symbolic_no_tools",
+    "label": "step_000000_random_init_no_ckpt_on_disk",
+    "generated_at_utc": "2026-12-21T13:27:46.218402+00:00",
+    "dataset_dir": "data/corpus_phase19_v1/shards",
+    "decode_mode": "sampled_guarded",
+    "val_metrics": {
+      "split": "val",
+      "tokens_evaluated": 8192,
+      "utf8_bytes_evaluated": 21893,
+      "bytes_per_token": 2.6725,
+      "loss_nats": 8.392824,
+      "perplexity": 4415.2683,
+      "bits_per_byte": 4.530721,
+      "mean_pred_entropy_nats": 8.2668,
+      "unique_tokens_predicted": 1319,
+      "accuracy_all_tokens": 0.00061,
+      "accuracy_non_whitespace": 0.000968,
+      "true_pure_space_fraction": 0.369751,
+      "pred_pure_space_fraction": 0.049683
+    },
+    "test_metrics": {
+      "split": "test",
+      "tokens_evaluated": 8192,
+      "utf8_bytes_evaluated": 21706,
+      "bytes_per_token": 2.6497,
+      "loss_nats": 8.402355,
+      "perplexity": 4457.5541,
+      "bits_per_byte": 4.574944,
+      "mean_pred_entropy_nats": 8.2668,
+      "unique_tokens_predicted": 1224,
+      "accuracy_all_tokens": 0.000122,
+      "accuracy_non_whitespace": 0.000199,
+      "true_pure_space_fraction": 0.38562,
+      "pred_pure_space_fraction": 0.045532
+    },
+    "overall_generation": {
+      "count": 37,
+      "mean_keyword_hit_rate": 0.009,
+      "mean_distinct_1": 1.0,
+      "mean_distinct_2": 0.8649,
+      "mean_repeated_word_trigram_rate": 0.0,
+      "mean_continuation_words": 2.46,
+      "non_empty_rate": 1.0,
+      "mean_alpha_char_ratio": 0.9704
+    },
+    "by_category": {
+      "language_understanding_and_generation": {
+        "count": 10,
+        "mean_keyword_hit_rate": 0.0,
+        "mean_distinct_1": 1.0,
+        "mean_distinct_2": 0.8,
+        "mean_repeated_word_trigram_rate": 0.0,
+        "mean_continuation_words": 2.3,
+        "non_empty_rate": 1.0,
+        "mean_alpha_char_ratio": 0.9791
+      },
+      "mathematics": {
+        "count": 8,
+        "mean_keyword_hit_rate": 0.0,
+        "mean_distinct_1": 1.0,
+        "mean_distinct_2": 0.875,
+        "mean_repeated_word_trigram_rate": 0.0,
+        "mean_continuation_words": 2.38,
+        "non_empty_rate": 1.0,
+        "mean_alpha_char_ratio": 0.9669
+      },
+      "science": {
+        "count": 6,
+        "mean_keyword_hit_rate": 0.0,
+        "mean_distinct_1": 1.0,
+        "mean_distinct_2": 1.0,
+        "mean_repeated_word_trigram_rate": 0.0,
+        "mean_continuation_words": 2.67,
+        "non_empty_rate": 1.0,
+        "mean_alpha_char_ratio": 0.9779
+      },
+      "reasoning": {
+        "count": 7,
+        "mean_keyword_hit_rate": 0.0,
+        "mean_distinct_1": 1.0,
+        "mean_distinct_2": 0.8571,
+        "mean_repeated_word_trigram_rate": 0.0,
+        "mean_continuation_words": 2.71,
+        "non_empty_rate": 1.0,
+        "mean_alpha_char_ratio": 0.9467
+      },
+      "programming": {
+        "count": 6,
+        "mean_keyword_hit_rate": 0.0555,
+        "mean_distinct_1": 1.0,
+        "mean_distinct_2": 0.8333,
+        "mean_repeated_word_trigram_rate": 0.0,
+        "mean_continuation_words": 2.33,
+        "non_empty_rate": 1.0,
+        "mean_alpha_char_ratio": 0.9807
+      }
+    },
+    "cases": [
+      {
+        "case_id": "lang_vocab",
+        "category": "language_understanding_and_generation",
+        "sub_area": "vocabulary_synonyms",
+        "prompt": "A common synonym for the adjective ancient is",
+        "expected_keywords": [
+          "old",
+          "aged",
+          "antique",
+          "archaic",
+          "historic"
+        ],
+        "continuation": "\u222b\u222bneuronsnumbers1reactreactflowVirprotwasfunzeroallowedtalconventalmor",
+        "continuation_chars": 70,
+        "continuation_words": 1,
+        "distinct_1": 1.0,
+        "distinct_2": 0.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9571,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "lang_grammar",
+        "category": "language_understanding_and_generation",
+        "sub_area": "grammar",
+        "prompt": "Correct English subject-verb agreement requires saying: The group of students is",
+        "expected_keywords": [
+          "ready",
+          "here",
+          "studying",
+          "working",
+          "present",
+          "waiting"
+        ],
+        "continuation": "shematceansmechanismtical\u001cdomseecessubjectsficialefthosethosemeticvolumejectsacadeMeruring",
+        "continuation_chars": 90,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9889,
+        "whitespace_char_ratio": 0.0111,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "lang_completion",
+        "category": "language_understanding_and_generation",
+        "sub_area": "sentence_completion",
+        "prompt": "Clear technical writing helps readers understand complex ideas without",
+        "expected_keywords": [
+          "confusion",
+          "ambiguity",
+          "difficulty",
+          "effort",
+          "jargon"
+        ],
+        "continuation": "bilitysorproblemsanimcastcastban\u0013antisucAnimvolumeearchellcopefilmAfricRiamdepdep",
+        "continuation_chars": 81,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9877,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "lang_summary",
+        "category": "language_understanding_and_generation",
+        "sub_area": "summarization_prompt",
+        "prompt": "Summarize in one concise sentence: Regular exercise strengthens the heart muscle, improves circulation, and raises daily energy levels. Summary:",
+        "expected_keywords": [
+          "exercise",
+          "heart",
+          "circulation",
+          "energy",
+          "health"
+        ],
+        "continuation": "comeuaryuaryHoweverfielanalogoryulesidentigyessentialatomdistancesorparticlesmasssubjects\ufffdthoserecurexplemergedseparselectionMiddleMiddleelectricculture",
+        "continuation_chars": 152,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9934,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "lang_paraphrase",
+        "category": "language_understanding_and_generation",
+        "sub_area": "paraphrasing_prompt",
+        "prompt": "Rewrite in simpler words: The experiment yielded inconclusive results because the sample size was insufficient. Paraphrase:",
+        "expected_keywords": [
+          "experiment",
+          "small",
+          "sample",
+          "not",
+          "enough",
+          "unclear",
+          "test"
+        ],
+        "continuation": "OhmsubjectsabolconvenHTordprogrammconvenbrfamousearlisorimportcomdens\ufffdbanMiddletectonicconcernsconcernsallelellallowedeventsbecauseemerged",
+        "continuation_chars": 138,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9928,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "lang_coherence",
+        "category": "language_understanding_and_generation",
+        "sub_area": "multi_sentence_coherence",
+        "prompt": "Early morning mist drifted across the quiet harbor as fishing boats prepared to depart.",
+        "expected_keywords": [
+          "sea",
+          "water",
+          "harbor",
+          "boat",
+          "wind",
+          "sun",
+          "crew",
+          "fish"
+        ],
+        "continuation": "orithrosscuxconvensorusefulrhythmHycircconvenWor19thquantumastronomythirdoutputtravelorith\u0259rhythmhygieneAccording\u2060BeMiddlePromethods\u03c5copebodykyidentiaciescentrlibrary",
+        "continuation_chars": 166,
+        "continuation_words": 4,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9819,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "lang_comprehension",
+        "category": "language_understanding_and_generation",
+        "sub_area": "reading_comprehension",
+        "prompt": "Passage: Elena stored her brass compass inside a cedar box before boarding the train. Question: What material was the box made of? Answer:",
+        "expected_keywords": [
+          "cedar",
+          "wood"
+        ],
+        "continuation": "religiousmainlyectedapplieddonconvenwithinsolarainedVircentrcommonist",
+        "continuation_chars": 69,
+        "continuation_words": 1,
+        "distinct_1": 1.0,
+        "distinct_2": 0.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 1.0,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "lang_factual",
+        "category": "language_understanding_and_generation",
+        "sub_area": "factual_recall",
+        "prompt": "Question: What is the capital city of France? Answer:",
+        "expected_keywords": [
+          "paris"
+        ],
+        "continuation": "kilcomeests\u222binaryseriesdomelectriculesurviveocsubjects",
+        "continuation_chars": 54,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9815,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "lang_instruction",
+        "category": "language_understanding_and_generation",
+        "sub_area": "instruction_following",
+        "prompt": "Give a one-sentence definition of evaporation:",
+        "expected_keywords": [
+          "liquid",
+          "gas",
+          "vapor",
+          "heat",
+          "water",
+          "surface"
+        ],
+        "continuation": "000\u1f21\u1f21consurelereleundRechangepeoplerelationrespon\ufffd}tyconsistentspherconven195mechanismmechanismmolecularffMoelectricsubjects",
+        "continuation_chars": 124,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9355,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "math_arith",
+        "category": "mathematics",
+        "sub_area": "basic_arithmetic",
+        "prompt": "Question: What is 14 multiplied by 3? Answer:",
+        "expected_keywords": [
+          "42",
+          "forty-two"
+        ],
+        "continuation": "tiscapeathuresbacktiallycomparinary\u2083ogskillsaver",
+        "continuation_chars": 48,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9792,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "math_word",
+        "category": "mathematics",
+        "sub_area": "word_problems",
+        "prompt": "A baker packs 6 loaves of bread into each basket. With 4 baskets, the total number of loaves is",
+        "expected_keywords": [
+          "24",
+          "twenty-four"
+        ],
+        "continuation": "abilicontentfuturemediequilicentr\ufffd\u03adHoweverearli\ufffd\u222bsorsor",
+        "continuation_chars": 55,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9455,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "math_pct",
+        "category": "mathematics",
+        "sub_area": "fractions_percentages",
+        "prompt": "Expressed as a percentage, the fraction three quarters equals",
+        "expected_keywords": [
+          "75",
+          "seventy-five"
+        ],
+        "continuation": "\ufffdmillionsategthirdkil\u2083\u00edstoriesbeneemergedowuseful\ufffdimage",
+        "continuation_chars": 55,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9455,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "math_algebra",
+        "category": "mathematics",
+        "sub_area": "algebra",
+        "prompt": "If 2x + 6 = 14, then the value of x equals",
+        "expected_keywords": [
+          "4",
+          "four"
+        ],
+        "continuation": "ality\ufffd\ufffdCheancedallowed\ufffdtransform\u2083tiallyictusefulneutronsbr",
+        "continuation_chars": 58,
+        "continuation_words": 4,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.931,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "math_ratio",
+        "category": "mathematics",
+        "sub_area": "ratios_proportions",
+        "prompt": "A recipe uses 2 cups of flour for 1 cup of water. For 3 cups of water, the amount of flour needed is",
+        "expected_keywords": [
+          "6",
+          "six"
+        ],
+        "continuation": "subjectssubjectskindsdioxideelecinaryPrPeopleouembeddedmitory",
+        "continuation_chars": 61,
+        "continuation_words": 1,
+        "distinct_1": 1.0,
+        "distinct_2": 0.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 1.0,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "math_everyday",
+        "category": "mathematics",
+        "sub_area": "multi_step_everyday_math",
+        "prompt": "A notebook costs 4 dollars and a pen costs 2 dollars. Buying 2 notebooks and 1 pen costs a total of",
+        "expected_keywords": [
+          "10",
+          "ten"
+        ],
+        "continuation": "concepttele\u00edbestrelativityAgesticConstittypesoryloidfinalfinal",
+        "continuation_chars": 62,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 1.0,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "math_stats",
+        "category": "mathematics",
+        "sub_area": "basic_statistics_probability",
+        "prompt": "For the numbers 4, 6, and 8, the arithmetic mean equals",
+        "expected_keywords": [
+          "6",
+          "six"
+        ],
+        "continuation": "\ufffd\"\u03b8teleconstantmainsmains\u1fe5helhelculp\u00ed\u03b1\u03b1",
+        "continuation_chars": 39,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9487,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "sci_physics",
+        "category": "science",
+        "sub_area": "physics",
+        "prompt": "According to Newton's second law of motion, net force equals mass times",
+        "expected_keywords": [
+          "acceleration"
+        ],
+        "continuation": "alloweddomtisconsudioxidebranchOxtalule\ufffddecmolecularmoleculareverNorth\u03b1",
+        "continuation_chars": 71,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9859,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "sci_chem",
+        "category": "science",
+        "sub_area": "chemistry",
+        "prompt": "In chemistry, a neutral solution at room temperature has a pH value of",
+        "expected_keywords": [
+          "7",
+          "seven"
+        ],
+        "continuation": "fielmembranforeRiRielectronselectricphilosophicalangleflowcellpath\u22efacceh\ufffd",
+        "continuation_chars": 73,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9726,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "sci_bio",
+        "category": "science",
+        "sub_area": "biology",
+        "prompt": "Inside eukaryotic cells, the organelle responsible for generating ATP energy by cellular respiration is the",
+        "expected_keywords": [
+          "mitochondria",
+          "mitochondrion"
+        ],
+        "continuation": "inspfielmentalincorporbodyulethoseincorporbin\ufffdideturaltuistUSuaryneutrons\u2212",
+        "continuation_chars": 74,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.973,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "sci_earth",
+        "category": "science",
+        "sub_area": "earth_science",
+        "prompt": "Plate tectonics explains how slow motion of Earth's lithospheric plates causes earthquakes and",
+        "expected_keywords": [
+          "volcano",
+          "mountain",
+          "fault",
+          "trench",
+          "continental"
+        ],
+        "continuation": "culturemolecularainedbaninfrsuparithtical\u22efAsia\ufffdactionsbluebluesocimedicalaspectsaspectsWorverestabl",
+        "continuation_chars": 99,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9798,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "sci_method",
+        "category": "science",
+        "sub_area": "scientific_reasoning",
+        "prompt": "In a controlled scientific experiment, changing only one independent variable at a time allows researchers to",
+        "expected_keywords": [
+          "cause",
+          "effect",
+          "isolate",
+          "measure",
+          "test",
+          "compare"
+        ],
+        "continuation": "affconditionsymvirusV9\u00edcast=Sinceacadevelsantianticonvenusefulcir\ufffdbranch\u222bactingaesprovidtal",
+        "continuation_chars": 91,
+        "continuation_words": 5,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.956,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "reas_deduction",
+        "category": "reasoning",
+        "sub_area": "logical_deduction",
+        "prompt": "Premise 1: All squares are rectangles. Premise 2: Shape K is a square. Conclusion: Shape K is a",
+        "expected_keywords": [
+          "rectangle"
+        ],
+        "continuation": "symequationsequationsocconvenangleevolutiongreatmightthought\ufffdderivlmal",
+        "continuation_chars": 70,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9857,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "reas_compare",
+        "category": "reasoning",
+        "sub_area": "comparison",
+        "prompt": "Unlike liquids, solids maintain both a fixed volume and a fixed",
+        "expected_keywords": [
+          "shape",
+          "form"
+        ],
+        "continuation": "tiphys\u0015\u0010Jtravel99gornumbersOxappliesbefore\ufffdculpture",
+        "continuation_chars": 51,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.902,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "reas_cause",
+        "category": "reasoning",
+        "sub_area": "cause_and_effect",
+        "prompt": "When the temperature of liquid water falls below zero degrees Celsius at standard pressure, the water",
+        "expected_keywords": [
+          "freeze",
+          "ice",
+          "solid"
+        ],
+        "continuation": "\u222binfmixlandsrisepod\ufffdsubjectsscreen\u222b\u222belecaddfiellesdesignedassociHumancedough",
+        "continuation_chars": 76,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9474,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "reas_class",
+        "category": "reasoning",
+        "sub_area": "classification",
+        "prompt": "Copper, iron, and aluminum belong to the category of",
+        "expected_keywords": [
+          "metal",
+          "element",
+          "conductor"
+        ],
+        "continuation": "\u222bated\ufffdfunckaryomeasurementallowedEmmytroducuterespon\u2212inceConstitinaryog",
+        "continuation_chars": 71,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9577,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "reas_multistep",
+        "category": "reasoning",
+        "sub_area": "short_multistep",
+        "prompt": "Maya is taller than Sam, and Sam is taller than Leo. The shortest person among the three is",
+        "expected_keywords": [
+          "leo"
+        ],
+        "continuation": "\ufffdaineduleModernbecameorithorithsphersubjectspureactivitycircuIIreligious",
+        "continuation_chars": 72,
+        "continuation_words": 1,
+        "distinct_1": 1.0,
+        "distinct_2": 0.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9861,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "reas_absurd",
+        "category": "reasoning",
+        "sub_area": "error_absurdity_detection",
+        "prompt": "Why does the statement 'a triangle has four right angles in Euclidean geometry' contain a contradiction? Explanation:",
+        "expected_keywords": [
+          "three",
+          "angle",
+          "180",
+          "sides",
+          "impossible",
+          "four"
+        ],
+        "continuation": "companycommon\u03c1cultureinfbackfamous\u03ad\ufffdprovidvesfewdepYwrittencommunityririelectronselectrons\u2083sorban100",
+        "continuation_chars": 100,
+        "continuation_words": 4,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.95,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "prog_syntax",
+        "category": "programming",
+        "sub_area": "python_syntax",
+        "prompt": "In Python, a loop that iterates over a sequence of items begins with the keyword",
+        "expected_keywords": [
+          "for",
+          "while"
+        ],
+        "continuation": "14mantleantiaudiraConstitculture\ufffdcompresOx\u00f6\u00f6commalthough",
+        "continuation_chars": 56,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9464,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "prog_debug",
+        "category": "programming",
+        "sub_area": "debugging_concepts",
+        "prompt": "Dividing an integer by zero in Python raises a runtime exception called",
+        "expected_keywords": [
+          "zerodivisionerror",
+          "exception",
+          "error"
+        ],
+        "continuation": "gravitoryticompanyPrmolecularsubjectsilokeyaeatorfurformulformulcommonblue",
+        "continuation_chars": 74,
+        "continuation_words": 1,
+        "distinct_1": 1.0,
+        "distinct_2": 0.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 1.0,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "prog_algo",
+        "category": "programming",
+        "sub_area": "algorithm_concepts",
+        "prompt": "A sorting algorithm that repeatedly merges sorted halves of a list is called",
+        "expected_keywords": [
+          "merge",
+          "mergesort"
+        ],
+        "continuation": "survi\tfrequencydisciplinementalestablishresultingslowlyslowcultureneutronsmethodsastronomyPrtish\u03b8",
+        "continuation_chars": 97,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9897,
+        "whitespace_char_ratio": 0.0103,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "prog_ds",
+        "category": "programming",
+        "sub_area": "data_structures",
+        "prompt": "A stack data structure follows the Last-In, First-Out principle, whereas a queue follows",
+        "expected_keywords": [
+          "fifo",
+          "first-in",
+          "first"
+        ],
+        "continuation": "ectionsarithbranch\u0259galaxyEnglandmentlettersristatisuponmanipulHoweverconvencell\ufffdideGeology",
+        "continuation_chars": 90,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9889,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "prog_code",
+        "category": "programming",
+        "sub_area": "code_completion",
+        "prompt": "def square_number(n):\n    return n ",
+        "expected_keywords": [
+          "*",
+          "n",
+          "**"
+        ],
+        "continuation": "output\u222bequilireducingrecorEarthcuscastcommonOhmsepartal",
+        "continuation_chars": 55,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9818,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [
+          "n"
+        ],
+        "keyword_hit_rate": 0.3333
+      },
+      {
+        "case_id": "lang_antonym",
+        "category": "language_understanding_and_generation",
+        "sub_area": "vocabulary_antonyms",
+        "prompt": "An antonym for the adjective opaque is",
+        "expected_keywords": [
+          "transparent",
+          "clear",
+          "translucent"
+        ],
+        "continuation": "feactscast\u0006diseasesdiseasesdiseases\u00f8stri|graduSolaroryMenphotomolecular",
+        "continuation_chars": 71,
+        "continuation_words": 4,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9718,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "math_geom",
+        "category": "mathematics",
+        "sub_area": "geometry",
+        "prompt": "A rectangle with width 5 centimeters and height 8 centimeters has an area of",
+        "expected_keywords": [
+          "40",
+          "forty"
+        ],
+        "continuation": "tele{Philoelecdeterminculptraditionorypielecqualitysupportsachileep",
+        "continuation_chars": 67,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9851,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "sci_botany",
+        "category": "science",
+        "sub_area": "botany",
+        "prompt": "In vascular plants, the tissue that transports water upward from roots to leaves is called",
+        "expected_keywords": [
+          "xylem"
+        ],
+        "continuation": "calledmanufact\u0153changeainedbridapplicichmagneticcomecomecuingactionshelqu",
+        "continuation_chars": 72,
+        "continuation_words": 2,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 1.0,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "reas_series",
+        "category": "reasoning",
+        "sub_area": "pattern_reasoning",
+        "prompt": "In the sequence 3, 6, 12, 24, the next number is",
+        "expected_keywords": [
+          "48"
+        ],
+        "continuation": "compoundainedAPtivolume\ufffd195applic\ufffdstrongtalbecame",
+        "continuation_chars": 49,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.898,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      },
+      {
+        "case_id": "prog_complexity",
+        "category": "programming",
+        "sub_area": "time_complexity",
+        "prompt": "Binary search on a sorted list of n elements runs in worst-case time complexity",
+        "expected_keywords": [
+          "log",
+          "logarithmic",
+          "o(log"
+        ],
+        "continuation": "attemuaryelectronsuary\ufffdsordom}somesomeOrgandesignedconvenacidConstitHoweversubjectspropor",
+        "continuation_chars": 89,
+        "continuation_words": 3,
+        "distinct_1": 1.0,
+        "distinct_2": 1.0,
+        "repeated_word_trigram_rate": 0.0,
+        "alpha_char_ratio": 0.9775,
+        "whitespace_char_ratio": 0.0,
+        "keyword_hits": [],
+        "keyword_hit_rate": 0.0
+      }
+    ],
+    "leakage_check": {
+      "checked": true,
+      "train_docs_scanned": 5888,
+      "prompts_checked": 32,
+      "leaked_cases": [],
+      "clean": true
+    },
+    "selection_score": {
+      "composite_score": -3.351303,
+      "combined_bpb": 4.557255,
+      "val_bpb": 4.530721,
+      "test_bpb": 4.574944,
+      "val_loss_nats": 8.392824,
+      "val_non_whitespace_acc": 0.000968,
+      "val_pred_pure_space_fraction": 0.049683,
+      "val_unique_tokens_predicted": 1319,
+      "mean_distinct_1": 1.0,
+      "mean_repeated_trigram_rate": 0.0,
+      "mean_keyword_hit_rate": 0.009,
+      "stable_and_non_collapsed": true,
+      "warnings": []
+    }
+  },
+  "neural_15domains_baseline": {
+    "val_metrics": {
+      "split": "val",
+      "tokens_evaluated": 6144,
+      "utf8_bytes_evaluated": 16598,
+      "bytes_per_token": 2.7015,
+      "loss_nats": 8.391604,
+      "perplexity": 4409.8866,
+      "bits_per_byte": 4.481413,
+      "mean_pred_entropy_nats": 8.2668,
+      "unique_tokens_predicted": 1182,
+      "accuracy_all_tokens": 0.000326,
+      "accuracy_non_whitespace": 0.000513,
+      "true_pure_space_fraction": 0.365397,
+      "pred_pure_space_fraction": 0.051921
+    },
+    "overall_generation": null,
+    "summary": {
+      "domains_evaluated": 15,
+      "mean_keyword_hit_rate": 0.0444,
+      "mean_distinct_1": 1.0,
+      "mean_repeated_trigram_rate": 0.0
+    }
+  },
+  "retrieval_layer_15domains": {
+    "layer": "retrieval_assisted_sqlite_fts5_tfidf_no_neural_lm",
+    "kb_path": "data/brainstine_knowledge.db",
+    "passed": 15,
+    "total": 15,
+    "pass_rate": 1.0,
+    "by_domain": {
+      "language_understanding": {
+        "question": "What is grammar?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Grammar",
+        "expected_title": "Grammar",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- Grammar rules may concern the use of clauses, phrases, and words. [Source: Grammar \u2014 wikipedia_en, CC-BY-SA-4.0]\n- In linguistics, grammar is the system of"
+      },
+      "natural_language_generation": {
+        "question": "What is creative writing?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Creative writing",
+        "expected_title": "Creative writing",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- Creative writing is the composing of a piece of writing as a literary work, that is, going beyond the boundaries of normal professional, journalistic, acad"
+      },
+      "mathematics": {
+        "question": "What is algebra?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Algebra",
+        "expected_title": "Algebra",
+        "confidence": 0.96,
+        "source_count": 2,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- Algebra is a branch of mathematics that deals with abstract systems, known as algebraic structures, and the manipulation of expressions within those system"
+      },
+      "physics": {
+        "question": "What is gravity?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Gravity",
+        "expected_title": "Gravity",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- Gravity is described by the general theory of relativity, proposed by Albert Einstein in 1915, which describes gravity in terms of the curvature of spaceti"
+      },
+      "chemistry": {
+        "question": "What is an atom?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Atom",
+        "expected_title": "Atom",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- An atom consists of a nucleus of protons and generally neutrons, surrounded by an electromagnetically bound swarm of electrons. [Source: Atom \u2014 wikipedia_e"
+      },
+      "biology": {
+        "question": "What is a plant?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Plant",
+        "expected_title": "Plant",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- Plants are the eukaryotic organisms that constitute the kingdom Plantae (/'pl\u00e6nte\u026a/). [Source: Plant \u2014 wikipedia_en, CC-BY-SA-4.0]\n- They are predominantly"
+      },
+      "general_science": {
+        "question": "What is the scientific method?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Scientific method",
+        "expected_title": "Scientific method",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- The scientific method is an empirical method for acquiring knowledge through careful observation, rigorous skepticism, hypothesis testing, and experimental"
+      },
+      "history": {
+        "question": "What is the Renaissance?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Renaissance",
+        "expected_title": "Renaissance",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- The Renaissance (UK: rin-AY-s\u0259nss, US: REN-\u0259-sahnss, 'rebirth') was a European period of history and cultural movement taking place at the end of the Middl"
+      },
+      "geography": {
+        "question": "What is geography?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Geography",
+        "expected_title": "Geography",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- Geography is an all-encompassing discipline that seeks an understanding of Earth and its human and natural complexities\u2014not merely where objects are, but a"
+      },
+      "computer_science": {
+        "question": "What is software architecture?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Software architecture",
+        "expected_title": "Software architecture",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- Software architecture is the set of structures needed to reason about a software system and the discipline of creating such structures and systems. [Source"
+      },
+      "programming": {
+        "question": "What is an algorithm?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Algorithm",
+        "expected_title": "Algorithm",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- In mathematics and computer science, an algorithm ( ) is a finite sequence of mathematically rigorous instructions, typically used to solve a class of spec"
+      },
+      "logical_reasoning": {
+        "question": "What is deductive reasoning?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Deductive reasoning",
+        "expected_title": "Deductive reasoning",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- Deductive reasoning is the process of drawing valid inferences. [Source: Deductive reasoning \u2014 wikipedia_en, CC-BY-SA-4.0]\n- An inference is valid if its c"
+      },
+      "instruction_following": {
+        "question": "What is the difference between mitosis and meiosis?",
+        "passed": true,
+        "intent_detected": "comparison",
+        "expected_intent": "comparison",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Mitosis",
+        "expected_title": "Mitosis",
+        "confidence": 0.96,
+        "source_count": 2,
+        "answer_preview": "Comparison of 'mitosis' and 'meiosis' from internal knowledge base (extractive evidence):\n\n[Mitosis]\n- Mitosis is preceded by the S phase of interphase (during which DNA replication occurs) and is followed by telophase and cytokinesis, whic"
+      },
+      "context_understanding": {
+        "question": "What is digital literacy?",
+        "passed": true,
+        "intent_detected": "definition",
+        "expected_intent": "definition",
+        "evidence_status": "sufficient",
+        "expected_status": "sufficient",
+        "top_title": "Digital literacy",
+        "expected_title": "Digital literacy",
+        "confidence": 0.96,
+        "source_count": 1,
+        "answer_preview": "Extractive answer from internal knowledge base (no unverified model claims added):\n- Digital literacy is an individual's ability to find, evaluate, and communicate information using digital devices or digital media platforms, as well as the"
+      },
+      "factual_qa": {
+        "question": "Who won the 2099 Martian Olympics?",
+        "passed": true,
+        "intent_detected": "factual",
+        "expected_intent": "factual",
+        "evidence_status": "insufficient",
+        "expected_status": "insufficient",
+        "top_title": null,
+        "expected_title": null,
+        "confidence": 0.2206,
+        "source_count": 0,
+        "answer_preview": "Insufficient evidence in the internal knowledge database to answer: 'Who won the 2099 Martian Olympics?'. Brainstine will not invent unsupported facts or present incidental mentions as an answer."
+      }
+    }
+  },
+  "symbolic_layer_15domains": {
+    "layer": "deterministic_symbolic_only_no_neural_lm",
+    "passed": 15,
+    "total": 15,
+    "pass_rate": 1.0,
+    "by_domain": {
+      "language_understanding": {
+        "passed": true,
+        "description": "Concept extraction"
+      },
+      "natural_language_generation": {
+        "passed": true,
+        "description": "Extractive summary"
+      },
+      "mathematics": {
+        "passed": true,
+        "description": "AST arithmetic"
+      },
+      "physics": {
+        "passed": true,
+        "description": "Kinetic energy calc"
+      },
+      "chemistry": {
+        "passed": true,
+        "description": "Molar mass calc H2O"
+      },
+      "biology": {
+        "passed": true,
+        "description": "Bio concept extract"
+      },
+      "general_science": {
+        "passed": true,
+        "description": "Typed science relation"
+      },
+      "history": {
+        "passed": true,
+        "description": "Year delta arithmetic"
+      },
+      "geography": {
+        "passed": true,
+        "description": "Earth rate calc"
+      },
+      "computer_science": {
+        "passed": true,
+        "description": "Binary power calc"
+      },
+      "programming": {
+        "passed": true,
+        "description": "Unsafe code rejected by AST solver"
+      },
+      "logical_reasoning": {
+        "passed": true,
+        "description": "Grounding gate rejects false claim"
+      },
+      "instruction_following": {
+        "passed": true,
+        "description": "Respects max_sentences=1"
+      },
+      "context_understanding": {
+        "passed": true,
+        "description": "Grounding accepts entailed claim"
+      },
+      "factual_qa": {
+        "passed": true,
+        "description": "Exact arithmetic fact"
+      }
+    }
+  }
+}

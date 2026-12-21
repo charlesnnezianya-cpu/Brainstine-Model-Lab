@@ -17,9 +17,26 @@ async function startServer() {
     ? path.resolve(process.env.BRAINSTINE_KNOWLEDGE_DB)
     : path.join(__dirname, "data", "brainstine_knowledge.db");
 
-  const pythonBin = fs.existsSync("/tmp/brainstine_venv/bin/python")
-    ? "/tmp/brainstine_venv/bin/python"
-    : (fs.existsSync("/usr/bin/python3") ? "/usr/bin/python3" : "python3");
+  const pythonCandidates = [
+    process.env.BRAINSTINE_PYTHON_BIN,
+    "/tmp/brainstine_test_venv/bin/python",
+    "/tmp/brainstine_venv/bin/python",
+    "/usr/bin/python3",
+  ].filter((p): p is string => Boolean(p));
+  const pythonBin = pythonCandidates.find((p) => fs.existsSync(p)) || "python3";
+
+  const resolveCheckpointPath = (): string | null => {
+    const candidates = [
+      process.env.BRAINSTINE_CHECKPOINT_PATH
+        ? path.resolve(process.env.BRAINSTINE_CHECKPOINT_PATH)
+        : null,
+      path.join(__dirname, "artifacts", "runs", "track03_p19_v1_continued", "brainstine_step_000400.pt"),
+      path.join(__dirname, "artifacts", "runs", "track03_p19_p18base", "brainstine_step_000160.pt"),
+      path.join(__dirname, "artifacts", "checkpoints", "brainstine_best_phase7.pt"),
+    ].filter((p): p is string => Boolean(p));
+    return candidates.find((p) => fs.existsSync(p)) || null;
+  };
+  let activeCheckpointPath: string | null = resolveCheckpointPath();
 
   const runKnowledgeCli = (args: string[]): Promise<any> =>
     new Promise((resolve, reject) => {
@@ -88,13 +105,11 @@ async function startServer() {
     }
   };
   try {
-    const ckptPath = path.join(__dirname, "artifacts", "checkpoints", "brainstine_best_phase7.pt");
-
-    if (fs.existsSync(ckptPath)) {
-      console.log(`Spawning Brainstine Python deployment server using ${pythonBin} from ${ckptPath}...`);
+    if (activeCheckpointPath && fs.existsSync(activeCheckpointPath)) {
+      console.log(`Spawning Brainstine Python deployment server using ${pythonBin} from ${activeCheckpointPath}...`);
       pythonServerProcess = spawn(pythonBin, [
         "-m", "brainstine.train_cli", "serve",
-        "--checkpoint", ckptPath,
+        "--checkpoint", activeCheckpointPath,
         "--knowledge-db", knowledgeDbPath,
         "--port", "3001",
         "--host", "127.0.0.1",
@@ -129,7 +144,7 @@ async function startServer() {
       });
     } else {
       console.info(
-        `[Brainstine Engine] No neural checkpoint at ${ckptPath}. Serving via local pure-Python Internal Knowledge Engine (${knowledgeDbPath}).`
+        `[Brainstine Engine] No .pt neural checkpoint present on disk. Serving via local Internal Knowledge Engine (${knowledgeDbPath}).`
       );
     }
   } catch (err) {
@@ -162,23 +177,30 @@ async function startServer() {
   });
 
   app.get("/api/readiness", async (req, res) => {
+    const kbExists = fs.existsSync(knowledgeDbPath);
     const pyResp = await fetchPythonServer("/readiness");
     if (pyResp && pyResp.ok) {
-      return res.json(await pyResp.json());
+      const pyReady = await pyResp.json();
+      return res.json({
+        ...pyReady,
+        neural_checkpoint_online: Boolean(pyReady.model_loaded),
+        knowledge_engine_ready: kbExists,
+        knowledge_db: knowledgeDbPath,
+      });
     }
-    const kbExists = fs.existsSync(knowledgeDbPath);
     res.json({
       status: kbExists ? "ready" : "degraded",
       model_loaded: false,
       neural_checkpoint_online: false,
+      checkpoint_available_on_disk: Boolean(activeCheckpointPath && fs.existsSync(activeCheckpointPath)),
       knowledge_engine_ready: kbExists,
       knowledge_db: knowledgeDbPath,
       provider: "brainstine-internal-knowledge-engine",
       parameter_count: 5853184,
       vocab_size: 4096,
-      checkpoint: null,
-      architecture: "pre_norm_layernorm + sinusoidal/learned + mha + gelu",
-      note: "Neural checkpoint server is not running; serving grounded answers via Brainstine's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine.",
+      checkpoint: activeCheckpointPath,
+      architecture: "pre_norm_layernorm + learned_pos + mha + gelu + tied_embeddings",
+      note: "No .pt neural checkpoint loaded in runtime; serving grounded extractive answers via Brainstine's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine.",
     });
   });
 
@@ -187,17 +209,10 @@ async function startServer() {
       providers: [
         {
           id: "brainstine",
-          name: "Brainstine Independent Transformer (v0.6.0)",
-          description: "Independently developed decoder-only Transformer trained strictly from randomly initialized weights. Zero external pretrained weights.",
+          name: "Brainstine Independent Transformer + Knowledge Engine (v0.6.0)",
+          description: "Independently developed decoder-only Transformer with grounded local SQLite Knowledge Engine. Zero external pretrained weights.",
           is_default: true,
           capabilities: ["chat", "tutor", "summarizer", "quiz", "reasoning"],
-        },
-        {
-          id: "simulator",
-          name: "Brainstine Local Fallback Simulator",
-          description: "Rule and pattern-based educational response generator for offline development.",
-          is_default: false,
-          capabilities: ["chat", "tutor", "summarizer", "quiz"],
         },
         {
           id: "gemini",
@@ -210,32 +225,69 @@ async function startServer() {
     });
   });
 
-  app.get("/api/model/info", (req, res) => {
+  app.get("/api/model/info", async (req, res) => {
+    let kbStats: any = null;
+    try {
+      kbStats = await runKnowledgeCli(["stats"]);
+    } catch {
+      kbStats = null;
+    }
+
+    let manifestInfo: any = null;
+    const p19ManifestPath = path.join(__dirname, "data", "corpus_phase19_v1", "shards", "manifest.json");
+    if (fs.existsSync(p19ManifestPath)) {
+      try {
+        manifestInfo = JSON.parse(fs.readFileSync(p19ManifestPath, "utf-8"));
+      } catch {
+        manifestInfo = null;
+      }
+    }
+
+    const trainTok = manifestInfo?.total_train_tokens ? Number(manifestInfo.total_train_tokens).toLocaleString("en-US") : "unverified";
+    const trainDocs = manifestInfo?.train_documents ?? "unknown";
+    const valTok = manifestInfo?.total_val_tokens ? Number(manifestInfo.total_val_tokens).toLocaleString("en-US") : "unknown";
+
     res.json({
       model_name: "Brainstine Decoder Transformer",
       version: "0.6.0",
+      checkpoint_loaded: pythonServerReady,
+      checkpoint_path: activeCheckpointPath,
       architecture_spec: {
         normalization: "Pre-Norm LayerNorm",
         attention: "Multi-Head Causal Self-Attention",
         ffn: "GELU Feed-Forward Network",
-        positional_encoding: "Learned / Sinusoidal",
+        positional_encoding: "Learned Positional Embeddings",
         vocab_size: 4096,
         context_length: 256,
         layers: 6,
         heads: 8,
         d_model: 256,
+        d_ff: 1024,
+        parameter_count: 5853184,
       },
       training_status: {
-        pretraining_corpus: "224 CC0-1.0 general-educational documents (20,502 tokens)",
-        instruction_sft: "72 train / 26 held-out validation conversations (0 leakage)",
-        best_val_loss: 6.0102,
-        best_perplexity: 407.56,
+        pretraining_corpus: `Phase 19 snapshot (${trainDocs} train docs, ${trainTok} verified unique train tokens; ${valTok} val tokens)`,
+        instruction_sft: pythonServerReady
+          ? `Live checkpoint loaded from ${activeCheckpointPath}`
+          : "No neural .pt checkpoint loaded in this environment (Knowledge Engine active)",
+        best_val_loss: "See Phase 20 neural evaluation report",
+        best_perplexity: "See Phase 20 neural evaluation report",
       },
+      knowledge_db_stats: kbStats,
     });
   });
 
   app.post("/api/generate", async (req, res) => {
-    const { prompt, system_prompt, provider = "brainstine", max_new_tokens = 32, temperature = 0.7, top_p = 0.9, top_k = 40 } = req.body || {};
+    const {
+      prompt,
+      system_prompt,
+      provider = "brainstine",
+      max_new_tokens = 32,
+      temperature = 0.7,
+      top_p = 0.9,
+      top_k = 40,
+      use_neural_only = false,
+    } = req.body || {};
 
     if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
       return res.status(400).json({ error: "Missing or invalid prompt in request body." });
@@ -252,39 +304,37 @@ async function startServer() {
       const startedAt = Date.now();
       const taskType = typeof req.body?.task_type === "string" ? req.body.task_type : "chat";
 
-      // 1. Use live neural Transformer server if it is actually running and ready.
-      const pyResp = await fetchPythonServer("/v1/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt,
-          system_prompt,
-          max_new_tokens: Number(max_new_tokens),
-          temperature: Number(temperature),
-          top_k: Number(top_k),
-          top_p: Number(top_p),
-        }),
-      });
-      if (pyResp) {
-        if (pyResp.ok) {
+      // 1. Explicit raw neural generation only when requested and neural server is online
+      if ((taskType === "raw_neural" || use_neural_only === true) && pythonServerReady) {
+        const pyResp = await fetchPythonServer("/v1/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt,
+            system_prompt,
+            max_new_tokens: Number(max_new_tokens),
+            temperature: Number(temperature),
+            top_k: Number(top_k),
+            top_p: Number(top_p),
+          }),
+        });
+        if (pyResp && pyResp.ok) {
           const pyData = await pyResp.json();
           return res.json({
             status: "success",
             provider: "brainstine",
             model: "brainstine-decoder-transformer-v0.6.0",
+            checkpoint_path: activeCheckpointPath,
             neural_checkpoint_online: true,
+            model_used: true,
+            original_query: prompt.trim(),
+            normalized_query: prompt.trim(),
             ...pyData,
           });
         }
-        const errData = await pyResp.json().catch(() => ({}));
-        return res.status(pyResp.status).json({
-          status: "error",
-          provider: "brainstine",
-          error: errData.error || `Brainstine inference server responded with status ${pyResp.status}`,
-        });
       }
 
-      // 2. When no neural checkpoint server is attached, serve honestly via the local pure-Python engine.
+      // 2. Summarizer & quiz generation
       try {
         if (taskType === "summarizer" || taskType === "quiz") {
           const intel = await runIntelligenceCli(taskType, prompt.trim());
@@ -292,15 +342,30 @@ async function startServer() {
             status: "success",
             provider: "brainstine",
             model: "brainstine-local-intelligence-v2.0",
-            neural_checkpoint_online: false,
+            checkpoint_path: activeCheckpointPath,
+            neural_checkpoint_online: pythonServerReady,
             model_used: false,
+            original_query: prompt.trim(),
+            normalized_query: prompt.trim(),
             latency_ms: Date.now() - startedAt,
             reply: intel.text,
             ...intel,
           });
         }
 
-        const kbResult = await runKnowledgeCli(["ask", "--question", prompt.trim()]);
+        // 3. Grounded Knowledge Engine route (uses Python deployment server /v1/knowledge/ask if online, else CLI)
+        let kbResult: any = null;
+        const pyKbResp = await fetchPythonServer("/v1/knowledge/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: prompt.trim(), use_model: false }),
+        });
+        if (pyKbResp && pyKbResp.ok) {
+          kbResult = await pyKbResp.json();
+        } else {
+          kbResult = await runKnowledgeCli(["ask", "--question", prompt.trim()]);
+        }
+
         const isVisual = Boolean(kbResult?.visual_plan);
         const textOut = isVisual
           ? `${kbResult.visual_plan.honest_disclosure}\n\nPrepared instruction:\n${kbResult.visual_plan.structured_prompt}`
@@ -309,13 +374,21 @@ async function startServer() {
         return res.json({
           status: "success",
           provider: "brainstine",
-          model: "brainstine-knowledge-engine-v2.0",
-          neural_checkpoint_online: false,
-          model_used: false,
-          answer_mode: isVisual ? "visual_plan_no_backend" : kbResult.answer_mode,
-          evidence_status: kbResult.evidence_status || null,
-          sources: kbResult.sources || [],
-          routing: kbResult.routing || null,
+          model: pythonServerReady
+            ? "brainstine-hybrid-knowledge-plus-checkpoint"
+            : "brainstine-knowledge-engine-v2.0",
+          checkpoint_path: pythonServerReady ? activeCheckpointPath : null,
+          neural_checkpoint_online: pythonServerReady,
+          model_used: Boolean(kbResult?.model_used),
+          original_query: kbResult?.original_query || prompt.trim(),
+          normalized_query: kbResult?.normalized_query || prompt.trim(),
+          answer_mode: isVisual ? "visual_plan_no_backend" : kbResult?.answer_mode,
+          evidence_status: kbResult?.evidence_status || null,
+          sources: kbResult?.sources || [],
+          routing: kbResult?.routing || null,
+          diagnostics: kbResult?.diagnostics || null,
+          database_path: kbResult?.diagnostics?.database_path || knowledgeDbPath,
+          database_sha256: kbResult?.diagnostics?.database_sha256 || null,
           latency_ms: Date.now() - startedAt,
           text: textOut,
           reply: textOut,
@@ -329,11 +402,11 @@ async function startServer() {
       }
     }
 
-    // Only if provider === 'simulator' was explicitly selected
+    // Only if unsupported provider was explicitly selected
     return res.status(400).json({
       status: "error",
       provider: provider,
-      error: `Unsupported provider ${provider}. Select 'brainstine' for the independent Transformer model.`,
+      error: `Unsupported provider ${provider}. Select 'brainstine' for the independent Brainstine engine.`,
     });
   });
 

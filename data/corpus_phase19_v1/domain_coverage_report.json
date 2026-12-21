@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-20T22:01:01.956443+00:00",
+  "generated_at_utc": "2026-12-21T13:15:09.196523+00:00",
   "separation_policy": "retrieval_db_documents_and_neural_training_tokens_tracked_independently",
   "neural_training_snapshot": {
     "present": true,
@@ -15,7 +15,7 @@
   },
   "retrieval_knowledge_db": {
     "present": true,
-    "db_path": "/app/applet/data/brainstine_knowledge.db",
+    "db_path": "data/brainstine_knowledge.db",
     "document_count": 533,
     "total_words": 99531,
     "note": "Indexed for retrieval QA only \u2014 NOT counted toward neural training tokens."
@@ -61,16 +61,11 @@
     "research_methodology",
     "english_language",
     "grammar",
-    "linguistics",
     "literature",
     "writing",
-    "art",
-    "music_theory",
     "design",
     "general_knowledge",
     "everyday_science",
-    "problem_solving",
-    "practical_technology",
     "digital_literacy",
     "everyday_mathematics"
   ],
@@ -81,7 +76,8 @@
   "unlicensed_neural_records": [],
   "subjects_requiring_acquisition": [],
   "train_source_doc_counts": {
-    "English Wikipedia (Text Extracts via Official MediaWiki API)": 4438,
+    "wikipedia_en": 2243,
+    "English Wikipedia (Text Extracts via Official MediaWiki API)": 2195,
     "English Wikibooks (Open Educational Textbooks via Official MediaWiki API)": 1032,
     "Simple English Wikipedia (Text Extracts via Official MediaWiki API)": 229,
     "Brainstine Curated General Educational Corpus (CC0-1.0)": 189
@@ -90,44 +86,44 @@
     "fundamental_sciences": {
       "subjects_total": 10,
       "subjects_covered_train": 10,
-      "train_docs": 1784,
+      "train_docs": 1329,
       "retrieval_docs": 200
     },
     "technology_and_engineering": {
       "subjects_total": 9,
       "subjects_covered_train": 9,
-      "train_docs": 1188,
+      "train_docs": 783,
       "retrieval_docs": 50
     },
     "humanities_and_social_sciences": {
       "subjects_total": 8,
       "subjects_covered_train": 8,
-      "train_docs": 1000,
+      "train_docs": 638,
       "retrieval_docs": 109
     },
     "practical_and_professional": {
       "subjects_total": 8,
       "subjects_covered_train": 8,
-      "train_docs": 749,
+      "train_docs": 389,
       "retrieval_docs": 25
     },
     "language_and_creative": {
       "subjects_total": 8,
       "subjects_covered_train": 8,
-      "train_docs": 623,
+      "train_docs": 274,
       "retrieval_docs": 79
     },
     "everyday_knowledge": {
       "subjects_total": 6,
       "subjects_covered_train": 6,
-      "train_docs": 544,
+      "train_docs": 2475,
       "retrieval_docs": 70
     }
   },
   "per_subject": {
     "mathematics": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 368,
+      "neural_train_docs": 321,
       "neural_val_docs": 20,
       "neural_test_docs": 17,
       "retrieval_db_docs": 39,
@@ -135,7 +131,7 @@
     },
     "statistics": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 173,
+      "neural_train_docs": 128,
       "neural_val_docs": 8,
       "neural_test_docs": 4,
       "retrieval_db_docs": 4,
@@ -143,7 +139,7 @@
     },
     "physics": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 247,
+      "neural_train_docs": 200,
       "neural_val_docs": 21,
       "neural_test_docs": 9,
       "retrieval_db_docs": 40,
@@ -151,7 +147,7 @@
     },
     "chemistry": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 245,
+      "neural_train_docs": 202,
       "neural_val_docs": 19,
       "neural_test_docs": 15,
       "retrieval_db_docs": 31,
@@ -159,7 +155,7 @@
     },
     "biology": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 217,
+      "neural_train_docs": 173,
       "neural_val_docs": 9,
       "neural_test_docs": 8,
       "retrieval_db_docs": 41,
@@ -167,7 +163,7 @@
     },
     "botany": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 100,
+      "neural_train_docs": 52,
       "neural_val_docs": 4,
       "neural_test_docs": 2,
       "retrieval_db_docs": 7,
@@ -175,7 +171,7 @@
     },
     "zoology": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 94,
+      "neural_train_docs": 49,
       "neural_val_docs": 6,
       "neural_test_docs": 2,
       "retrieval_db_docs": 2,
@@ -183,7 +179,7 @@
     },
     "astronomy": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 117,
+      "neural_train_docs": 71,
       "neural_val_docs": 6,
       "neural_test_docs": 4,
       "retrieval_db_docs": 14,
@@ -191,7 +187,7 @@
     },
     "earth_science": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 119,
+      "neural_train_docs": 77,
       "neural_val_docs": 11,
       "neural_test_docs": 1,
       "retrieval_db_docs": 15,
@@ -199,7 +195,7 @@
     },
     "environmental_science": {
       "pillar": "fundamental_sciences",
-      "neural_train_docs": 104,
+      "neural_train_docs": 56,
       "neural_val_docs": 6,
       "neural_test_docs": 1,
       "retrieval_db_docs": 7,
@@ -207,7 +203,7 @@
     },
     "computer_science": {
       "pillar": "technology_and_engineering",
-      "neural_train_docs": 143,
+      "neural_train_docs": 100,
       "neural_val_docs": 9,
       "neural_test_docs": 8,
       "retrieval_db_docs": 24,
@@ -215,7 +211,7 @@
     },
     "programming": {
       "pillar": "technology_and_engineering",
-      "neural_train_docs": 270,
+      "neural_train_docs": 226,
       "neural_val_docs": 11,
       "neural_test_docs": 6,
       "retrieval_db_docs": 12,
@@ -223,7 +219,7 @@
     },
     "software_engineering": {
       "pillar": "technology_and_engineering",
-      "neural_train_docs": 94,
+      "neural_train_docs": 49,
       "neural_val_docs": 3,
       "neural_test_docs": 8,
       "retrieval_db_docs": 3,
@@ -231,7 +227,7 @@
     },
     "artificial_intelligence": {
       "pillar": "technology_and_engineering",
-      "neural_train_docs": 100,
+      "neural_train_docs": 53,
       "neural_val_docs": 3,
       "neural_test_docs": 3,
       "retrieval_db_docs": 1,
@@ -239,7 +235,7 @@
     },
     "machine_learning": {
       "pillar": "technology_and_engineering",
-      "neural_train_docs": 95,
+      "neural_train_docs": 52,
       "neural_val_docs": 5,
       "neural_test_docs": 3,
       "retrieval_db_docs": 2,
@@ -247,7 +243,7 @@
     },
     "robotics": {
       "pillar": "technology_and_engineering",
-      "neural_train_docs": 146,
+      "neural_train_docs": 99,
       "neural_val_docs": 6,
       "neural_test_docs": 2,
       "retrieval_db_docs": 1,
@@ -255,7 +251,7 @@
     },
     "electrical_engineering": {
       "pillar": "technology_and_engineering",
-      "neural_train_docs": 151,
+      "neural_train_docs": 106,
       "neural_val_docs": 6,
       "neural_test_docs": 6,
       "retrieval_db_docs": 1,
@@ -263,7 +259,7 @@
     },
     "mechanical_engineering": {
       "pillar": "technology_and_engineering",
-      "neural_train_docs": 92,
+      "neural_train_docs": 47,
       "neural_val_docs": 4,
       "neural_test_docs": 5,
       "retrieval_db_docs": 1,
@@ -271,7 +267,7 @@
     },
     "civil_engineering": {
       "pillar": "technology_and_engineering",
-      "neural_train_docs": 97,
+      "neural_train_docs": 51,
       "neural_val_docs": 3,
       "neural_test_docs": 2,
       "retrieval_db_docs": 5,
@@ -279,7 +275,7 @@
     },
     "world_history": {
       "pillar": "humanities_and_social_sciences",
-      "neural_train_docs": 124,
+      "neural_train_docs": 76,
       "neural_val_docs": 6,
       "neural_test_docs": 1,
       "retrieval_db_docs": 11,
@@ -287,7 +283,7 @@
     },
     "geography": {
       "pillar": "humanities_and_social_sciences",
-      "neural_train_docs": 112,
+      "neural_train_docs": 69,
       "neural_val_docs": 6,
       "neural_test_docs": 7,
       "retrieval_db_docs": 16,
@@ -295,7 +291,7 @@
     },
     "economics": {
       "pillar": "humanities_and_social_sciences",
-      "neural_train_docs": 160,
+      "neural_train_docs": 118,
       "neural_val_docs": 15,
       "neural_test_docs": 6,
       "retrieval_db_docs": 21,
@@ -303,7 +299,7 @@
     },
     "philosophy": {
       "pillar": "humanities_and_social_sciences",
-      "neural_train_docs": 145,
+      "neural_train_docs": 100,
       "neural_val_docs": 5,
       "neural_test_docs": 7,
       "retrieval_db_docs": 25,
@@ -311,7 +307,7 @@
     },
     "psychology": {
       "pillar": "humanities_and_social_sciences",
-      "neural_train_docs": 116,
+      "neural_train_docs": 70,
       "neural_val_docs": 5,
       "neural_test_docs": 5,
       "retrieval_db_docs": 6,
@@ -319,7 +315,7 @@
     },
     "sociology": {
       "pillar": "humanities_and_social_sciences",
-      "neural_train_docs": 128,
+      "neural_train_docs": 82,
       "neural_val_docs": 7,
       "neural_test_docs": 4,
       "retrieval_db_docs": 1,
@@ -327,7 +323,7 @@
     },
     "political_science": {
       "pillar": "humanities_and_social_sciences",
-      "neural_train_docs": 96,
+      "neural_train_docs": 50,
       "neural_val_docs": 4,
       "neural_test_docs": 1,
       "retrieval_db_docs": 2,
@@ -335,7 +331,7 @@
     },
     "law_civics": {
       "pillar": "humanities_and_social_sciences",
-      "neural_train_docs": 119,
+      "neural_train_docs": 73,
       "neural_val_docs": 6,
       "neural_test_docs": 7,
       "retrieval_db_docs": 27,
@@ -343,7 +339,7 @@
     },
     "business": {
       "pillar": "practical_and_professional",
-      "neural_train_docs": 93,
+      "neural_train_docs": 46,
       "neural_val_docs": 3,
       "neural_test_docs": 2,
       "retrieval_db_docs": 1,
@@ -351,7 +347,7 @@
     },
     "entrepreneurship": {
       "pillar": "practical_and_professional",
-      "neural_train_docs": 92,
+      "neural_train_docs": 47,
       "neural_val_docs": 5,
       "neural_test_docs": 2,
       "retrieval_db_docs": 1,
@@ -359,7 +355,7 @@
     },
     "accounting": {
       "pillar": "practical_and_professional",
-      "neural_train_docs": 88,
+      "neural_train_docs": 43,
       "neural_val_docs": 7,
       "neural_test_docs": 3,
       "retrieval_db_docs": 1,
@@ -367,7 +363,7 @@
     },
     "finance": {
       "pillar": "practical_and_professional",
-      "neural_train_docs": 90,
+      "neural_train_docs": 46,
       "neural_val_docs": 4,
       "neural_test_docs": 6,
       "retrieval_db_docs": 3,
@@ -375,7 +371,7 @@
     },
     "agriculture": {
       "pillar": "practical_and_professional",
-      "neural_train_docs": 97,
+      "neural_train_docs": 50,
       "neural_val_docs": 4,
       "neural_test_docs": 3,
       "retrieval_db_docs": 7,
@@ -383,7 +379,7 @@
     },
     "education": {
       "pillar": "practical_and_professional",
-      "neural_train_docs": 97,
+      "neural_train_docs": 54,
       "neural_val_docs": 6,
       "neural_test_docs": 4,
       "retrieval_db_docs": 7,
@@ -391,7 +387,7 @@
     },
     "communication": {
       "pillar": "practical_and_professional",
-      "neural_train_docs": 93,
+      "neural_train_docs": 51,
       "neural_val_docs": 5,
       "neural_test_docs": 4,
       "retrieval_db_docs": 3,
@@ -399,7 +395,7 @@
     },
     "research_methodology": {
       "pillar": "practical_and_professional",
-      "neural_train_docs": 99,
+      "neural_train_docs": 52,
       "neural_val_docs": 4,
       "neural_test_docs": 1,
       "retrieval_db_docs": 2,
@@ -407,7 +403,7 @@
     },
     "english_language": {
       "pillar": "language_and_creative",
-      "neural_train_docs": 92,
+      "neural_train_docs": 50,
       "neural_val_docs": 8,
       "neural_test_docs": 3,
       "retrieval_db_docs": 7,
@@ -415,7 +411,7 @@
     },
     "grammar": {
       "pillar": "language_and_creative",
-      "neural_train_docs": 120,
+      "neural_train_docs": 76,
       "neural_val_docs": 1,
       "neural_test_docs": 6,
       "retrieval_db_docs": 1,
@@ -423,15 +419,15 @@
     },
     "linguistics": {
       "pillar": "language_and_creative",
-      "neural_train_docs": 52,
+      "neural_train_docs": 6,
       "neural_val_docs": 3,
       "neural_test_docs": 0,
       "retrieval_db_docs": 5,
-      "status_in_neural_train": "strong"
+      "status_in_neural_train": "moderate"
     },
     "literature": {
       "pillar": "language_and_creative",
-      "neural_train_docs": 71,
+      "neural_train_docs": 30,
       "neural_val_docs": 6,
       "neural_test_docs": 3,
       "retrieval_db_docs": 22,
@@ -439,7 +435,7 @@
     },
     "writing": {
       "pillar": "language_and_creative",
-      "neural_train_docs": 127,
+      "neural_train_docs": 82,
       "neural_val_docs": 10,
       "neural_test_docs": 2,
       "retrieval_db_docs": 12,
@@ -447,23 +443,23 @@
     },
     "art": {
       "pillar": "language_and_creative",
-      "neural_train_docs": 53,
+      "neural_train_docs": 8,
       "neural_val_docs": 3,
       "neural_test_docs": 1,
       "retrieval_db_docs": 8,
-      "status_in_neural_train": "strong"
+      "status_in_neural_train": "moderate"
     },
     "music_theory": {
       "pillar": "language_and_creative",
-      "neural_train_docs": 49,
+      "neural_train_docs": 8,
       "neural_val_docs": 5,
       "neural_test_docs": 1,
       "retrieval_db_docs": 10,
-      "status_in_neural_train": "strong"
+      "status_in_neural_train": "moderate"
     },
     "design": {
       "pillar": "language_and_creative",
-      "neural_train_docs": 59,
+      "neural_train_docs": 14,
       "neural_val_docs": 1,
       "neural_test_docs": 2,
       "retrieval_db_docs": 14,
@@ -471,7 +467,7 @@
     },
     "general_knowledge": {
       "pillar": "everyday_knowledge",
-      "neural_train_docs": 87,
+      "neural_train_docs": 2285,
       "neural_val_docs": 5,
       "neural_test_docs": 7,
       "retrieval_db_docs": 40,
@@ -479,7 +475,7 @@
     },
     "everyday_science": {
       "pillar": "everyday_knowledge",
-      "neural_train_docs": 57,
+      "neural_train_docs": 13,
       "neural_val_docs": 7,
       "neural_test_docs": 4,
       "retrieval_db_docs": 16,
@@ -487,23 +483,23 @@
     },
     "problem_solving": {
       "pillar": "everyday_knowledge",
-      "neural_train_docs": 53,
+      "neural_train_docs": 7,
       "neural_val_docs": 2,
       "neural_test_docs": 3,
       "retrieval_db_docs": 6,
-      "status_in_neural_train": "strong"
+      "status_in_neural_train": "moderate"
     },
     "practical_technology": {
       "pillar": "everyday_knowledge",
-      "neural_train_docs": 50,
+      "neural_train_docs": 7,
       "neural_val_docs": 4,
       "neural_test_docs": 3,
       "retrieval_db_docs": 7,
-      "status_in_neural_train": "strong"
+      "status_in_neural_train": "moderate"
     },
     "digital_literacy": {
       "pillar": "everyday_knowledge",
-      "neural_train_docs": 122,
+      "neural_train_docs": 76,
       "neural_val_docs": 5,
       "neural_test_docs": 6,
       "retrieval_db_docs": 1,
@@ -511,7 +507,7 @@
     },
     "everyday_mathematics": {
       "pillar": "everyday_knowledge",
-      "neural_train_docs": 175,
+      "neural_train_docs": 87,
       "neural_val_docs": 6,
       "neural_test_docs": 3,
       "retrieval_db_docs": 0,

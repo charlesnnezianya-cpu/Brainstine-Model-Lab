@@ -19,4 +19,15 @@ checkpoints/
 artifacts/
 *.pt
 *.pth
+.aistudio/
+data/corpus_phase*/combined_*.jsonl
+data/corpus_phase*/fetched/*.jsonl
+data/corpus_phase*/staged/*.jsonl
+data/corpus_phase*/shards/splits/*.jsonl
+data/corpus_1b_v1/fetched/*.jsonl
+*.sqlite
+*.db
+*.bin
+*.npy
+*.npz
 

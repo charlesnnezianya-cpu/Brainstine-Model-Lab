@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-12-20T22:01:01.554090+00:00",
-  "dataset_dir": "/app/applet/data/corpus_phase19_v1/shards",
+  "generated_at_utc": "2026-12-21T13:15:08.844041+00:00",
+  "dataset_dir": "data/corpus_phase19_v1/shards",
   "authoritative_target_tokens": 10000000000,
   "verified_train_tokens": 21674599,
   "verified_val_tokens": 1308858,
@@ -54,7 +54,7 @@
       "percent_complete": 0.216746
     }
   },
-  "raw_acquired_documents": 0,
+  "raw_acquired_documents": 6419,
   "accepted_documents": 6419,
   "rejected_documents": 0,
   "duplicate_documents": 0,
@@ -71,8 +71,8 @@
   "manifest_valid": true,
   "manifest_error": null,
   "dedup_ledger_integrity_ok": true,
-  "storage_consumed_bytes": 114023432,
-  "available_storage_bytes": 404779630592,
+  "storage_consumed_bytes": 111858404,
+  "available_storage_bytes": 404806057984,
   "last_acquisition_checkpoint": "2026-12-20T21:49:53.456889+00:00",
   "source_status": {
     "approved": [

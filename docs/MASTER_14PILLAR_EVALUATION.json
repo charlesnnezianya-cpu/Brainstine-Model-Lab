@@ -1,0 +1,304 @@
+{
+  "program_version": "brainstine_intelligence_14pillars_v1",
+  "generated_at_utc": "2026-12-21T14:04:15.012324+00:00",
+  "total_pillars": 14,
+  "strict_separation_policy": "Neural scores NEVER include retrieval, hardcoded answers, or symbolic solvers.",
+  "extended_neural_suite_size": 37,
+  "pillars": [
+    {
+      "pillar_id": "A",
+      "name": "Language Intelligence",
+      "layer_policy": "neural_only",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "bpb",
+        "non_ws_acc",
+        "keyword_hit",
+        "distinct_1"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "B",
+      "name": "Reasoning Intelligence",
+      "layer_policy": "neural_only",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "deduction_acc",
+        "multistep_hit",
+        "contradiction_hit"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "C",
+      "name": "Mathematical Intelligence",
+      "layer_policy": "neural_only",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "arith_acc",
+        "algebra_acc",
+        "word_problem_acc"
+      ],
+      "measured_scores": {
+        "symbolic_separate_NOT_neural": {
+          "passed": 15,
+          "total": 15
+        }
+      },
+      "honest_status": "baseline_harness_verified_untrained_weights"
+    },
+    {
+      "pillar_id": "D",
+      "name": "Scientific Intelligence",
+      "layer_policy": "neural_only",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "physics_hit",
+        "chemistry_hit",
+        "biology_hit",
+        "earth_hit"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "E",
+      "name": "Programming Intelligence",
+      "layer_policy": "neural_only",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "syntax_hit",
+        "debug_hit",
+        "algo_hit",
+        "code_exec_pass"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "F",
+      "name": "Document Intelligence",
+      "layer_policy": "neural_plus_retrieval_separated",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "summary_grounding",
+        "doc_qa_exact_citation"
+      ],
+      "measured_scores": {
+        "retrieval_separate_NOT_neural": {
+          "passed": 15,
+          "total": 15
+        }
+      },
+      "honest_status": "baseline_harness_verified_untrained_weights"
+    },
+    {
+      "pillar_id": "G",
+      "name": "Learning & Tutoring Intelligence",
+      "layer_policy": "neural_plus_retrieval_separated",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "progressive_clarity",
+        "quiz_validity"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "H",
+      "name": "Visual Intelligence",
+      "layer_policy": "multimodal_weights_only",
+      "required_models": {
+        "vision_630m": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "image_text_r@1",
+        "vqa_acc",
+        "ocr_cer"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "I",
+      "name": "Temporal Intelligence",
+      "layer_policy": "multimodal_weights_only",
+      "required_models": {
+        "video_understanding": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "scene_f1",
+        "event_order_acc",
+        "temporal_qa"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "J",
+      "name": "Audio Intelligence",
+      "layer_policy": "multimodal_weights_only",
+      "required_models": {
+        "audio_understanding": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "asr_wer",
+        "sound_top1",
+        "fingerprint_precision"
+      ],
+      "measured_scores": {
+        "dsp_fingerprint_separate_NOT_neural": {
+          "matched": true,
+          "top_match": "synth_chord_a",
+          "exact_match_ok": true,
+          "aligned_votes": 190,
+          "confidence": 1.0
+        }
+      },
+      "honest_status": "baseline_harness_verified_untrained_weights"
+    },
+    {
+      "pillar_id": "K",
+      "name": "Generative Intelligence",
+      "layer_policy": "multimodal_weights_only",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        },
+        "image_dit_1b": {
+          "status": "implemented",
+          "operational": false
+        },
+        "video_dit_2b": {
+          "status": "implemented",
+          "operational": false
+        },
+        "audio_generation": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "distinct_1",
+        "fid_or_flow_loss",
+        "non_static_video_delta",
+        "wav_snr"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "L",
+      "name": "Tool-Use & Planning Intelligence",
+      "layer_policy": "orchestration_plus_neural",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "plan_step_validity",
+        "error_recovery_rate"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "M",
+      "name": "Memory & Context Intelligence",
+      "layer_policy": "neural_long_ctx_plus_kb",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "needle_in_haystack_32k",
+        "multi_turn_retention"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    },
+    {
+      "pillar_id": "N",
+      "name": "Generalization",
+      "layer_policy": "neural_only_heldout",
+      "required_models": {
+        "language_4b": {
+          "status": "implemented",
+          "operational": false
+        }
+      },
+      "neural_model_operational": false,
+      "evaluation_metrics_defined": [
+        "ood_bpb",
+        "unseen_problem_pass_rate"
+      ],
+      "measured_scores": {},
+      "honest_status": "harness_ready_awaiting_trained_weights"
+    }
+  ]
+}

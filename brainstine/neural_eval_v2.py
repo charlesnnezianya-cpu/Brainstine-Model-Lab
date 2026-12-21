@@ -317,17 +317,77 @@ NEURAL_COMPETENCE_SUITE_V2: Tuple[NeuralCompetenceCase, ...] = (
 )
 
 
-def verify_eval_suite_not_in_train(dataset_dir: Union[str, Path]) -> Dict[str, Any]:
-    """Verify held-out neural competence prompts do not appear verbatim in train_docs.jsonl."""
-    train_path = Path(dataset_dir) / "splits" / "train_docs.jsonl"
-    if not train_path.is_file():
-        return {"checked": False, "reason": f"Missing {train_path}", "leaked_cases": []}
+NEURAL_COMPETENCE_SUITE_PHASE20_EXTRA: Tuple[NeuralCompetenceCase, ...] = (
+    # Additional held-out Phase 20 cases (kept separate from the 32-case V2 constant for backward compatibility)
+    NeuralCompetenceCase(
+        "lang_antonym",
+        "language_understanding_and_generation",
+        "vocabulary_antonyms",
+        "An antonym for the adjective opaque is",
+        ("transparent", "clear", "translucent"),
+        16,
+    ),
+    NeuralCompetenceCase(
+        "math_geom",
+        "mathematics",
+        "geometry",
+        "A rectangle with width 5 centimeters and height 8 centimeters has an area of",
+        ("40", "forty"),
+        14,
+    ),
+    NeuralCompetenceCase(
+        "sci_botany",
+        "science",
+        "botany",
+        "In vascular plants, the tissue that transports water upward from roots to leaves is called",
+        ("xylem",),
+        16,
+    ),
+    NeuralCompetenceCase(
+        "reas_series",
+        "reasoning",
+        "pattern_reasoning",
+        "In the sequence 3, 6, 12, 24, the next number is",
+        ("48",),
+        12,
+    ),
+    NeuralCompetenceCase(
+        "prog_complexity",
+        "programming",
+        "time_complexity",
+        "Binary search on a sorted list of n elements runs in worst-case time complexity",
+        ("log", "logarithmic", "o(log"),
+        18,
+    ),
+)
 
+EXTENDED_NEURAL_COMPETENCE_SUITE: Tuple[NeuralCompetenceCase, ...] = (
+    NEURAL_COMPETENCE_SUITE_V2 + NEURAL_COMPETENCE_SUITE_PHASE20_EXTRA
+)
+
+
+def verify_eval_suite_not_in_train(
+    dataset_dir: Union[str, Path],
+    cases: Optional[Sequence[NeuralCompetenceCase]] = None,
+) -> Dict[str, Any]:
+    """Verify held-out neural competence prompts do not appear verbatim in train_docs.jsonl."""
+    suite = tuple(cases) if cases is not None else NEURAL_COMPETENCE_SUITE_V2
     prompt_norms = {
         case.case_id: " ".join(case.prompt.lower().split())
-        for case in NEURAL_COMPETENCE_SUITE_V2
+        for case in suite
         if len(case.prompt) >= 24
     }
+    train_path = Path(dataset_dir) / "splits" / "train_docs.jsonl"
+    if not train_path.is_file():
+        return {
+            "checked": False,
+            "clean": False,
+            "reason": f"Missing {train_path}",
+            "train_docs_scanned": 0,
+            "prompts_checked": len(prompt_norms),
+            "leaked_cases": [],
+        }
+
     leaked: List[str] = []
     docs_scanned = 0
     with train_path.open("r", encoding="utf-8") as fh:
@@ -346,7 +406,7 @@ def verify_eval_suite_not_in_train(dataset_dir: Union[str, Path]) -> Dict[str, A
         "train_docs_scanned": docs_scanned,
         "prompts_checked": len(prompt_norms),
         "leaked_cases": leaked,
-        "clean": len(leaked) == 0,
+        "clean": (docs_scanned > 0) and (len(leaked) == 0),
     }
 
 
@@ -430,8 +490,10 @@ def evaluate_neural_competence_v2(
     decode_mode: str = "sampled_guarded",
     seed: int = 2026,
     check_train_leakage: bool = False,
+    cases: Optional[Sequence[NeuralCompetenceCase]] = None,
 ) -> Dict[str, Any]:
-    """Run fixed Phase 19 v2 Neural Competence Evaluation strictly on model weights."""
+    """Run fixed Phase 19/20 Neural Competence Evaluation strictly on model weights."""
+    active_cases = tuple(cases) if cases is not None else NEURAL_COMPETENCE_SUITE_V2
     model.eval()
     val_metrics = evaluate_neural_split_bpb(
         model,
@@ -468,7 +530,7 @@ def evaluate_neural_competence_v2(
     cases_out: List[Dict[str, Any]] = []
     by_cat: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
 
-    for idx, case in enumerate(NEURAL_COMPETENCE_SUITE_V2):
+    for idx, case in enumerate(active_cases):
         gen = torch.Generator(device=device)
         gen.manual_seed(seed + idx)
         if decode_mode == "greedy_raw":

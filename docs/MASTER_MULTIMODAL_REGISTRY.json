@@ -1,0 +1,163 @@
+{
+  "registry_version": "brainstine_multimodal_core_v1",
+  "paid_external_apis": false,
+  "total_unique_family_parameters": 10025895184,
+  "operational_model_count": 0,
+  "total_registered_models": 7,
+  "models": {
+    "language_4b": {
+      "model_id": "language_4b",
+      "display_name": "Brainstine Language v2 (4B RoPE+RMSNorm)",
+      "modality": "text",
+      "operation": "understanding_and_generation",
+      "architecture_version": "brainstine_lm_v2_4b",
+      "target_param_count": 3942894080,
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "memory_estimate": {
+        "total_params": 3942894080.0,
+        "weights_gib": 7.344,
+        "gradients_gib": 7.344,
+        "optimizer_states_gib": 29.377,
+        "activations_gib": 0.605,
+        "logits_fp32_gib": 0.5,
+        "estimated_total_train_gib": 45.171,
+        "inference_weights_only_gib": 7.344,
+        "kv_cache_at_seq_len_gib": 0.938,
+        "kv_cache_at_max_ctx_gib": 15.0,
+        "fits_free_colab_t4_16gb_train": false,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "eval_summary": {},
+      "notes": "Full 4B architecture implemented & meta-verified; untrained (free Colab GPU required for training).",
+      "operational": false
+    },
+    "vision_630m": {
+      "model_id": "vision_630m",
+      "display_name": "Brainstine Vision Encoder (ViT-630M)",
+      "modality": "image",
+      "operation": "understanding",
+      "architecture_version": "brainstine_vit_630m",
+      "target_param_count": 633304320,
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "memory_estimate": {
+        "total_params": 633304320.0,
+        "weights_gib": 1.18,
+        "train_total_est_gib": 7.146,
+        "num_patches": 1024,
+        "fits_colab_t4_16gb_train": true
+      },
+      "eval_summary": {},
+      "notes": "32L/20H/1280D/5120 FFN ViT @ 448x448 (patch 14). Untrained.",
+      "operational": false
+    },
+    "image_dit_1b": {
+      "model_id": "image_dit_1b",
+      "display_name": "Brainstine Image Diffusion Transformer (~1B)",
+      "modality": "image",
+      "operation": "generation",
+      "architecture_version": "brainstine_image_dit_1b",
+      "target_param_count": 1227588160,
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "memory_estimate": {
+        "total_params": 1227588160.0,
+        "weights_only_bf16_gib": 2.287,
+        "train_weights_grad_optim_gib": 13.719,
+        "fits_free_colab_t4_16gb_train": true,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "eval_summary": {},
+      "notes": "32L/24H/1536D/6144 FFN DiT @ 512/1024. Untrained.",
+      "operational": false
+    },
+    "video_understanding": {
+      "model_id": "video_understanding",
+      "display_name": "Brainstine Video Understanding (Temporal 24L + shared ViT)",
+      "modality": "video",
+      "operation": "understanding",
+      "architecture_version": "brainstine_video_understanding_full",
+      "target_param_count": 308662336,
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "memory_estimate": {
+        "total_params": 308662336.0,
+        "weights_only_bf16_gib": 0.575,
+        "train_weights_grad_optim_gib": 3.45,
+        "fits_free_colab_t4_16gb_train": true,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "eval_summary": {},
+      "notes": "Temporal params only (excludes shared ViT-630M); includes AudioFingerprintIndex.",
+      "operational": false
+    },
+    "video_dit_2b": {
+      "model_id": "video_dit_2b",
+      "display_name": "Brainstine Video Diffusion Transformer (~2B)",
+      "modality": "video",
+      "operation": "generation",
+      "architecture_version": "brainstine_video_dit_2b",
+      "target_param_count": 2693818432,
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "memory_estimate": {
+        "total_params": 2693818432.0,
+        "weights_only_bf16_gib": 5.018,
+        "train_weights_grad_optim_gib": 30.106,
+        "fits_free_colab_t4_16gb_train": false,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "eval_summary": {},
+      "notes": "40L/32H/2048D/8192 FFN VDiT @ 5s-30s, 24 FPS. Untrained.",
+      "operational": false
+    },
+    "audio_understanding": {
+      "model_id": "audio_understanding",
+      "display_name": "Brainstine Audio Understanding (~300M)",
+      "modality": "audio",
+      "operation": "understanding",
+      "architecture_version": "brainstine_audio_encoder_300m",
+      "target_param_count": 310944000,
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "memory_estimate": {
+        "total_params": 310944000.0,
+        "weights_only_bf16_gib": 0.579,
+        "train_weights_grad_optim_gib": 3.475,
+        "fits_free_colab_t4_16gb_train": true,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "eval_summary": {},
+      "notes": "24L/16H/1024D/4096 FFN log-mel Transformer + CTC/sound/align heads. Untrained.",
+      "operational": false
+    },
+    "audio_generation": {
+      "model_id": "audio_generation",
+      "display_name": "Brainstine Audio Generation (~1B)",
+      "modality": "audio",
+      "operation": "generation",
+      "architecture_version": "brainstine_audio_gen_1b",
+      "target_param_count": 908683856,
+      "status": "implemented",
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "memory_estimate": {
+        "total_params": 908683856.0,
+        "weights_only_bf16_gib": 1.693,
+        "train_weights_grad_optim_gib": 10.155,
+        "fits_free_colab_t4_16gb_train": true,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "eval_summary": {},
+      "notes": "32L/24H/1536D/6144 FFN conditional mel Transformer + Griffin-Lim WAV writer. Untrained.",
+      "operational": false
+    }
+  }
+}
