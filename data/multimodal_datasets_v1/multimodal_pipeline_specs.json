@@ -1,0 +1,84 @@
+{
+  "spec_version": "brainstine_multimodal_pipeline_specs_v1",
+  "text_token_accounting_isolated": true,
+  "fabricated_media_samples": 0,
+  "real_media_samples_downloaded_yet": 0,
+  "synthetic_tests_label": "SMOKE_TEST_ONLY_NOT_REAL_MULTIMODAL_TRAINING",
+  "license_allowlist": [
+    "CC0-1.0",
+    "CC-BY-4.0",
+    "CC-BY-3.0",
+    "CC-BY-SA-4.0",
+    "CC-BY-SA-3.0",
+    "Public Domain",
+    "MIT",
+    "Apache-2.0"
+  ],
+  "components": {
+    "vision_understanding_2b": {
+      "target_params": 2029750272,
+      "dataset_types": ["images", "image_text_pairs"],
+      "approved_open_sources": [
+        {"name": "Wikimedia Commons Images", "license": "CC0/CC-BY/CC-BY-SA", "api": "https://commons.wikimedia.org/w/api.php"},
+        {"name": "Open Images V7 (licensed subset)", "license": "CC-BY-4.0", "api": "https://storage.googleapis.com/openimages"}
+      ],
+      "preprocessing": {"resolution": "448x448", "patch_size": 14, "normalization": "rgb_0_1_mean_std", "dedup": "sha256_plus_perceptual_dhash"},
+      "manifest_status": "schema_ready_zero_real_media_ingested"
+    },
+    "image_generation_5b": {
+      "target_params": 5047633984,
+      "dataset_types": ["image_text_pairs"],
+      "approved_open_sources": [
+        {"name": "Wikimedia Commons Captioned Media", "license": "CC0/CC-BY/CC-BY-SA", "api": "https://commons.wikimedia.org/w/api.php"},
+        {"name": "Public Domain Art Collections (Met Open Access)", "license": "CC0-1.0", "api": "https://collectionapi.metmuseum.org/public/collection/v1"}
+      ],
+      "preprocessing": {"resolution": "512x512 -> 1024x1024 progressive", "caption_min_chars": 20, "watermark_filter": true, "dedup": "sha256_plus_caption_norm"},
+      "manifest_status": "schema_ready_zero_real_media_ingested"
+    },
+    "video_understanding_3b": {
+      "target_params": 3027464193,
+      "dataset_types": ["video", "video_captions", "audio_video_pairs"],
+      "approved_open_sources": [
+        {"name": "Wikimedia Commons Video", "license": "CC0/CC-BY/CC-BY-SA", "api": "https://commons.wikimedia.org/w/api.php"}
+      ],
+      "preprocessing": {"fps": 2, "clip_seconds": 10, "frame_resolution": "336x336", "audio_rate_hz": 16000, "dedup": "sha256_plus_keyframe_hash"},
+      "manifest_status": "schema_ready_zero_real_media_ingested"
+    },
+    "video_generation_10b": {
+      "target_params": 10212814912,
+      "dataset_types": ["video", "video_captions"],
+      "approved_open_sources": [
+        {"name": "Wikimedia Commons Video (CC0/CC-BY)", "license": "CC0-1.0/CC-BY-4.0", "api": "https://commons.wikimedia.org/w/api.php"}
+      ],
+      "preprocessing": {"fps": 24, "target_duration_s": 10, "latent_vae_downsample": "8x8x4", "motion_score_min": 0.1},
+      "manifest_status": "schema_ready_zero_real_media_ingested"
+    },
+    "audio_understanding_1_5b": {
+      "target_params": 1940496911,
+      "dataset_types": ["audio", "speech_transcripts"],
+      "approved_open_sources": [
+        {"name": "LibriSpeech", "license": "CC-BY-4.0", "api": "https://www.openslr.org/12"},
+        {"name": "Mozilla Common Voice", "license": "CC0-1.0", "api": "https://commonvoice.mozilla.org"}
+      ],
+      "preprocessing": {"sample_rate_hz": 16000, "mono": true, "mel_bins": 80, "hop_ms": 10, "max_duration_s": 30},
+      "manifest_status": "schema_ready_zero_real_media_ingested"
+    },
+    "audio_generation_3b": {
+      "target_params": 3362506880,
+      "dataset_types": ["audio", "speech_transcripts", "music"],
+      "approved_open_sources": [
+        {"name": "Free Music Archive (CC0/CC-BY subsets)", "license": "CC0-1.0/CC-BY-4.0", "api": "https://freemusicarchive.org"},
+        {"name": "Musopen Public Domain Recordings", "license": "Public Domain", "api": "https://musopen.org"}
+      ],
+      "preprocessing": {"sample_rate_hz": 48000, "mel_bins": 128, "loudness_norm_lufs": -16.0, "silence_trim_db": -45},
+      "manifest_status": "schema_ready_zero_real_media_ingested"
+    },
+    "multimodal_core": {
+      "shared_components": ["frontier_lm", "vision_understanding_2b", "audio_understanding_1_5b"],
+      "fusion_bridge": "brainstine/frontier_multimodal_core.py",
+      "dataset_types": ["image_text_pairs", "video_captions", "speech_transcripts", "audio_video_pairs"],
+      "split_isolation_policy": "sha256_cross_split_leakage_rejected_by_MultimodalDatasetRegistry",
+      "manifest_status": "bridge_implemented_zero_real_multimodal_training_runs"
+    }
+  }
+}

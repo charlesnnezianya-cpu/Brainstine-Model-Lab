@@ -1,0 +1,187 @@
+{
+  "report_version": "brainstine_major_training_execution_v1",
+  "generated_at_utc": "2026-12-21T16:35:00+00:00",
+  "git_foundation": {
+    "starting_commit": "70b96a3",
+    "historical_94ff13d_in_git_ancestry": false,
+    "historical_94ff13d_artifacts_on_disk": true,
+    "note": "Container restarted on snapshot 70b96a3; commit 94ff13d is not in current .git history, though all breakthrough/scaling code, manifests, and reports remain preserved on disk. Zero git remotes configured; nothing pushed.",
+    "p19_train_docs_jsonl_present": false,
+    "p19_tokenized_bin_shards_present": true,
+    "p19_bin_shards_sha256_verified": true
+  },
+  "corpus_accounting": {
+    "target_unique_train_tokens": 1000000000,
+    "phase19_immutable_train_tokens": 21674599,
+    "previous_c1b_train_tokens": 3333379,
+    "previous_total_unique_train_tokens": 25007978,
+    "newly_acquired_c1b_delta_train_tokens": 1367079,
+    "total_c1b_train_tokens": 4700458,
+    "authoritative_total_unique_train_tokens": 26375057,
+    "remaining_tokens_to_1b": 973624943,
+    "percent_completed": 2.6375,
+    "one_billion_achieved": false,
+    "validation_tokens_excluded_from_train": 1555095,
+    "test_tokens_excluded_from_train": 1152916,
+    "c1b_documents_total": 1038,
+    "c1b_splits_docs": {
+      "train": 936,
+      "val": 47,
+      "test": 55
+    },
+    "c1b_canonical_subjects_covered_in_train": "49/49",
+    "duplicates_skipped_total_c1b": 441,
+    "documents_rejected_total_c1b": 112,
+    "cross_split_overlap": 0,
+    "overlap_with_phase19_ledger": 0,
+    "license_audit": {
+      "CC-BY-SA-4.0": 1038,
+      "disallowed_accepted": 0
+    },
+    "stream_jsonl_sha256": "8c2e02420cfc3359ead2b34a6fef603270738ea5f18705274e33748495aac3e3",
+    "reject_log_path": "data/corpus_1b_v1/rejected_log.jsonl",
+    "sqlite_integrity": "ok"
+  },
+  "training_engine_hardening": {
+    "fixes_applied": [
+      "Saved and restored shuffled_indices inside checkpoints so non-balanced resume continues the exact deterministic batch sequence",
+      "Added torch.amp.GradScaler support for fp16 GPUs (Colab T4 16GB) with scaler_state_dict checkpoint persistence",
+      "Added non-finite loss/grad_norm guard skipping corrupt optimizer steps and logging non_finite_skips"
+    ],
+    "verified_by_tests": "tests/test_major_training_hardening.py (5/5 passed: PAD masking invariance, grad accumulation equivalence, bit-close deterministic resume trajectory, sharded checkpoint round-trip + gloo smoke, 49/49 corpus integrity)"
+  },
+  "experiments": {
+    "artifact_path": "artifacts/major_execution/experiments_summary.json",
+    "corpus_used": {
+      "train_docs": 1047,
+      "val_docs": 131,
+      "test_docs": 136,
+      "canonical_subjects": "49/49"
+    },
+    "tokenizer_comparison": {
+      "v3_production": {
+        "bytes_per_token_train": 2.3297,
+        "standalone_space_fraction_train": 0.3405,
+        "status": "PRESERVED_AS_PRODUCTION_BASELINE"
+      },
+      "v4_experimental": {
+        "bytes_per_token_train": 3.4617,
+        "standalone_space_fraction_train": 0.0024,
+        "status": "EXPERIMENTAL_NOT_PROMOTED",
+        "artifact": "artifacts/major_execution/tokenizer_v4_exp_49subj.json"
+      }
+    },
+    "honest_scale_label": "SMALL_DEVELOPMENT_EXPERIMENT_NOT_FULL_70B_OR_200B",
+    "runs": [
+      {
+        "label": "major_v3_dense_160s",
+        "model": "Dense dev_small (2,361,024 params)",
+        "steps": 160,
+        "test_ns_ppl": 839.183,
+        "test_bpb": 2.7042,
+        "b49_bpb": 4.4857,
+        "pure_space_rate": 0.7853,
+        "greedy_rep3": 0.875,
+        "ctrl_rep3": 0.0,
+        "factual_kw_hits": "0/55"
+      },
+      {
+        "label": "major_v4_dense_160s",
+        "model": "Dense dev_small (2,361,024 params)",
+        "steps": 160,
+        "test_ns_ppl": 812.841,
+        "test_bpb": 2.846,
+        "b49_bpb": 4.6757,
+        "pure_space_rate": 0.0,
+        "greedy_rep3": 0.9293,
+        "ctrl_rep3": 0.0,
+        "factual_kw_hits": "0/55"
+      },
+      {
+        "label": "major_v4_moe_160s",
+        "model": "MoE dev_small (3,380,352 total / 1,610,880 active)",
+        "steps": 160,
+        "test_ns_ppl": 743.712,
+        "test_bpb": 2.8086,
+        "b49_bpb": 4.7796,
+        "pure_space_rate": 0.0,
+        "greedy_rep3": 0.6425,
+        "ctrl_rep3": 0.0,
+        "factual_kw_hits": "0/55"
+      },
+      {
+        "label": "major_v3_dense_320s",
+        "model": "Dense dev_small (2,361,024 params)",
+        "steps": 320,
+        "test_ns_ppl": 612.715,
+        "test_bpb": 2.5665,
+        "b49_bpb": 4.4482,
+        "pure_space_rate": 0.7885,
+        "greedy_rep3": 0.8409,
+        "ctrl_rep3": 0.0,
+        "factual_kw_hits": "0/55"
+      },
+      {
+        "label": "major_v4_dense_320s",
+        "model": "Dense dev_small (2,361,024 params)",
+        "steps": 320,
+        "test_ns_ppl": 565.376,
+        "test_bpb": 2.6923,
+        "b49_bpb": 4.4273,
+        "pure_space_rate": 0.0,
+        "greedy_rep3": 0.4506,
+        "ctrl_rep3": 0.0,
+        "factual_kw_hits": "0/55"
+      }
+    ]
+  },
+  "colab_notebook": {
+    "path": "notebooks/brainstine_scaling_49subjects_colab.ipynb",
+    "version": "v2",
+    "cells": 6,
+    "ast_verified": true,
+    "gpu_run_executed_here": false
+  },
+  "frontier_architectures_verified": {
+    "artifact_path": "artifacts/major_execution/frontier_architectures_verified.json",
+    "dense_70b_meta_params": 70599843840,
+    "moe_200b_8a_total_active": [200207372288, 28450623488],
+    "moe_200b_5a_total_active": [200207372288, 19249369088],
+    "multimodal_total_unique_params_8_models": 296427883280,
+    "any_frontier_model_trained": false
+  },
+  "multimodal_infrastructure": {
+    "manifest_path": "data/multimodal_datasets_v1/multimodal_dataset_manifest.json",
+    "pipeline_specs_path": "data/multimodal_datasets_v1/multimodal_pipeline_specs.json",
+    "real_media_samples_ingested": 0,
+    "counted_as_text_tokens": false
+  },
+  "verification": {
+    "pytest_active_suite_passed": 66,
+    "pytest_active_suite_failed": 0,
+    "historical_snapshot_artifact_failures_not_touched": "Phase 13/15/16/17/18/19 legacy artifact assertions (10 historical tests requiring gitignored train_docs.jsonl/legacy checkpoints absent from 70b96a3 snapshot)",
+    "notebooks_ast_ok": true,
+    "compile_applet_ok": true,
+    "lint_applet_tsc_ok": true
+  },
+  "capabilities_status": {
+    "implemented": [
+      "All 8 frontier architecture specs (70B Dense, 200B MoE 8a/5a, Vision 2B, Image DiT 5B, Video Und 3B, Video DiT 10B, Audio Und 1.5B, Audio Gen 3B)",
+      "Resumable 49-subject corpus acquisition v2 with license/quality filtering & rejected_log.jsonl",
+      "Hardened training engine with shuffled_indices resume, fp16 GradScaler, non-finite guards",
+      "Upgraded Colab v2 GPU notebook & multimodal pipeline specs"
+    ],
+    "tested": [
+      "66/66 pytest tests passing (including 5 new hardening tests + 4 updated scaling tests)",
+      "Meta-device exact Dense 70B count + tiny Dense/MoE forward smoke + single-process gloo all_reduce",
+      "Both Colab notebooks AST-valid; frontend compile + tsc lint clean"
+    ],
+    "actually_trained": [
+      "5 controlled CPU dev_small runs (2.36M Dense, 3.38M/1.61M MoE) across 49/49 subjects, 160-320 steps"
+    ],
+    "evaluated_held_out": [
+      "131 val docs, 136 test docs, and 55 unseen probes across 49/49 canonical subjects (strictly neural-only)"
+    ],
+    "demonstrated_neural_competence": "Partial fluency/entropy reduction only (test_ns_ppl 839->565, pure_space 78.85%->0.0% with V4, controlled rep3=0.0); 0/55 factual keyword accuracy at CPU dev_small scale. Full factual/reasoning competence requires GPU-scale training on much larger verified corpora."
+  }
+}

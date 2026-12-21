@@ -304,6 +304,8 @@ def save_training_checkpoint(
     cfg: FrontierTrainConfig,
     val_metrics: Dict[str, Any],
     rng_py: Any = None,
+    shuffled_indices: Optional[List[int]] = None,
+    scaler_state_dict: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -317,6 +319,8 @@ def save_training_checkpoint(
         "model_config": model.config.to_dict(),
         "model_state_dict": model.state_dict(),
         "optimizer_state_dict": optimizer.state_dict(),
+        "scaler_state_dict": scaler_state_dict,
+        "shuffled_indices": shuffled_indices,
         "rng_torch_cpu": torch.get_rng_state(),
         "rng_torch_cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
         "rng_python": rng_py if rng_py is not None else random.getstate(),
@@ -366,6 +370,11 @@ def train_frontier_lm(
     model = model.to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay, betas=(0.9, 0.95))
 
+    use_amp = bool(cfg.use_amp and device.type == "cuda")
+    amp_dtype = torch.bfloat16 if (device.type == "cuda" and torch.cuda.is_bf16_supported()) else torch.float16
+    use_scaler = bool(use_amp and amp_dtype == torch.float16)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
+
     start_step = 0
     tokens_seen = 0
     non_pad_seen = 0
@@ -373,6 +382,7 @@ def train_frontier_lm(
     best_val_loss = float("inf")
     patience_bad = 0
     stopped_early = False
+    non_finite_skips = 0
 
     base_out = Path(cfg.persistent_drive_dir) if (cfg.persistent_drive_dir and Path(cfg.persistent_drive_dir).parent.exists()) else Path(cfg.output_dir)
     run_dir = base_out / cfg.run_name
@@ -384,6 +394,10 @@ def train_frontier_lm(
     sample_weights = _build_sampling_weights(train_subjects, cfg.subject_balance_alpha) if use_balanced else []
     rng_data = random.Random(cfg.seed)
 
+    # Pre-build deterministic index order for non-balanced shuffling (before RNG resume restore)
+    shuffled_indices = list(range(len(train_windows)))
+    rng_data.shuffle(shuffled_indices)
+
     if resume_from is not None:
         rp = Path(resume_from)
         integrity = verify_checkpoint_integrity(rp)
@@ -392,6 +406,10 @@ def train_frontier_lm(
         ckpt = torch.load(rp, map_location=device, weights_only=False)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
+        if use_scaler and ckpt.get("scaler_state_dict") is not None:
+            scaler.load_state_dict(ckpt["scaler_state_dict"])
+        if isinstance(ckpt.get("shuffled_indices"), list) and len(ckpt["shuffled_indices"]) == len(train_windows):
+            shuffled_indices = [int(i) for i in ckpt["shuffled_indices"]]
         start_step = int(ckpt["step"])
         tokens_seen = int(ckpt["tokens_seen"])
         non_pad_seen = int(ckpt.get("non_pad_tokens_seen", tokens_seen))
@@ -405,12 +423,6 @@ def train_frontier_lm(
             random.setstate(ckpt["rng_python"])
             rng_data.setstate(ckpt["rng_python"])
 
-    # Pre-build deterministic index order for non-balanced shuffling
-    shuffled_indices = list(range(len(train_windows)))
-    rng_data.shuffle(shuffled_indices)
-
-    use_amp = bool(cfg.use_amp and device.type == "cuda")
-    amp_dtype = torch.bfloat16 if (device.type == "cuda" and torch.cuda.is_bf16_supported()) else torch.float16
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
 
@@ -427,7 +439,9 @@ def train_frontier_lm(
         init_ckpt_meta = save_training_checkpoint(
             run_dir / f"{cfg.model_kind}_step_000000_init.pt",
             model, optimizer, step=0, tokens_seen=0, non_pad_tokens_seen=0,
-            data_cursor=0, best_val_loss=init_val["loss"], cfg=cfg, val_metrics=init_val, rng_py=rng_data.getstate(),
+            data_cursor=0, best_val_loss=init_val["loss"], cfg=cfg, val_metrics=init_val,
+            rng_py=rng_data.getstate(), shuffled_indices=shuffled_indices,
+            scaler_state_dict=scaler.state_dict() if use_scaler else None,
         )
         best_val_loss = init_val["loss"]
 
@@ -453,21 +467,36 @@ def train_frontier_lm(
             with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
                 out = model(batch, targets=batch)
                 loss = out["loss"] / float(cfg.grad_accum_steps)
-            loss.backward()
+            if use_scaler:
+                scaler.scale(loss).backward()
+            else:
+                loss.backward()
             step_loss += float(loss.item())
             if "aux_loss" in out and out["aux_loss"] is not None:
                 step_aux += float(out["aux_loss"].item()) / float(cfg.grad_accum_steps)
 
+        if use_scaler:
+            scaler.unscale_(optimizer)
         grad_norm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip).item())
-        optimizer.step()
+        step_finite = math.isfinite(step_loss) and math.isfinite(grad_norm)
+        if step_finite:
+            if use_scaler:
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                optimizer.step()
+        else:
+            non_finite_skips += 1
+            optimizer.zero_grad(set_to_none=True)
         last_step_done = step + 1
 
         row: Dict[str, Any] = {
             "step": last_step_done,
             "lr": round(lr_now, 6),
-            "train_loss": round(step_loss, 4),
-            "aux_loss": round(step_aux, 4) if cfg.model_kind == "moe" else 0.0,
-            "grad_norm": round(grad_norm, 4),
+            "train_loss": round(step_loss, 4) if math.isfinite(step_loss) else None,
+            "aux_loss": round(step_aux, 4) if (cfg.model_kind == "moe" and math.isfinite(step_aux)) else 0.0,
+            "grad_norm": round(grad_norm, 4) if math.isfinite(grad_norm) else None,
+            "finite": step_finite,
             "tokens_seen": tokens_seen,
             "non_pad_tokens_seen": non_pad_seen,
         }
@@ -484,6 +513,8 @@ def train_frontier_lm(
                     model, optimizer, step=last_step_done, tokens_seen=tokens_seen,
                     non_pad_tokens_seen=non_pad_seen, data_cursor=ptr, best_val_loss=best_val_loss,
                     cfg=cfg, val_metrics=last_val, rng_py=rng_data.getstate(),
+                    shuffled_indices=shuffled_indices,
+                    scaler_state_dict=scaler.state_dict() if use_scaler else None,
                 )
             else:
                 patience_bad += 1
@@ -493,6 +524,8 @@ def train_frontier_lm(
                 model, optimizer, step=last_step_done, tokens_seen=tokens_seen,
                 non_pad_tokens_seen=non_pad_seen, data_cursor=ptr, best_val_loss=best_val_loss,
                 cfg=cfg, val_metrics=last_val, rng_py=rng_data.getstate(),
+                shuffled_indices=shuffled_indices,
+                scaler_state_dict=scaler.state_dict() if use_scaler else None,
             )
         history.append(row)
         if cfg.early_stop_patience > 0 and patience_bad >= cfg.early_stop_patience:
@@ -506,6 +539,8 @@ def train_frontier_lm(
         model, optimizer, step=last_step_done, tokens_seen=tokens_seen,
         non_pad_tokens_seen=non_pad_seen, data_cursor=ptr, best_val_loss=best_val_loss,
         cfg=cfg, val_metrics=last_val, rng_py=rng_data.getstate(),
+        shuffled_indices=shuffled_indices,
+        scaler_state_dict=scaler.state_dict() if use_scaler else None,
     )
     peak_vram_gib = round(torch.cuda.max_memory_allocated(device) / (1024 ** 3), 3) if device.type == "cuda" else 0.0
     summary = {
@@ -515,6 +550,8 @@ def train_frontier_lm(
         "honest_label": "FULL_SCALE_RUN" if cfg.is_full_scale else "SMALL_DEVELOPMENT_EXPERIMENT_NOT_FULL_70B_OR_200B",
         "device": str(device),
         "amp_enabled": use_amp,
+        "amp_scaler_enabled": use_scaler,
+        "non_finite_skips": non_finite_skips,
         "balanced_subject_sampling": use_balanced,
         "stopped_early": stopped_early,
         "steps_completed": last_step_done,

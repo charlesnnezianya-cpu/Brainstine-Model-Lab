@@ -9,7 +9,7 @@
     "ffn_activation": "gelu",
     "tie_weights": true
   },
-  "saved_at_utc": "2026-12-21T13:29:08.968141+00:00",
+  "saved_at_utc": "2026-12-21T16:44:59.138486+00:00",
   "step": 5,
   "micro_step": 5,
   "epoch": 0,
@@ -38,10 +38,10 @@
   "metrics": {
     "train_loss": 6.27622652053833,
     "train_perplexity": 531.778218837763,
-    "grad_norm": 5.877840518951416,
+    "grad_norm": 5.877841472625732,
     "learning_rate": 3e-05,
     "val_loss": 6.286488,
-    "val_perplexity": 537.263387,
+    "val_perplexity": 537.263391,
     "val_accuracy": 0.387274
   },
   "training_config": {

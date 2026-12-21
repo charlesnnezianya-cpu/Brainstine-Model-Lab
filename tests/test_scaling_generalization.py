@@ -33,7 +33,7 @@ def test_verified_corpus_splits_disjoint_and_49_subjects() -> None:
         assert audit["train_subjects_covered"] == 49
         assert len(pools["train"]) >= 5888
     else:
-        assert audit["train_subjects_covered"] == 12
+        assert audit["train_subjects_covered"] == 49
         assert len(pools["train"]) >= 703
     assert audit["val_subjects_covered"] >= 47
     assert audit["test_subjects_covered"] >= 47
@@ -57,7 +57,7 @@ def test_stratified_sampling_reproducible_unique_and_order_invariant() -> None:
         assert m1["missing_canonical_subjects"] == []
         assert max(m1["per_subject_docs"].values()) <= 15
     else:
-        assert m1["subjects_covered"] == m1["subjects_available"] == 12
+        assert m1["subjects_covered"] == m1["subjects_available"] == 49
     assert m1["duplicate_doc_ids"] == 0
     assert m1["duplicate_sha256"] == 0
     assert m1["manifest_sha256"] == m2["manifest_sha256"]

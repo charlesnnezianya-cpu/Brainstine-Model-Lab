@@ -140,7 +140,72 @@ CATEGORY_PLAN: List[Tuple[str, str, str]] = [
     ("everyday_knowledge", "simple.wikipedia.org", "Category:Technology"),
     ("everyday_knowledge", "simple.wikipedia.org", "Category:Health"),
     ("everyday_knowledge", "en.wikipedia.org", "Category:Cooking"),
+    # Canonical 49-subject expansion (fills all remaining gaps across all 6 pillars)
+    ("statistics", "en.wikipedia.org", "Category:Statistics"),
+    ("statistics", "en.wikipedia.org", "Category:Statistical_inference"),
+    ("botany", "en.wikipedia.org", "Category:Botany"),
+    ("zoology", "en.wikipedia.org", "Category:Zoology"),
+    ("astronomy", "en.wikipedia.org", "Category:Astronomy"),
+    ("earth_science", "en.wikipedia.org", "Category:Earth_sciences"),
+    ("environmental_science", "en.wikipedia.org", "Category:Environmental_science"),
+    ("software_engineering", "en.wikipedia.org", "Category:Software_architecture"),
+    ("artificial_intelligence", "en.wikipedia.org", "Category:Natural_language_processing"),
+    ("machine_learning", "en.wikipedia.org", "Category:Deep_learning"),
+    ("robotics", "en.wikipedia.org", "Category:Robot_kinematics"),
+    ("electrical_engineering", "en.wikipedia.org", "Category:Electronics"),
+    ("mechanical_engineering", "en.wikipedia.org", "Category:Mechanical_engineering"),
+    ("mechanical_engineering", "en.wikipedia.org", "Category:Fluid_mechanics"),
+    ("civil_engineering", "en.wikipedia.org", "Category:Structural_engineering"),
+    ("world_history", "en.wikipedia.org", "Category:World_history"),
+    ("geography", "en.wikipedia.org", "Category:Human_geography"),
+    ("psychology", "en.wikipedia.org", "Category:Cognitive_psychology"),
+    ("sociology", "en.wikipedia.org", "Category:Sociology"),
+    ("political_science", "en.wikipedia.org", "Category:Comparative_politics"),
+    ("law_civics", "en.wikipedia.org", "Category:Law"),
+    ("law_civics", "en.wikipedia.org", "Category:Constitutional_law"),
+    ("entrepreneurship", "en.wikipedia.org", "Category:Entrepreneurship"),
+    ("accounting", "en.wikipedia.org", "Category:Accounting"),
+    ("agriculture", "en.wikipedia.org", "Category:Agriculture"),
+    ("education", "en.wikipedia.org", "Category:Education"),
+    ("communication", "en.wikipedia.org", "Category:Communication"),
+    ("research_methodology", "en.wikipedia.org", "Category:Scientific_method"),
+    ("english_language", "en.wikipedia.org", "Category:English_language"),
+    ("grammar", "en.wikipedia.org", "Category:Grammar"),
+    ("linguistics", "en.wikipedia.org", "Category:Syntax"),
+    ("writing", "en.wikipedia.org", "Category:Writing"),
+    ("art", "en.wikipedia.org", "Category:Art_history"),
+    ("music_theory", "en.wikipedia.org", "Category:Music_theory"),
+    ("design", "en.wikipedia.org", "Category:Graphic_design"),
+    ("everyday_science", "simple.wikipedia.org", "Category:Science"),
+    ("problem_solving", "en.wikipedia.org", "Category:Problem_solving"),
+    ("practical_technology", "simple.wikipedia.org", "Category:Computer_science"),
+    ("digital_literacy", "en.wikipedia.org", "Category:Media_literacy"),
+    ("everyday_mathematics", "simple.wikipedia.org", "Category:Mathematics"),
 ]
+
+ALLOWED_LICENSES = {"CC-BY-SA-4.0", "CC-BY-4.0", "CC0-1.0", "Public Domain"}
+
+
+def _check_text_quality(text: str, min_chars: int = 600) -> Tuple[bool, str]:
+    """Reject empty/short, repetitive, or heavily non-printable documents."""
+    if not text or len(text) < min_chars:
+        return False, "too_short"
+    printable_ratio = sum(1 for ch in text if ch.isprintable() or ch in "\n\t") / max(1, len(text))
+    if printable_ratio < 0.95:
+        return False, "low_printable_ratio"
+    ascii_ratio = sum(1 for ch in text if ord(ch) < 128) / max(1, len(text))
+    if ascii_ratio < 0.85:
+        return False, "non_ascii_heavy"
+    words = text.lower().split()
+    if len(words) < 80:
+        return False, "too_few_words"
+    if len(words) >= 60:
+        ngrams = [tuple(words[i : i + 5]) for i in range(0, min(len(words) - 4, 400))]
+        if ngrams:
+            unique_ratio = len(set(ngrams)) / len(ngrams)
+            if unique_ratio < 0.65:
+                return False, "high_repetition"
+    return True, "ok"
 
 
 def _simhash64(text: str) -> int:
@@ -307,11 +372,13 @@ def acquire_batch(
     out_dir: Path,
     tok_path: Path,
     max_new_docs: int = 250,
-    max_categories: int = 87,
+    max_categories: int = 130,
     titles_per_category: int = 40,
     workers: int = 4,
     min_chars: int = 600,
     subjects_filter: Optional[Set[str]] = None,
+    round_robin: bool = True,
+    ignore_completed_for_missing: bool = True,
 ) -> Dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     fetched_dir = out_dir / "fetched"
@@ -319,6 +386,7 @@ def acquire_batch(
     state_path = out_dir / "acquisition_state.json"
     new_ledger_path = out_dir / ".dedup_ledger_1b.sqlite"
     jsonl_path = fetched_dir / "wikimedia_1b_stream.jsonl"
+    reject_log_path = out_dir / "rejected_log.jsonl"
 
     tok = BrainstineTokenizer.load(tok_path)
     p19_manifest = json.loads(PHASE19_MANIFEST.read_text(encoding="utf-8"))
@@ -327,7 +395,7 @@ def acquire_batch(
     p19_test_tokens = int(p19_manifest["total_test_tokens"])
 
     state: Dict[str, Any] = {
-        "pipeline_version": "brainstine_1b_acquisition_v1",
+        "pipeline_version": "brainstine_1b_acquisition_v2",
         "previous_snapshot": "data/corpus_phase19_v1",
         "previous_verified_train_tokens": p19_train_tokens,
         "previous_val_tokens": p19_val_tokens,
@@ -347,8 +415,8 @@ def acquire_batch(
         state = json.loads(state_path.read_text(encoding="utf-8"))
 
     seen_hashes, _ = _load_existing_ledger_hashes(PHASE19_LEDGER, new_ledger_path)
-    seen_titles: Set[str] = set(state.get("seen_titles", []))
-    completed_cats: Set[str] = set(state.get("completed_categories", []))
+    seen_titles: Set[str] = set()
+    completed_cats: Set[str] = set()
     subject_tok_counts: Counter[str] = Counter(state.get("subject_token_counts", {}))
     simhash_buckets: Dict[int, List[int]] = {}
     if jsonl_path.is_file():
@@ -360,21 +428,39 @@ def acquire_batch(
                     if isinstance(_sh, int) and _sh != 0:
                         for _b in range(4):
                             simhash_buckets.setdefault((_b << 16) | ((_sh >> (_b * 16)) & 0xFFFF), []).append(_sh)
+                    # Always mark already-acquired titles as seen
+                    _src = _rec.get("source", "")
+                    _host = {"simple_wikipedia_en": "simple.wikipedia.org", "wikibooks_en": "en.wikibooks.org"}.get(
+                        _src, "en.wikipedia.org"
+                    )
+                    if _rec.get("title"):
+                        seen_titles.add(f"{_host}:{_rec['title']}")
                 except Exception:
                     continue
 
     con = _init_new_ledger(new_ledger_path)
+    existing_subj_docs: Dict[str, int] = dict(
+        con.execute("SELECT subject, COUNT(*) FROM doc_hashes WHERE split='train' GROUP BY subject").fetchall()
+    )
 
-    # Gather candidate titles from unvisited categories first (only mark completed on non-empty result)
-    candidates: List[Tuple[str, str, str]] = []  # (subject, host, title)
+    # Select categories prioritizing missing/underrepresented subjects first
     selected_cats = CATEGORY_PLAN[:max_categories]
     if subjects_filter:
         selected_cats = [c for c in CATEGORY_PLAN if c[0] in subjects_filter]
+    else:
+        selected_cats = sorted(selected_cats, key=lambda c: (existing_subj_docs.get(c[0], 0), c[0]))
+
+    # Gather candidate titles per category without permanently marking un-fetched titles as seen
+    cat_candidate_lists: List[Tuple[str, str, str, List[str]]] = []
+    cats_exhausted_this_run: List[str] = []
     cats_visited_this_run: List[str] = []
     consecutive_cat_fails = 0
+    total_available = 0
+
     for subj, host, cat in selected_cats:
         cat_key = f"{host}:{cat}"
-        if cat_key in completed_cats:
+        is_missing_subj = existing_subj_docs.get(subj, 0) == 0
+        if cat_key in completed_cats and not (ignore_completed_for_missing and is_missing_subj):
             continue
         titles = _list_category_titles(host, cat, limit=titles_per_category)
         if titles:
@@ -382,21 +468,64 @@ def acquire_batch(
             cats_visited_this_run.append(cat_key)
         else:
             consecutive_cat_fails += 1
-            if consecutive_cat_fails >= 4:
+            if consecutive_cat_fails >= 6:
                 break
-        for t in titles:
-            t_key = f"{host}:{t}"
-            if t_key not in seen_titles:
-                candidates.append((subj, host, t))
-                seen_titles.add(t_key)
-        if len(candidates) >= max_new_docs * 2:
-            break
-        time.sleep(0.12)
+            continue
 
-    # Group by host into batches of 20 titles (Wikipedia extracts API supports exlimit)
-    # Note: explaintext without exintro returns only 1 full extract per call on some hosts,
-    # so we fetch per-title concurrently for full-length articles!
-    to_fetch = candidates[:max_new_docs]
+        fresh = [t for t in titles if f"{host}:{t}" not in seen_titles or (ignore_completed_for_missing and is_missing_subj)]
+        # Never re-queue already-acquired titles
+        acquired_host_titles = {
+            t for t in fresh if f"{host}:{t}" in seen_titles and not is_missing_subj
+        }
+        fresh = [t for t in fresh if t not in acquired_host_titles]
+        if not fresh:
+            cats_exhausted_this_run.append(cat_key)
+            continue
+        cat_candidate_lists.append((subj, host, cat_key, fresh))
+        total_available += len(fresh)
+        # Stop scanning categories once we have healthy coverage across requested categories
+        if not round_robin and total_available >= max_new_docs * 2:
+            break
+        if len(cat_candidate_lists) >= 48 and total_available >= max_new_docs * 2:
+            break
+        time.sleep(0.05)
+
+    # Pick titles round-robin across categories so every target subject gets represented!
+    to_fetch: List[Tuple[str, str, str]] = []
+    queued_keys: Set[str] = set()
+    if round_robin and cat_candidate_lists:
+        idx = 0
+        while len(to_fetch) < max_new_docs:
+            added_this_round = 0
+            for subj, host, _cat_key, fresh in cat_candidate_lists:
+                if idx < len(fresh):
+                    t = fresh[idx]
+                    t_key = f"{host}:{t}"
+                    if t_key not in queued_keys:
+                        queued_keys.add(t_key)
+                        to_fetch.append((subj, host, t))
+                        added_this_round += 1
+                        if len(to_fetch) >= max_new_docs:
+                            break
+            if added_this_round == 0:
+                break
+            idx += 1
+    else:
+        for subj, host, _cat_key, fresh in cat_candidate_lists:
+            for t in fresh:
+                t_key = f"{host}:{t}"
+                if t_key not in queued_keys:
+                    queued_keys.add(t_key)
+                    to_fetch.append((subj, host, t))
+                    if len(to_fetch) >= max_new_docs:
+                        break
+            if len(to_fetch) >= max_new_docs:
+                break
+
+    # Mark ONLY titles actually attempted as seen
+    for _subj, host, t in to_fetch:
+        seen_titles.add(f"{host}:{t}")
+
     run_started = datetime.now(timezone.utc).isoformat()
     added_docs = 0
     added_train_tok = 0
@@ -404,37 +533,69 @@ def acquire_batch(
     added_test_tok = 0
     rejected_count = 0
     dup_count = 0
+    reject_reasons: Counter[str] = Counter()
 
-    def _fetch_one(item: Tuple[str, str, str]) -> Optional[Tuple[str, Dict[str, Any]]]:
+    def _fetch_one(item: Tuple[str, str, str]) -> Tuple[str, str, str, Optional[Dict[str, Any]]]:
         subj, host, title = item
         res = _fetch_extract_batch(host, [title])
         if res:
-            return subj, res[0]
-        return None
+            return subj, host, title, res[0]
+        return subj, host, title, None
 
-    with jsonl_path.open("a", encoding="utf-8") as fh:
+    with jsonl_path.open("a", encoding="utf-8") as fh, reject_log_path.open("a", encoding="utf-8") as rfh:
+        def _log_reject(subj: str, host: str, title: str, reason: str, url: str = "") -> None:
+            rfh.write(
+                json.dumps(
+                    {
+                        "ts_utc": datetime.now(timezone.utc).isoformat(),
+                        "subject": subj,
+                        "host": host,
+                        "title": title,
+                        "url": url,
+                        "reason": reason,
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
+
         with ThreadPoolExecutor(max_workers=max(1, min(workers, 8))) as pool:
             futs = [pool.submit(_fetch_one, item) for item in to_fetch]
             for fut in as_completed(futs):
-                got = fut.result()
-                if not got:
+                subj, host, title, page = fut.result()
+                if not page:
                     rejected_count += 1
+                    reject_reasons["fetch_empty"] += 1
+                    _log_reject(subj, host, title, "fetch_empty")
                     continue
-                subj, page = got
                 raw_text = page["text"]
                 cleaned_res = clean_educational_text(raw_text)
                 cleaned = cleaned_res[0] if isinstance(cleaned_res, tuple) else cleaned_res
-                if not cleaned or len(cleaned) < min_chars:
+                q_ok, q_reason = _check_text_quality(cleaned, min_chars=min_chars)
+                if not q_ok:
                     rejected_count += 1
+                    reject_reasons[q_reason] += 1
+                    _log_reject(subj, host, page["title"], q_reason, page["url"])
+                    continue
+
+                lic = "CC-BY-SA-4.0"
+                if lic not in ALLOWED_LICENSES:
+                    rejected_count += 1
+                    reject_reasons["disallowed_license"] += 1
+                    _log_reject(subj, host, page["title"], "disallowed_license", page["url"])
                     continue
 
                 h_bytes = _ledger_hash_bytes(cleaned)
                 if h_bytes in seen_hashes:
                     dup_count += 1
+                    reject_reasons["exact_dup"] += 1
+                    _log_reject(subj, host, page["title"], "exact_dup", page["url"])
                     continue
                 sh64 = _simhash64(cleaned)
                 if _is_near_duplicate(sh64, simhash_buckets, max_hamming=3):
                     dup_count += 1
+                    reject_reasons["near_dup_simhash"] += 1
+                    _log_reject(subj, host, page["title"], "near_dup_simhash", page["url"])
                     continue
                 seen_hashes.add(h_bytes)
                 h_hex = h_bytes.hex()
@@ -455,7 +616,7 @@ def acquire_batch(
                     "subject": subj,
                     "source": src_name,
                     "source_url": page["url"],
-                    "license": "CC-BY-SA-4.0",
+                    "license": lic,
                     "attribution": "Wikimedia contributors (CC-BY-SA-4.0)",
                     "content_sha256": h_hex,
                     "simhash64": sh64,
@@ -473,7 +634,7 @@ def acquire_batch(
                     (hash, split, doc_id, source, source_url, license, subject, token_count, acquired_at_utc)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (h_bytes, split, doc_id, src_name, page["url"], "CC-BY-SA-4.0", subj, n_tok, now),
+                    (h_bytes, split, doc_id, src_name, page["url"], lic, subj, n_tok, now),
                 )
                 added_docs += 1
                 subject_tok_counts[subj] += n_tok
@@ -485,33 +646,28 @@ def acquire_batch(
                     added_test_tok += n_tok
                 if added_docs % 25 == 0:
                     fh.flush()
+                    rfh.flush()
                     con.commit()
     con.commit()
     con.close()
 
-    state["newly_acquired_train_tokens"] = int(state["newly_acquired_train_tokens"]) + added_train_tok
-    state["newly_acquired_val_tokens"] = int(state["newly_acquired_val_tokens"]) + added_val_tok
-    state["newly_acquired_test_tokens"] = int(state["newly_acquired_test_tokens"]) + added_test_tok
-    state["newly_acquired_docs"] = int(state["newly_acquired_docs"]) + added_docs
-    state["documents_rejected_short_or_clean"] = int(state["documents_rejected_short_or_clean"]) + rejected_count
-    state["duplicates_skipped"] = int(state["duplicates_skipped"]) + dup_count
-    state["completed_categories"] = sorted(completed_cats | set(cats_visited_this_run))
+    state["documents_rejected_short_or_clean"] = int(state.get("documents_rejected_short_or_clean", 0)) + rejected_count
+    state["duplicates_skipped"] = int(state.get("duplicates_skipped", 0)) + dup_count
+    # Only persist genuinely exhausted categories (prevents premature skipping of un-fetched subjects!)
+    state["completed_categories"] = sorted(completed_cats | set(cats_exhausted_this_run))
     state["seen_titles"] = sorted(seen_titles)
-    state["subject_token_counts"] = dict(subject_tok_counts)
-
-    total_train_tokens = p19_train_tokens + int(state["newly_acquired_train_tokens"])
-    remaining = max(0, TARGET_1B_TOKENS - total_train_tokens)
-    pct = round((total_train_tokens / float(TARGET_1B_TOKENS)) * 100.0, 4)
 
     run_summary = {
         "started_at_utc": run_started,
         "finished_at_utc": datetime.now(timezone.utc).isoformat(),
+        "docs_attempted": len(to_fetch),
         "docs_added": added_docs,
         "train_tokens_added": added_train_tok,
         "val_tokens_added": added_val_tok,
         "test_tokens_added": added_test_tok,
-        "rejected_short_or_empty": rejected_count,
+        "rejected_count": rejected_count,
         "duplicates_skipped": dup_count,
+        "reject_reasons": dict(reject_reasons),
         "categories_visited": len(cats_visited_this_run),
     }
     # Crash-safe authoritative totals read directly from SQLite ledger
@@ -519,7 +675,10 @@ def acquire_batch(
     sp_totals = dict(con_sync.execute("SELECT split, COALESCE(SUM(token_count), 0) FROM doc_hashes GROUP BY split").fetchall())
     new_docs_total = int(con_sync.execute("SELECT COUNT(*) FROM doc_hashes").fetchone()[0])
     subj_rows = con_sync.execute("SELECT subject, COALESCE(SUM(token_count), 0) FROM doc_hashes GROUP BY subject").fetchall()
+    subj_doc_rows = con_sync.execute("SELECT subject, COUNT(*) FROM doc_hashes WHERE split='train' GROUP BY subject").fetchall()
+    lic_rows = dict(con_sync.execute("SELECT license, COUNT(*) FROM doc_hashes GROUP BY license").fetchall())
     con_sync.close()
+
     state["newly_acquired_train_tokens"] = int(sp_totals.get("train", 0))
     state["newly_acquired_val_tokens"] = int(sp_totals.get("val", 0))
     state["newly_acquired_test_tokens"] = int(sp_totals.get("test", 0))
@@ -533,7 +692,7 @@ def acquire_batch(
 
     stream_sha = hashlib.sha256(jsonl_path.read_bytes()).hexdigest() if jsonl_path.is_file() else None
     manifest = {
-        "manifest_version": "brainstine_corpus_1b_progress_v1",
+        "manifest_version": "brainstine_corpus_1b_progress_v2",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "target_unique_train_tokens": TARGET_1B_TOKENS,
         "previous_verified_train_tokens": p19_train_tokens,
@@ -547,12 +706,15 @@ def acquire_batch(
         "documents_acquired_new": int(state["newly_acquired_docs"]),
         "documents_rejected_new": int(state["documents_rejected_short_or_clean"]),
         "duplicates_skipped_new": int(state["duplicates_skipped"]),
-        "license_audit": {"CC-BY-SA-4.0": int(state["newly_acquired_docs"]), "disallowed_accepted": 0},
+        "license_audit": {**lic_rows, "disallowed_accepted": 0},
+        "subjects_in_new_train": len(subj_doc_rows),
+        "subject_train_doc_counts_new": {str(s): int(c) for s, c in subj_doc_rows},
         "subject_token_counts_new": dict(state["subject_token_counts"]),
         "tokenizer_path": str(tok_path),
         "tokenizer_vocab_sha256": tok.vocab_sha256,
         "stream_jsonl_path": str(jsonl_path),
         "stream_jsonl_sha256": stream_sha,
+        "reject_log_path": str(reject_log_path),
         "phase19_manifest_sha256": hashlib.sha256(PHASE19_MANIFEST.read_bytes()).hexdigest(),
         "last_run": run_summary,
     }
@@ -569,6 +731,7 @@ def main() -> None:
     parser.add_argument("--titles-per-category", type=int, default=40)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--subjects", type=str, default="", help="Comma-separated subject filter")
+    parser.add_argument("--no-round-robin", action="store_true")
     args = parser.parse_args()
     subj_filter = {s.strip() for s in args.subjects.split(",") if s.strip()} or None
     res = acquire_batch(
@@ -578,6 +741,7 @@ def main() -> None:
         titles_per_category=args.titles_per_category,
         workers=args.workers,
         subjects_filter=subj_filter,
+        round_robin=not args.no_round_robin,
     )
     print(json.dumps(res, indent=2))
 
