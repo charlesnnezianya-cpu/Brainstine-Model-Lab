@@ -1,0 +1,37 @@
+{
+  "allowed_licenses": [
+    "CC-BY-4.0",
+    "CC-BY-SA-4.0",
+    "CC0-1.0",
+    "Public Domain"
+  ],
+  "disallowed_accepted": 0,
+  "license_doc_counts": {
+    "CC-BY-SA-4.0": 5136,
+    "CC0-1.0": 254,
+    "Public Domain": 1234
+  },
+  "source_doc_counts": {
+    "arxiv_open_abstracts": 254,
+    "project_gutenberg_pd": 1234,
+    "simple_wikipedia_en": 394,
+    "wikibooks_en": 85,
+    "wikipedia_en": 4657
+  },
+  "source_tokens_v3": {
+    "arxiv_open_abstracts": 1242767,
+    "project_gutenberg_pd": 5352880,
+    "simple_wikipedia_en": 489385,
+    "wikibooks_en": 247821,
+    "wikipedia_en": 15694035
+  },
+  "rejected_docs": 582,
+  "duplicates_skipped": 501,
+  "reject_reasons": {
+    "exact_dup": 500,
+    "near_dup_simhash": 1,
+    "too_few_words": 1,
+    "too_short": 581
+  },
+  "cross_split_overlap_sha256": 0
+}

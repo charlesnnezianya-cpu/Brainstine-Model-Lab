@@ -163,3 +163,107 @@ def test_corpus_1b_stream_49_subjects_clean_and_licensed():
     assert len(by_split["train"] & by_split["test"]) == 0
     assert len(by_split["val"] & by_split["test"]) == 0
     assert set(ALL_CANONICAL_SUBJECTS).issubset(subj_train)
+
+
+def test_sequence_length_warmup_and_wsd_schedule(tmp_path: Path) -> None:
+    wins = _make_synthetic_windows(10, seq_len=32, vocab=256)
+    mcfg = FrontierDenseConfig.tiny_debug(vocab_size=256)
+    model = FrontierDenseLM(mcfg)
+    tcfg = FrontierTrainConfig(
+        run_name="seq_wsd_test",
+        model_kind="dense",
+        max_steps=6,
+        eval_every=3,
+        micro_batch_size=2,
+        grad_accum_steps=1,
+        seq_len=32,
+        initial_seq_len=16,
+        seq_len_warmup_steps=4,
+        lr=1e-3,
+        min_lr=1e-4,
+        warmup_steps=2,
+        lr_schedule="wsd",
+        use_amp=False,
+        balance_subjects=False,
+        output_dir=str(tmp_path),
+    )
+    res = train_frontier_lm(model, wins[:6], wins[6:8], wins[8:10], tcfg)
+    assert res["lr_schedule"] == "wsd"
+    seq_lens = [r["seq_len"] for r in res["history"]]
+    assert seq_lens[0] < seq_lens[-1]
+    assert seq_lens[-1] == 32
+    assert res["history"][2]["lr"] == pytest.approx(1e-3, abs=1e-6)
+    assert res["history"][-1]["lr"] < res["history"][2]["lr"]
+
+
+def test_load_verified_checkpoint_rejects_tamper_and_mismatch(tmp_path: Path) -> None:
+    from brainstine.frontier_train import load_verified_checkpoint
+
+    wins = _make_synthetic_windows(8, seq_len=16, vocab=256)
+    mcfg = FrontierDenseConfig.tiny_debug(vocab_size=256)
+    model = FrontierDenseLM(mcfg)
+    tcfg = FrontierTrainConfig(
+        run_name="ckpt_guard_test",
+        model_kind="dense",
+        max_steps=2,
+        eval_every=2,
+        micro_batch_size=2,
+        grad_accum_steps=1,
+        seq_len=16,
+        use_amp=False,
+        balance_subjects=False,
+        output_dir=str(tmp_path),
+    )
+    res = train_frontier_lm(model, wins[:4], wins[4:6], wins[6:8], tcfg)
+    ckpt = Path(res["checkpoint"]["checkpoint_path"])
+
+    # Valid load succeeds
+    fresh = FrontierDenseLM(mcfg)
+    loaded = load_verified_checkpoint(ckpt, fresh, expected_vocab_size=256, expected_model_kind="dense")
+    assert loaded["integrity"]["valid"] is True
+
+    # Model kind mismatch fails
+    with pytest.raises(ValueError, match="Model kind mismatch"):
+        load_verified_checkpoint(ckpt, expected_model_kind="moe")
+
+    # Tampered weights file fails SHA-256 verification
+    ckpt.write_bytes(ckpt.read_bytes() + b"CORRUPT")
+    with pytest.raises(RuntimeError, match="integrity check failed"):
+        load_verified_checkpoint(ckpt)
+
+
+def test_activation_checkpointing_dense_and_moe_and_safe_batch_probe(tmp_path: Path) -> None:
+    from brainstine.frontier_lm import FrontierMoEConfig, FrontierMoELM
+    from brainstine.frontier_train import find_max_safe_micro_batch
+
+    wins = _make_synthetic_windows(8, seq_len=16, vocab=256)
+    d_model = FrontierDenseLM(FrontierDenseConfig.tiny_debug(vocab_size=256))
+    probe = find_max_safe_micro_batch(d_model, 16, candidates=(1, 2), use_amp=False)
+    assert probe["max_safe_micro_batch_size"] >= 1
+
+    m_cfg = FrontierMoEConfig.tiny_debug(vocab_size=256)
+    moe = FrontierMoELM(m_cfg)
+    res = train_frontier_lm(
+        moe,
+        wins[:4],
+        wins[4:6],
+        wins[6:8],
+        FrontierTrainConfig(
+            run_name="moe_act_ckpt_test",
+            model_kind="moe",
+            max_steps=2,
+            eval_every=2,
+            micro_batch_size=2,
+            grad_accum_steps=1,
+            seq_len=16,
+            use_amp=False,
+            activation_checkpointing=True,
+            balance_subjects=False,
+            output_dir=str(tmp_path),
+        ),
+    )
+    assert res["activation_checkpointing"] is True
+    assert res["steps_completed"] == 2
+    assert FrontierDenseConfig.dev_medium().n_layers == 8
+    assert FrontierMoEConfig.dev_medium().n_experts == 16
+

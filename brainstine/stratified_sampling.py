@@ -93,6 +93,7 @@ def load_verified_corpus_splits(
     p19_splits_dir: Union[str, Path] = P19_SPLITS_DIR,
     c1b_stream_path: Optional[Union[str, Path]] = C1B_STREAM_JSONL,
     include_c1b: bool = True,
+    extra_splits_dirs: Sequence[Union[str, Path]] = (),
 ) -> Tuple[Dict[str, List[StratifiedDoc]], Dict[str, Any]]:
     """Load strictly isolated, deduplicated train/val/test pools across all 49 subjects."""
     p19_dir = Path(p19_splits_dir)
@@ -151,6 +152,22 @@ def load_verified_corpus_splits(
                     doc = _parse_record(rec, str(rec.get("split") or "train"))
                     if doc is not None:
                         _ingest(doc, f"c1b_{doc.split}")
+
+    # Load optional extra verified snapshot split dirs (e.g. data/corpus_v2_20m/splits)
+    for ex_idx, ex_dir in enumerate(extra_splits_dirs):
+        ed = Path(ex_dir)
+        tag = ed.parent.name or f"extra{ex_idx}"
+        for sp in ("train", "val", "test"):
+            fp = ed / f"{sp}_docs.jsonl"
+            if not fp.is_file():
+                continue
+            with fp.open("r", encoding="utf-8") as fh:
+                for line in fh:
+                    try:
+                        rec = json.loads(line)
+                    except Exception:
+                        continue
+                    _ingest(_parse_record(rec, sp), f"{tag}_{sp}")
 
     # Verify strict cross-split disjointness after ingestion
     split_shas = {sp: {d.content_sha256 for d in docs} for sp, docs in pools.items()}

@@ -103,6 +103,7 @@ class BrainstineTokenizerV4:
         )
         self._id_to_token: Dict[int, str] = {}
         self._byte_id_to_val: Dict[int, int] = {}
+        self._chunk_cache: Dict[str, Tuple[int, ...]] = {}
         self._rebuild_and_validate()
 
     def _rebuild_and_validate(self) -> None:
@@ -290,6 +291,10 @@ class BrainstineTokenizerV4:
         return [self.unk_token_id]
 
     def _encode_chunk(self, chunk: str) -> List[int]:
+        if len(chunk) <= 64:
+            cached = self._chunk_cache.get(chunk)
+            if cached is not None:
+                return list(cached)
         syms = list(chunk)
         if len(syms) > 1 and self._merge_ranks:
             while len(syms) > 1:
@@ -317,6 +322,8 @@ class BrainstineTokenizerV4:
         ids: List[int] = []
         for s in syms:
             ids.extend(self._encode_sym(s))
+        if len(chunk) <= 64 and len(self._chunk_cache) < 65536:
+            self._chunk_cache[chunk] = tuple(ids)
         return ids
 
     def encode(self, text: str, add_bos: bool = False, add_eos: bool = False) -> List[int]:

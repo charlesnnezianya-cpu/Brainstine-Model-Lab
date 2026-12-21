@@ -213,6 +213,38 @@ class FrontierDenseConfig:
             gradient_checkpointing=False,
         )
 
+    @classmethod
+    def dev_medium(cls, *, vocab_size: int = 4096, context_length: int = 256) -> "FrontierDenseConfig":
+        """Intermediate scaled Dense model (~12.4M params, 8L/384D, GQA 8Q/2KV) — NOT 70B."""
+        return cls(
+            architecture_version="brainstine_dense_dev_medium_v1",
+            vocab_size=vocab_size,
+            context_length=context_length,
+            d_model=384,
+            n_layers=8,
+            n_heads=8,
+            n_kv_heads=2,
+            d_ff=1024,
+            tie_weights=True,
+            gradient_checkpointing=False,
+        )
+
+    @classmethod
+    def colab_125m(cls, *, vocab_size: int = 4096, context_length: int = 1024) -> "FrontierDenseConfig":
+        """Free Colab GPU intermediate Dense tier (~109M params, 12L/768D, GQA 12Q/4KV) — NOT 70B."""
+        return cls(
+            architecture_version="brainstine_dense_colab_125m_v1",
+            vocab_size=vocab_size,
+            context_length=context_length,
+            d_model=768,
+            n_layers=12,
+            n_heads=12,
+            n_kv_heads=4,
+            d_ff=2048,
+            tie_weights=True,
+            gradient_checkpointing=True,
+        )
+
 
 def _apply_decoding_constraints(
     logits: torch.Tensor,
@@ -478,6 +510,9 @@ class FrontierDenseLM(nn.Module):
             pos += 1
         return out
 
+    def enable_gradient_checkpointing(self, enabled: bool = True) -> None:
+        self.config.gradient_checkpointing = bool(enabled)
+
     def count_parameters(self) -> int:
         return sum(p.numel() for p in self.parameters())
 
@@ -625,6 +660,31 @@ class FrontierMoEConfig:
             gradient_checkpointing=False,
         )
 
+    @classmethod
+    def dev_medium(
+        cls,
+        *,
+        vocab_size: int = 4096,
+        context_length: int = 256,
+        n_active_experts: int = 5,
+    ) -> "FrontierMoEConfig":
+        """Intermediate Sparse MoE (~14.3M total / ~5.2M active with 16E/5A) — NOT 200B."""
+        return cls(
+            architecture_version=f"brainstine_moe_dev_medium_16e_{n_active_experts}a_v1",
+            vocab_size=vocab_size,
+            context_length=context_length,
+            d_model=256,
+            n_layers=6,
+            n_heads=8,
+            n_kv_heads=2,
+            n_experts=16,
+            n_active_experts=n_active_experts,
+            n_shared_experts=1,
+            d_ff_expert=192,
+            tie_weights=True,
+            gradient_checkpointing=False,
+        )
+
 
 def estimate_frontier_moe_params(cfg: FrontierMoEConfig) -> Dict[str, Any]:
     d, h, kv, v, L = cfg.d_model, cfg.n_heads, cfg.n_kv_heads, cfg.vocab_size, cfg.n_layers
@@ -756,10 +816,19 @@ class FrontierMoELM(nn.Module):
         x = self.tok_emb(input_ids)
         cos, sin = _compute_rope_cos_sin(t, self.config.d_head, self.config.rope_theta, x.device, x.dtype)
 
+        use_ckpt = self.config.gradient_checkpointing and self.training
         total_aux = x.new_zeros((), dtype=torch.float32)
         routing_stats: List[Dict[str, Any]] = []
         for layer in self.layers:
-            x, aux, st = layer(x, cos, sin)
+            if use_ckpt:
+                # Recompute block activations during backward while preserving routing statistics & aux loss
+                def _moe_fn(h: torch.Tensor, _l: FrontierMoEBlock = layer) -> Tuple[torch.Tensor, torch.Tensor]:
+                    yh, aux_l, _ = _l(h, cos, sin)
+                    return yh, aux_l
+                x, aux = grad_checkpoint(_moe_fn, x, use_reentrant=False)
+                st = {"executed_experts": self.config.n_active_experts, "checkpointed": True}
+            else:
+                x, aux, st = layer(x, cos, sin)
             total_aux = total_aux + aux
             routing_stats.append(st)
 
@@ -820,6 +889,9 @@ class FrontierMoELM(nn.Module):
         if tok_v <= 0 or tok_v > self.config.vocab_size:
             raise ValueError(f"Incompatible tokenizer vocab_size={tok_v} for model vocab_size={self.config.vocab_size}.")
         return {"compatible": True, "tokenizer_vocab_size": tok_v, "model_vocab_size": self.config.vocab_size}
+
+    def enable_gradient_checkpointing(self, enabled: bool = True) -> None:
+        self.config.gradient_checkpointing = bool(enabled)
 
     def count_parameters(self) -> Dict[str, int]:
         total = sum(p.numel() for p in self.parameters())

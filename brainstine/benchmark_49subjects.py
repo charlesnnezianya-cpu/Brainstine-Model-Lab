@@ -169,7 +169,8 @@ def evaluate_49_subject_benchmark(
 
         inp = torch.tensor([full], dtype=torch.long, device=dev)
         with torch.no_grad():
-            logits = model(inp)["logits"][0]
+            res = model(inp)
+            logits = (res["logits"] if isinstance(res, dict) else res.logits)[0]
         comp_logits = logits[p_len - 1 : len(full) - 1, :]
         comp_targets = inp[0, p_len : len(full)]
 

@@ -1,0 +1,45 @@
+{
+  "splits": {
+    "train": {
+      "docs": 6204,
+      "tokens_v3_doc_sum": 21601334,
+      "tokens_v3_shard_sum": 21607538,
+      "tokens_v4_separate": 15266562,
+      "jsonl_sha256": "57dd9d3ca276c2c24161697014ba9fe4d196198cc102bf5493acf91bdd6534e6"
+    },
+    "val": {
+      "docs": 163,
+      "tokens_v3_doc_sum": 579363,
+      "tokens_v3_shard_sum": 579526,
+      "tokens_v4_separate": 420311,
+      "jsonl_sha256": "45802125909e5ff7553e76f084856c5042f70c754e201bf01769f9c3a2c2b66d"
+    },
+    "test": {
+      "docs": 257,
+      "tokens_v3_doc_sum": 846191,
+      "tokens_v3_shard_sum": 846448,
+      "tokens_v4_separate": 576541,
+      "jsonl_sha256": "caaa5a34bf1c6a668facc45b9dd6f04118834c112436f7aff98a0bbdcbdb04f4"
+    }
+  },
+  "cross_split_overlap": 0,
+  "shard_validation": {
+    "dataset_dir": "/app/applet/data/corpus_v2_20m/shards",
+    "vocab_size": 4096,
+    "splits": {
+      "train": {
+        "num_shards": 21,
+        "num_tokens": 21607538
+      },
+      "val": {
+        "num_shards": 1,
+        "num_tokens": 579526
+      },
+      "test": {
+        "num_shards": 1,
+        "num_tokens": 846448
+      }
+    },
+    "valid": true
+  }
+}

@@ -140,16 +140,27 @@ def _generate_with_mode(
         except TypeError:
             out = model.generate(inp, max_new_tokens=max_new, temperature=temperature)
         return out[0, inp.shape[1] :].tolist()
+    from .frontier_lm import _sample_next_token
     model.eval()
-    seq = list(tail)
+    seq = torch.tensor([list(tail)], dtype=torch.long, device=device)
     gen: List[int] = []
     eos_id = int(getattr(model.config, "eos_token_id", 3))
     with torch.no_grad():
         for _ in range(max_new):
-            inp = torch.tensor([seq[-ctx_len:]], dtype=torch.long, device=device)
-            logits = model(inp)["logits"][0, -1, :]
-            nxt = int(logits.argmax().item())
-            seq.append(nxt)
+            inp = seq[:, -ctx_len:]
+            res = model(inp)
+            logits = (res["logits"] if isinstance(res, dict) else res.logits)[:, -1, :]
+            nxt_t = _sample_next_token(
+                logits,
+                seq,
+                temperature=temperature,
+                top_k=top_k,
+                top_p=top_p,
+                repetition_penalty=repetition_penalty,
+                no_repeat_ngram_size=no_repeat_ngram_size,
+            )
+            nxt = int(nxt_t.item())
+            seq = torch.cat([seq, nxt_t], dim=1)
             gen.append(nxt)
             if stop_on_eos and nxt == eos_id:
                 break
@@ -212,7 +223,8 @@ def evaluate_neural_only(
 
         inp = torch.tensor([full], dtype=torch.long, device=dev)
         with torch.no_grad():
-            logits = model(inp)["logits"][0]  # (T, V)
+            res = model(inp)
+            logits = (res["logits"] if isinstance(res, dict) else res.logits)[0]  # (T, V)
         comp_logits = logits[p_len - 1 : len(full) - 1, :]
         comp_targets = inp[0, p_len : len(full)]
 

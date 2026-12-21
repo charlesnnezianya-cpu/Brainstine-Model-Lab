@@ -32,6 +32,22 @@ import torch
 import torch.nn as nn
 
 
+def _forward_model(model: nn.Module, input_ids: torch.Tensor, targets: Optional[torch.Tensor] = None) -> Dict[str, Any]:
+    """Unified forward pass supporting FrontierDense/MoE dicts and BrainstineLMv2 ModelOutput."""
+    arch = str(getattr(getattr(model, "config", None), "architecture_version", ""))
+    if "lm_v2" in arch:
+        out = model(input_ids, targets=targets, shift_targets=True) if targets is not None else model(input_ids)
+    else:
+        out = model(input_ids, targets=targets) if targets is not None else model(input_ids)
+    if isinstance(out, dict):
+        return out
+    return {
+        "logits": out.logits,
+        "loss": getattr(out, "loss", None),
+        "aux_loss": getattr(out, "aux_loss", None),
+    }
+
+
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -100,6 +116,80 @@ def verify_checkpoint_integrity(ckpt_path: Union[str, Path]) -> Dict[str, Any]:
     return {"valid": True, "path": str(p), "sha256": actual_sha, "note": "no_sidecar_meta"}
 
 
+def load_verified_checkpoint(
+    ckpt_path: Union[str, Path],
+    model: Optional[nn.Module] = None,
+    *,
+    expected_vocab_size: Optional[int] = None,
+    expected_model_kind: Optional[str] = None,
+    map_location: Union[str, torch.device] = "cpu",
+) -> Dict[str, Any]:
+    """Verify SHA-256 and metadata compatibility before loading any checkpoint."""
+    p = Path(ckpt_path)
+    integrity = verify_checkpoint_integrity(p)
+    if not integrity.get("valid"):
+        raise RuntimeError(f"Checkpoint integrity check failed for {p}: {integrity}")
+    payload = torch.load(p, map_location=map_location, weights_only=False)
+    tcfg = payload.get("train_config") or {}
+    mcfg = payload.get("model_config") or {}
+    if expected_model_kind and tcfg.get("model_kind") and tcfg.get("model_kind") != expected_model_kind:
+        raise ValueError(f"Model kind mismatch: expected {expected_model_kind!r}, got {tcfg.get('model_kind')!r}")
+    if expected_vocab_size is not None and mcfg.get("vocab_size") and int(mcfg["vocab_size"]) < int(expected_vocab_size):
+        raise ValueError(
+            f"Checkpoint vocab_size={mcfg.get('vocab_size')} smaller than required {expected_vocab_size}"
+        )
+    if model is not None:
+        sd = payload.get("model_state_dict") or payload.get("state_dict")
+        if sd is None:
+            raise ValueError(f"Checkpoint {p} contains no model weights.")
+        model.load_state_dict(sd)
+    return {"integrity": integrity, "payload": payload}
+
+
+def find_max_safe_micro_batch(
+    model: nn.Module,
+    seq_len: int,
+    *,
+    candidates: Tuple[int, ...] = (1, 2, 4, 8, 16, 32),
+    device: Optional[torch.device] = None,
+    vocab_size: Optional[int] = None,
+    use_amp: bool = True,
+) -> Dict[str, Any]:
+    """Probe the largest power-of-two micro-batch size that runs forward+backward cleanly without OOM."""
+    dev = device or next(model.parameters()).device
+    vsize = int(vocab_size or getattr(getattr(model, "config", None), "vocab_size", 4096))
+    was_training = model.training
+    model.train()
+    amp_ok = bool(use_amp and dev.type == "cuda")
+    amp_dtype = torch.bfloat16 if (dev.type == "cuda" and torch.cuda.is_bf16_supported()) else torch.float16
+
+    safe_bs = 1
+    tested: List[Dict[str, Any]] = []
+    for bs in sorted(set(candidates)):
+        try:
+            model.zero_grad(set_to_none=True)
+            x = torch.randint(1, max(4, vsize), (bs, seq_len), device=dev)
+            with torch.autocast(device_type=dev.type, dtype=amp_dtype, enabled=amp_ok):
+                out = _forward_model(model, x, targets=x)
+                loss = out["loss"]
+            loss.backward()
+            model.zero_grad(set_to_none=True)
+            safe_bs = bs
+            tested.append({"batch_size": bs, "ok": True})
+        except RuntimeError as exc:
+            msg = str(exc).lower()
+            tested.append({"batch_size": bs, "ok": False, "error": str(exc)[:140]})
+            if "out of memory" in msg or "cuda" in msg or "alloc" in msg:
+                if dev.type == "cuda":
+                    torch.cuda.empty_cache()
+                break
+            raise
+    model.train(was_training)
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
+    return {"device": str(dev), "seq_len": seq_len, "max_safe_micro_batch_size": safe_bs, "tested": tested}
+
+
 @dataclass
 class FrontierTrainConfig:
     run_name: str
@@ -112,12 +202,17 @@ class FrontierTrainConfig:
     micro_batch_size: int = 2
     grad_accum_steps: int = 2
     seq_len: int = 64
+    initial_seq_len: Optional[int] = None
+    seq_len_warmup_steps: int = 0
     lr: float = 3e-4
     min_lr: float = 3e-5
     warmup_steps: int = 4
+    lr_schedule: str = "cosine"  # "cosine" | "wsd"
     weight_decay: float = 0.1
     grad_clip: float = 1.0
     use_amp: bool = True
+    activation_checkpointing: bool = False
+    oom_auto_backoff: bool = True
     seed: int = 42
     pad_token_id: int = 0
     space_token_id: Optional[int] = 264
@@ -130,11 +225,28 @@ class FrontierTrainConfig:
         return asdict(self)
 
 
-def _cosine_lr(step: int, cfg: FrontierTrainConfig) -> float:
+def _schedule_lr(step: int, cfg: FrontierTrainConfig) -> float:
     if step < cfg.warmup_steps:
         return cfg.lr * float(step + 1) / float(max(1, cfg.warmup_steps))
+    if cfg.lr_schedule == "wsd":
+        # Warmup -> Stable (first 80% post-warmup) -> Linear-Cosine Decay (final 20%)
+        decay_start = max(cfg.warmup_steps, int(0.8 * cfg.max_steps))
+        if step < decay_start:
+            return cfg.lr
+        progress = min(1.0, float(step - decay_start) / float(max(1, cfg.max_steps - decay_start)))
+        return cfg.min_lr + 0.5 * (cfg.lr - cfg.min_lr) * (1.0 + math.cos(math.pi * progress))
     progress = min(1.0, float(step - cfg.warmup_steps) / float(max(1, cfg.max_steps - cfg.warmup_steps)))
     return cfg.min_lr + 0.5 * (cfg.lr - cfg.min_lr) * (1.0 + math.cos(math.pi * progress))
+
+
+def _effective_seq_len(step: int, batch_seq_len: int, cfg: FrontierTrainConfig) -> int:
+    if cfg.initial_seq_len is None or cfg.seq_len_warmup_steps <= 0 or step >= cfg.seq_len_warmup_steps:
+        return batch_seq_len
+    start_l = max(8, min(int(cfg.initial_seq_len), batch_seq_len))
+    frac = float(step + 1) / float(cfg.seq_len_warmup_steps)
+    cur = start_l + int(round((batch_seq_len - start_l) * min(1.0, max(0.0, frac))))
+    # Round to multiple of 8 for clean tensor core / RoPE alignment
+    return max(8, min(batch_seq_len, ((cur + 7) // 8) * 8))
 
 
 def load_doc_bounded_windows_from_jsonl(
@@ -254,7 +366,7 @@ def _eval_split(
     with torch.no_grad():
         for i in range(0, len(windows), batch_size):
             batch = torch.stack(windows[i : i + batch_size]).to(device)
-            logits = model(batch)["logits"][:, :-1, :]
+            logits = _forward_model(model, batch)["logits"][:, :-1, :]
             targets = batch[:, 1:]
             per_tok = torch.nn.functional.cross_entropy(
                 logits.reshape(-1, logits.shape[-1]).float(),
@@ -423,6 +535,11 @@ def train_frontier_lm(
             random.setstate(ckpt["rng_python"])
             rng_data.setstate(ckpt["rng_python"])
 
+    if cfg.activation_checkpointing and hasattr(model, "enable_gradient_checkpointing"):
+        model.enable_gradient_checkpointing(True)
+    elif hasattr(model, "config") and hasattr(model.config, "gradient_checkpointing") and cfg.activation_checkpointing:
+        model.config.gradient_checkpointing = True
+
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
 
@@ -431,6 +548,7 @@ def train_frontier_lm(
     last_val: Dict[str, Any] = {}
     best_ckpt_meta: Optional[Dict[str, Any]] = None
     last_step_done = start_step
+    oom_backoff_events = 0
 
     # Record initial (step 0) checkpoint when starting fresh
     init_ckpt_meta: Optional[Dict[str, Any]] = None
@@ -445,14 +563,26 @@ def train_frontier_lm(
         )
         best_val_loss = init_val["loss"]
 
+    def _backward_microbatch(batch_tensor: torch.Tensor, scale_div: float) -> Tuple[float, float]:
+        with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
+            out = _forward_model(model, batch_tensor, targets=batch_tensor)
+            loss = out["loss"] / scale_div
+        if use_scaler:
+            scaler.scale(loss).backward()
+        else:
+            loss.backward()
+        aux_v = float(out["aux_loss"].item()) / scale_div if ("aux_loss" in out and out["aux_loss"] is not None) else 0.0
+        return float(loss.item()), aux_v
+
     for step in range(start_step, cfg.max_steps):
         model.train()
-        lr_now = _cosine_lr(step, cfg)
+        lr_now = _schedule_lr(step, cfg)
         for pg in optimizer.param_groups:
             pg["lr"] = lr_now
         optimizer.zero_grad(set_to_none=True)
         step_loss = 0.0
         step_aux = 0.0
+        step_seq_len = cfg.seq_len
 
         for _ in range(cfg.grad_accum_steps):
             if use_balanced:
@@ -462,18 +592,30 @@ def train_frontier_lm(
                 batch_items = [train_windows[shuffled_indices[(ptr + j) % len(shuffled_indices)]] for j in range(cfg.micro_batch_size)]
             ptr += cfg.micro_batch_size
             batch = torch.stack(batch_items).to(device)
+            eff_len = _effective_seq_len(step, batch.shape[1], cfg)
+            step_seq_len = eff_len
+            if eff_len < batch.shape[1]:
+                batch = batch[:, :eff_len]
             tokens_seen += int(batch.numel())
             non_pad_seen += int((batch != cfg.pad_token_id).sum().item())
-            with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
-                out = model(batch, targets=batch)
-                loss = out["loss"] / float(cfg.grad_accum_steps)
-            if use_scaler:
-                scaler.scale(loss).backward()
-            else:
-                loss.backward()
-            step_loss += float(loss.item())
-            if "aux_loss" in out and out["aux_loss"] is not None:
-                step_aux += float(out["aux_loss"].item()) / float(cfg.grad_accum_steps)
+
+            try:
+                l_val, a_val = _backward_microbatch(batch, float(cfg.grad_accum_steps))
+                step_loss += l_val
+                step_aux += a_val
+            except RuntimeError as exc:
+                if cfg.oom_auto_backoff and batch.shape[0] > 1 and ("out of memory" in str(exc).lower() or "alloc" in str(exc).lower()):
+                    oom_backoff_events += 1
+                    if device.type == "cuda":
+                        torch.cuda.empty_cache()
+                    chunks = torch.chunk(batch, batch.shape[0], dim=0)
+                    sub_div = float(cfg.grad_accum_steps * len(chunks))
+                    for ch in chunks:
+                        l_c, a_c = _backward_microbatch(ch, sub_div)
+                        step_loss += l_c
+                        step_aux += a_c
+                else:
+                    raise
 
         if use_scaler:
             scaler.unscale_(optimizer)
@@ -493,6 +635,7 @@ def train_frontier_lm(
         row: Dict[str, Any] = {
             "step": last_step_done,
             "lr": round(lr_now, 6),
+            "seq_len": step_seq_len,
             "train_loss": round(step_loss, 4) if math.isfinite(step_loss) else None,
             "aux_loss": round(step_aux, 4) if (cfg.model_kind == "moe" and math.isfinite(step_aux)) else 0.0,
             "grad_norm": round(grad_norm, 4) if math.isfinite(grad_norm) else None,
@@ -551,6 +694,9 @@ def train_frontier_lm(
         "device": str(device),
         "amp_enabled": use_amp,
         "amp_scaler_enabled": use_scaler,
+        "lr_schedule": cfg.lr_schedule,
+        "activation_checkpointing": cfg.activation_checkpointing,
+        "oom_backoff_events": oom_backoff_events,
         "non_finite_skips": non_finite_skips,
         "balanced_subject_sampling": use_balanced,
         "stopped_early": stopped_early,

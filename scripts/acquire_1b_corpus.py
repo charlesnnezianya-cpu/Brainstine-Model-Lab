@@ -262,23 +262,134 @@ def _http_get_json(url: str, timeout: int = 12, retries: int = 2) -> Dict[str, A
     return {}
 
 
+def _strip_nested_braces(text: str, open_ch: str, close_ch: str) -> str:
+    """Iteratively remove balanced double-brace/table blocks without catastrophic regex backtracking."""
+    out: List[str] = []
+    i = 0
+    n = len(text)
+    depth = 0
+    olen = len(open_ch)
+    clen = len(close_ch)
+    while i < n:
+        if text[i : i + olen] == open_ch:
+            depth += 1
+            i += olen
+        elif depth > 0 and text[i : i + clen] == close_ch:
+            depth -= 1
+            i += clen
+        else:
+            if depth == 0:
+                out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def strip_wikitext(raw: str) -> str:
+    """Convert MediaWiki wikitext into clean plain educational prose."""
+    if not raw:
+        return ""
+    s = raw
+    # Drop HTML comments and <ref>...</ref> / <ref .../> blocks
+    s = re.sub(r"<!--.*?-->", " ", s, flags=re.DOTALL)
+    s = re.sub(r"<ref\b[^>]*>.*?</ref>", " ", s, flags=re.DOTALL | re.IGNORECASE)
+    s = re.sub(r"<ref\b[^>]*/\s*>", " ", s, flags=re.IGNORECASE)
+    # Replace <math>...</math> inner formula spacing cleanly before stripping remaining tags
+    s = re.sub(r"</?math[^>]*>", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"<[^>]+>", " ", s)
+    # Drop templates {{...}} and wiki tables {|...|}
+    s = _strip_nested_braces(s, "{|", "|}")
+    s = _strip_nested_braces(s, "{{", "}}")
+    # Drop File / Image / Category links (which can contain nested brackets)
+    s = re.sub(r"\[\[(?:File|Image|Category|Special|Portal|Wikipedia):[^\n\]]*(?:\[\[[^\]]*\]\][^\n\]]*)*\]\]", " ", s, flags=re.IGNORECASE)
+    # Convert internal wikilinks [[Target|Label]] -> Label and [[Target]] -> Target
+    s = re.sub(r"\[\[[^|\]]+\|([^\]]+)\]\]", r"\1", s)
+    s = re.sub(r"\[\[([^\]]+)\]\]", r"\1", s)
+    # Convert external links [https://... label] -> label
+    s = re.sub(r"\[https?://[^\s\]]+\s+([^\]]+)\]", r"\1", s)
+    s = re.sub(r"\[https?://[^\s\]]+\]", " ", s)
+    # Remove bold/italic markup
+    s = re.sub(r"'{2,5}", "", s)
+    # Strip trailing boilerplate sections early so clean_educational_text sees clean prose
+    s = re.split(
+        r"\n={2,4}\s*(?:See also|References|Notes|Citations|Further reading|External links|Bibliography|Sources)\s*={2,4}",
+        s,
+        maxsplit=1,
+        flags=re.IGNORECASE,
+    )[0]
+    # Convert remaining wiki headings == Heading == -> Heading (let clean_educational_text normalize too)
+    s = re.sub(r"^(=+)\s*([^=]+?)\s*\1\s*$", r"\1 \2 \1", s, flags=re.MULTILINE)
+    # Collapse excessive blank lines
+    s = re.sub(r"[ \t]+\n", "\n", s)
+    s = re.sub(r"\n{3,}", "\n\n", s)
+    return s.strip()
+
+
 def _list_category_titles(host: str, category: str, limit: int = 80) -> List[str]:
-    params = urllib.parse.urlencode(
-        {
+    titles: List[str] = []
+    cmcontinue: Optional[str] = None
+    while len(titles) < limit:
+        batch_lim = min(500, max(1, limit - len(titles)))
+        q: Dict[str, str] = {
             "action": "query",
             "list": "categorymembers",
             "cmtitle": category,
             "cmnamespace": "0",
             "cmtype": "page",
-            "cmlimit": str(min(limit, 500)),
+            "cmlimit": str(batch_lim),
             "format": "json",
+        }
+        if cmcontinue:
+            q["cmcontinue"] = cmcontinue
+        url = f"https://{host}/w/api.php?{urllib.parse.urlencode(q)}"
+        try:
+            data = _http_get_json(url)
+            members = data.get("query", {}).get("categorymembers", [])
+            for m in members:
+                t = m.get("title")
+                if t:
+                    titles.append(t)
+            cmcontinue = (data.get("continue") or {}).get("cmcontinue")
+            if not cmcontinue or not members:
+                break
+        except Exception:
+            break
+    return titles[:limit]
+
+
+def _fetch_revisions_batch(host: str, titles: List[str]) -> List[Dict[str, Any]]:
+    """Fetch up to 20 full-page wikitext revisions per HTTP request and convert to clean text."""
+    if not titles:
+        return []
+    params = urllib.parse.urlencode(
+        {
+            "action": "query",
+            "prop": "revisions|info",
+            "rvprop": "content",
+            "rvslots": "main",
+            "inprop": "url",
+            "titles": "|".join(titles[:20]),
+            "format": "json",
+            "redirects": "1",
         }
     )
     url = f"https://{host}/w/api.php?{params}"
     try:
-        data = _http_get_json(url)
-        members = data.get("query", {}).get("categorymembers", [])
-        return [m["title"] for m in members if m.get("title")]
+        data = _http_get_json(url, timeout=20)
+        pages = data.get("query", {}).get("pages", {})
+        out: List[Dict[str, Any]] = []
+        for pid, p in pages.items():
+            if str(pid).startswith("-"):
+                continue
+            revs = p.get("revisions") or []
+            if not revs:
+                continue
+            raw_wt = (((revs[0] or {}).get("slots") or {}).get("main") or {}).get("*", "")
+            text = strip_wikitext(raw_wt)
+            title = (p.get("title") or "").strip()
+            fullurl = p.get("fullurl") or f"https://{host}/wiki/{urllib.parse.quote(title.replace(' ', '_'))}"
+            if text and title:
+                out.append({"pageid": str(pid), "title": title, "text": text, "url": fullurl, "host": host})
+        return out
     except Exception:
         return []
 
@@ -286,6 +397,10 @@ def _list_category_titles(host: str, category: str, limit: int = 80) -> List[str
 def _fetch_extract_batch(host: str, titles: List[str]) -> List[Dict[str, Any]]:
     if not titles:
         return []
+    if len(titles) > 1:
+        rev_res = _fetch_revisions_batch(host, titles[:20])
+        if rev_res:
+            return rev_res
     params = urllib.parse.urlencode(
         {
             "action": "query",
@@ -535,12 +650,36 @@ def acquire_batch(
     dup_count = 0
     reject_reasons: Counter[str] = Counter()
 
-    def _fetch_one(item: Tuple[str, str, str]) -> Tuple[str, str, str, Optional[Dict[str, Any]]]:
-        subj, host, title = item
-        res = _fetch_extract_batch(host, [title])
-        if res:
-            return subj, host, title, res[0]
-        return subj, host, title, None
+    # Batch by host up to 20 titles per HTTP call for 20x higher acquisition throughput
+    batches_to_fetch: List[Tuple[str, List[Tuple[str, str]]]] = []
+    by_host_queue: Dict[str, List[Tuple[str, str]]] = {}
+    for subj, host, title in to_fetch:
+        by_host_queue.setdefault(host, []).append((subj, title))
+    for host, pairs in by_host_queue.items():
+        for idx in range(0, len(pairs), 20):
+            batches_to_fetch.append((host, pairs[idx : idx + 20]))
+
+    def _fetch_batch_items(item: Tuple[str, List[Tuple[str, str]]]) -> List[Tuple[str, str, str, Optional[Dict[str, Any]]]]:
+        host, pairs = item
+        titles = [t for _, t in pairs]
+        pages = _fetch_revisions_batch(host, titles)
+        by_title = {p["title"].lower(): p for p in pages}
+        results: List[Tuple[str, str, str, Optional[Dict[str, Any]]]] = []
+        unmatched_pairs: List[Tuple[str, str]] = []
+        for subj, title in pairs:
+            p = by_title.get(title.lower())
+            if p is not None:
+                results.append((subj, host, title, p))
+            else:
+                unmatched_pairs.append((subj, title))
+        # Assign any redirected/renamed returned pages in order before falling back
+        used_urls = {r[3]["url"] for r in results if r[3]}
+        leftover_pages = [p for p in pages if p["url"] not in used_urls]
+        for (subj, title), p in zip(unmatched_pairs, leftover_pages):
+            results.append((subj, host, title, p))
+        for subj, title in unmatched_pairs[len(leftover_pages) :]:
+            results.append((subj, host, title, None))
+        return results
 
     with jsonl_path.open("a", encoding="utf-8") as fh, reject_log_path.open("a", encoding="utf-8") as rfh:
         def _log_reject(subj: str, host: str, title: str, reason: str, url: str = "") -> None:
@@ -560,94 +699,94 @@ def acquire_batch(
             )
 
         with ThreadPoolExecutor(max_workers=max(1, min(workers, 8))) as pool:
-            futs = [pool.submit(_fetch_one, item) for item in to_fetch]
+            futs = [pool.submit(_fetch_batch_items, b) for b in batches_to_fetch]
             for fut in as_completed(futs):
-                subj, host, title, page = fut.result()
-                if not page:
-                    rejected_count += 1
-                    reject_reasons["fetch_empty"] += 1
-                    _log_reject(subj, host, title, "fetch_empty")
-                    continue
-                raw_text = page["text"]
-                cleaned_res = clean_educational_text(raw_text)
-                cleaned = cleaned_res[0] if isinstance(cleaned_res, tuple) else cleaned_res
-                q_ok, q_reason = _check_text_quality(cleaned, min_chars=min_chars)
-                if not q_ok:
-                    rejected_count += 1
-                    reject_reasons[q_reason] += 1
-                    _log_reject(subj, host, page["title"], q_reason, page["url"])
-                    continue
+                for subj, host, title, page in fut.result():
+                    if not page:
+                        rejected_count += 1
+                        reject_reasons["fetch_empty"] += 1
+                        _log_reject(subj, host, title, "fetch_empty")
+                        continue
+                    raw_text = page["text"]
+                    cleaned_res = clean_educational_text(raw_text)
+                    cleaned = cleaned_res[0] if isinstance(cleaned_res, tuple) else cleaned_res
+                    q_ok, q_reason = _check_text_quality(cleaned, min_chars=min_chars)
+                    if not q_ok:
+                        rejected_count += 1
+                        reject_reasons[q_reason] += 1
+                        _log_reject(subj, host, page["title"], q_reason, page["url"])
+                        continue
 
-                lic = "CC-BY-SA-4.0"
-                if lic not in ALLOWED_LICENSES:
-                    rejected_count += 1
-                    reject_reasons["disallowed_license"] += 1
-                    _log_reject(subj, host, page["title"], "disallowed_license", page["url"])
-                    continue
+                    lic = "CC-BY-SA-4.0"
+                    if lic not in ALLOWED_LICENSES:
+                        rejected_count += 1
+                        reject_reasons["disallowed_license"] += 1
+                        _log_reject(subj, host, page["title"], "disallowed_license", page["url"])
+                        continue
 
-                h_bytes = _ledger_hash_bytes(cleaned)
-                if h_bytes in seen_hashes:
-                    dup_count += 1
-                    reject_reasons["exact_dup"] += 1
-                    _log_reject(subj, host, page["title"], "exact_dup", page["url"])
-                    continue
-                sh64 = _simhash64(cleaned)
-                if _is_near_duplicate(sh64, simhash_buckets, max_hamming=3):
-                    dup_count += 1
-                    reject_reasons["near_dup_simhash"] += 1
-                    _log_reject(subj, host, page["title"], "near_dup_simhash", page["url"])
-                    continue
-                seen_hashes.add(h_bytes)
-                h_hex = h_bytes.hex()
+                    h_bytes = _ledger_hash_bytes(cleaned)
+                    if h_bytes in seen_hashes:
+                        dup_count += 1
+                        reject_reasons["exact_dup"] += 1
+                        _log_reject(subj, host, page["title"], "exact_dup", page["url"])
+                        continue
+                    sh64 = _simhash64(cleaned)
+                    if _is_near_duplicate(sh64, simhash_buckets, max_hamming=3):
+                        dup_count += 1
+                        reject_reasons["near_dup_simhash"] += 1
+                        _log_reject(subj, host, page["title"], "near_dup_simhash", page["url"])
+                        continue
+                    seen_hashes.add(h_bytes)
+                    h_hex = h_bytes.hex()
 
-                tok_ids = tok.encode(cleaned, add_bos=False, add_eos=True)
-                n_tok = len(tok_ids)
-                split = _assign_split(h_hex, val_frac=0.05, test_frac=0.05)
-                src_name = {
-                    "en.wikipedia.org": "wikipedia_en",
-                    "simple.wikipedia.org": "simple_wikipedia_en",
-                    "en.wikibooks.org": "wikibooks_en",
-                }.get(page["host"], "wikimedia_open")
-                doc_id = f"b1b_{src_name}_{h_hex[:16]}"
-                now = datetime.now(timezone.utc).isoformat()
-                record = {
-                    "doc_id": doc_id,
-                    "title": page["title"],
-                    "subject": subj,
-                    "source": src_name,
-                    "source_url": page["url"],
-                    "license": lic,
-                    "attribution": "Wikimedia contributors (CC-BY-SA-4.0)",
-                    "content_sha256": h_hex,
-                    "simhash64": sh64,
-                    "split": split,
-                    "token_count": n_tok,
-                    "tokenizer_version": 3,
-                    "acquired_at_utc": now,
-                    "verification_status": "verified_licensed_exact_and_near_deduped",
-                    "text": cleaned,
-                }
-                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-                con.execute(
-                    """
-                    INSERT OR IGNORE INTO doc_hashes
-                    (hash, split, doc_id, source, source_url, license, subject, token_count, acquired_at_utc)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (h_bytes, split, doc_id, src_name, page["url"], lic, subj, n_tok, now),
-                )
-                added_docs += 1
-                subject_tok_counts[subj] += n_tok
-                if split == "train":
-                    added_train_tok += n_tok
-                elif split == "val":
-                    added_val_tok += n_tok
-                else:
-                    added_test_tok += n_tok
-                if added_docs % 25 == 0:
-                    fh.flush()
-                    rfh.flush()
-                    con.commit()
+                    tok_ids = tok.encode(cleaned, add_bos=False, add_eos=True)
+                    n_tok = len(tok_ids)
+                    split = _assign_split(h_hex, val_frac=0.05, test_frac=0.05)
+                    src_name = {
+                        "en.wikipedia.org": "wikipedia_en",
+                        "simple.wikipedia.org": "simple_wikipedia_en",
+                        "en.wikibooks.org": "wikibooks_en",
+                    }.get(page["host"], "wikimedia_open")
+                    doc_id = f"b1b_{src_name}_{h_hex[:16]}"
+                    now = datetime.now(timezone.utc).isoformat()
+                    record = {
+                        "doc_id": doc_id,
+                        "title": page["title"],
+                        "subject": subj,
+                        "source": src_name,
+                        "source_url": page["url"],
+                        "license": lic,
+                        "attribution": "Wikimedia contributors (CC-BY-SA-4.0)",
+                        "content_sha256": h_hex,
+                        "simhash64": sh64,
+                        "split": split,
+                        "token_count": n_tok,
+                        "tokenizer_version": 3,
+                        "acquired_at_utc": now,
+                        "verification_status": "verified_licensed_exact_and_near_deduped",
+                        "text": cleaned,
+                    }
+                    fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    con.execute(
+                        """
+                        INSERT OR IGNORE INTO doc_hashes
+                        (hash, split, doc_id, source, source_url, license, subject, token_count, acquired_at_utc)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (h_bytes, split, doc_id, src_name, page["url"], lic, subj, n_tok, now),
+                    )
+                    added_docs += 1
+                    subject_tok_counts[subj] += n_tok
+                    if split == "train":
+                        added_train_tok += n_tok
+                    elif split == "val":
+                        added_val_tok += n_tok
+                    else:
+                        added_test_tok += n_tok
+                    if added_docs % 25 == 0:
+                        fh.flush()
+                        rfh.flush()
+                        con.commit()
     con.commit()
     con.close()
 
