@@ -196,12 +196,14 @@ class TestTrainingLossCheckpointAndDecodingPyTorch(unittest.TestCase):
         )
 
     def test_cross_doc_target_masking_and_train_eval_loss_parity(self) -> None:
-        from brainstine.dataset import PreparedBatch
-        from brainstine.model import BrainstineLM
+        from brainstine.model import BrainstineLM, build_document_ids
         from brainstine.training import (
+            PreparedBatch,
             create_optimizer,
+            evaluate_batches,
             evaluate_step,
             mask_cross_document_targets_and_padding,
+            prepare_causal_lm_batch,
             train_accumulation_step,
         )
 
@@ -212,60 +214,105 @@ class TestTrainingLossCheckpointAndDecodingPyTorch(unittest.TestCase):
         model.eval()
 
         bos, eos, pad = cfg.bos_token_id, cfg.eos_token_id, cfg.pad_token_id
-        # Sequence with two packed docs + trailing pad.
-        raw_seq = torch.tensor(
-            [
-                [bos, 20, 21, eos, bos, 25, 26, eos, pad, pad, pad],
-                [bos, 30, 31, 32, eos, bos, 33, eos, pad, pad, pad],
-            ],
-            dtype=torch.long,
-        )
-        input_ids = raw_seq[:, :-1]
-        targets = raw_seq[:, 1:]
-        attn_mask = (input_ids != pad).long()
+        # seq1 packs two documents separated by [..., eos, bos, ...] (7 shifted tokens, 6 valid when isolated).
+        # seq2 has a single shorter document (3 shifted tokens, 4 padding slots -> 3 valid tokens).
+        seq1 = [bos, 20, 21, eos, bos, 25, 26, eos]
+        seq2 = [bos, 30, 31, eos]
 
-        masked = mask_cross_document_targets_and_padding(
-            input_ids=input_ids,
-            targets=targets,
-            attention_mask=attn_mask,
+        masked_batch = prepare_causal_lm_batch(
+            [seq1, seq2],
+            pad_token_id=pad,
+            eos_token_id=eos,
+            mask_cross_document_targets=True,
+        )
+        self.assertIsInstance(masked_batch, PreparedBatch)
+        self.assertEqual(tuple(masked_batch.input_ids.shape), (2, 7))
+        self.assertEqual(tuple(masked_batch.targets.shape), (2, 7))
+        self.assertEqual(tuple(masked_batch.attention_mask.shape), (2, 7))
+
+        # Verify shifted alignment, cross-doc EOS->BOS masking at (0, 3), and padding masking at seq2[3:].
+        self.assertEqual(masked_batch.input_ids[0].tolist(), seq1[:-1])
+        self.assertEqual(int(masked_batch.input_ids[0, 3].item()), eos)
+        self.assertEqual(int(masked_batch.targets[0, 3].item()), pad)
+        self.assertEqual(masked_batch.targets[0, :3].tolist(), [20, 21, eos])
+        self.assertEqual(masked_batch.targets[0, 4:].tolist(), [25, 26, eos])
+        self.assertTrue(bool((masked_batch.attention_mask[1, 3:] == 0).all().item()))
+        self.assertTrue(bool((masked_batch.targets[1, 3:] == pad).all().item()))
+
+        # Build an unmasked shifted batch to verify runtime masking inside forward, eval, and train_accumulation_step.
+        unmasked_batch = prepare_causal_lm_batch(
+            [seq1, seq2],
+            pad_token_id=pad,
+            eos_token_id=eos,
+            mask_cross_document_targets=False,
+        )
+        self.assertEqual(int(unmasked_batch.targets[0, 3].item()), bos)
+
+        runtime_masked = mask_cross_document_targets_and_padding(
+            input_ids=unmasked_batch.input_ids,
+            targets=unmasked_batch.targets,
+            attention_mask=unmasked_batch.attention_mask,
             eos_token_id=eos,
             ignore_index=pad,
             mask_cross_document=True,
         )
-        # Position where input_ids == eos must target ignore_index (pad), never cross-doc BOS.
-        eos_positions = input_ids == eos
-        self.assertTrue(bool((masked[eos_positions] == pad).all().item()))
-        self.assertTrue(bool((masked[attn_mask == 0] == pad).all().item()))
+        self.assertTrue(bool(torch.equal(runtime_masked, masked_batch.targets)))
 
-        batch = PreparedBatch(
-            input_ids=input_ids,
-            targets=targets,
-            attention_mask=attn_mask,
-            raw_tokens=raw_seq,
-        )
-        ev = evaluate_step(
-            model,
-            batch,
-            ignore_index=pad,
+        doc_ids = build_document_ids(unmasked_batch.input_ids, eos_token_id=eos)
+        self.assertEqual(doc_ids[0].tolist(), [0, 0, 0, 0, 1, 1, 1])
+
+        expected_valid_tokens = 9  # 6 from seq1 (excluding EOS->BOS at col 3) + 3 from seq2 (excluding 4 pads)
+        fwd_out = model(
+            input_ids=unmasked_batch.input_ids,
+            targets=unmasked_batch.targets,
+            attention_mask=unmasked_batch.attention_mask,
             isolate_documents=True,
-            eos_token_id=eos,
+            ignore_index=pad,
             shift_targets=False,
         )
-        opt = create_optimizer(model, learning_rate=1e-4)
-        # Zero LR test check equivalence via compute before step on clone or 0 LR.
+        ev_step = evaluate_step(
+            model=model,
+            input_ids=unmasked_batch.input_ids,
+            targets=unmasked_batch.targets,
+            attention_mask=unmasked_batch.attention_mask,
+            ignore_index=pad,
+            isolate_documents=True,
+        )
+        ev_batches = evaluate_batches(
+            model=model,
+            batches=[unmasked_batch],
+            ignore_index=pad,
+            isolate_documents=True,
+        )
         opt_zero = create_optimizer(model, learning_rate=0.0)
-        tr = train_accumulation_step(
+        tr_step = train_accumulation_step(
             model=model,
             optimizer=opt_zero,
-            micro_batches=[batch],
+            micro_batches=[unmasked_batch],
             ignore_index=pad,
             isolate_documents=True,
-            eos_token_id=eos,
-            shift_targets=False,
         )
-        self.assertEqual(tr.num_non_pad_tokens, ev.num_non_pad_tokens)
-        self.assertAlmostEqual(tr.loss, ev.loss, places=5)
-        del opt
+        self.assertEqual(ev_step.num_non_pad_tokens, expected_valid_tokens)
+        self.assertEqual(ev_batches.num_non_pad_tokens, expected_valid_tokens)
+        self.assertEqual(tr_step.num_non_pad_tokens, expected_valid_tokens)
+        self.assertAlmostEqual(float(fwd_out.loss.item()), ev_step.loss, places=5)
+        self.assertAlmostEqual(ev_batches.loss, ev_step.loss, places=5)
+        self.assertAlmostEqual(tr_step.loss, ev_step.loss, places=5)
+
+        # Also verify uneven 2-microbatch accumulation weighting parity.
+        mb_a = prepare_causal_lm_batch([seq1], pad_token_id=pad, eos_token_id=eos, mask_cross_document_targets=False)
+        mb_b = prepare_causal_lm_batch([seq2], pad_token_id=pad, eos_token_id=eos, mask_cross_document_targets=False)
+        ev_split = evaluate_batches(model, [mb_a, mb_b], ignore_index=pad, isolate_documents=True)
+        tr_split = train_accumulation_step(
+            model=model,
+            optimizer=opt_zero,
+            micro_batches=[mb_a, mb_b],
+            ignore_index=pad,
+            isolate_documents=True,
+        )
+        self.assertEqual(tr_split.num_non_pad_tokens, expected_valid_tokens)
+        self.assertEqual(ev_split.num_non_pad_tokens, expected_valid_tokens)
+        self.assertAlmostEqual(tr_split.loss, ev_split.loss, places=5)
 
     def test_checkpoint_overwrite_protection_and_directory_guard(self) -> None:
         from brainstine.checkpoint import save_checkpoint, verify_checkpoint_dir_safe_to_write
@@ -286,59 +333,151 @@ class TestTrainingLossCheckpointAndDecodingPyTorch(unittest.TestCase):
             verify_checkpoint_dir_safe_to_write(ckpt_dir, allow_overwrite=True, resuming=False)
 
     def test_repetition_penalty_breaks_the_loop_without_starving_spaces(self) -> None:
-        from brainstine.generation import generate_text
+        from brainstine.generation import _apply_repetition_penalties, generate_text
         from brainstine.model import BrainstineLM
 
         torch = self.torch
         cfg = self._tiny_config()
         model = BrainstineLM(cfg)
         model.eval()
+        self.assertTrue(hasattr(model, "token_emb"))
+        self.assertTrue(hasattr(model, "final_norm"))
+        self.assertTrue(hasattr(model, "lm_head"))
 
-        # Construct biased output head favoring alternating 'the' and ' ' (token 264) to mimic mode collapse.
         space_ids = self.tokenizer.encode(" ", add_bos=False, add_eos=False)
+        newline_ids = self.tokenizer.encode("\n", add_bos=False, add_eos=False)
         the_ids = self.tokenizer.encode("the", add_bos=False, add_eos=False)
-        word_ids = self.tokenizer.encode("energy", add_bos=False, add_eos=False)
-        if len(space_ids) == 1 and len(the_ids) == 1 and len(word_ids) == 1:
-            with torch.no_grad():
-                model.lm_head.weight.zero_()
-                if model.lm_head.bias is not None:
-                    model.lm_head.bias.fill_(-10.0)
-                model.tok_emb.weight.zero_()
-                # Tie-safe: modulate final logits via lm_head only if untied; here weights are tied,
-                # so verify via exempt_repetition_token_ids direct unit check on _apply_repetition_penalties.
-            from brainstine.generation import _apply_repetition_penalties
+        word2_ids = self.tokenizer.encode("light", add_bos=False, add_eos=False)
+        word3_ids = self.tokenizer.encode("oxygen", add_bos=False, add_eos=False)
+        word4_ids = self.tokenizer.encode("water", add_bos=False, add_eos=False)
+        self.assertEqual(len(space_ids), 1)
+        self.assertEqual(len(newline_ids), 1)
+        self.assertEqual(len(the_ids), 1)
+        self.assertEqual(len(word2_ids), 1)
+        self.assertEqual(len(word3_ids), 1)
+        self.assertEqual(len(word4_ids), 1)
 
-            logits = torch.tensor([[0.0] * cfg.vocab_size])
-            logits[0, space_ids[0]] = 5.0
-            logits[0, the_ids[0]] = 5.0
-            logits[0, word_ids[0]] = 4.6
-            window = torch.tensor([[the_ids[0], space_ids[0], the_ids[0], space_ids[0]]], dtype=torch.long)
+        space_id = space_ids[0]
+        newline_id = newline_ids[0]
+        the_id = the_ids[0]
+        word2_id = word2_ids[0]
+        word3_id = word3_ids[0]
+        word4_id = word4_ids[0]
 
-            penalized = _apply_repetition_penalties(
-                logits,
-                window,
-                repetition_penalty=1.25,
-                frequency_penalty=0.5,
-                presence_penalty=0.2,
-                exempt_token_ids=tuple(space_ids),
-            )
-            # Single space stays untouched, repeated 'the' drops below fresh word!
-            self.assertAlmostEqual(float(penalized[0, space_ids[0]].item()), 5.0, places=5)
-            self.assertLess(float(penalized[0, the_ids[0]].item()), float(penalized[0, word_ids[0]].item()))
+        # Configure real BrainstineLM layers (final_norm.bias + tied token_emb/lm_head.weight)
+        # so unpenalized greedy decoding reproduces a pathological "the" repetition loop.
+        with torch.no_grad():
+            for param in model.parameters():
+                param.zero_()
+            model.final_norm.bias[0] = 1.0
+            model.token_emb.weight[the_id, 0] = 6.0
+            model.token_emb.weight[word2_id, 0] = 5.5
+            model.token_emb.weight[space_id, 0] = 5.1
+            model.token_emb.weight[newline_id, 0] = 5.05
+            model.token_emb.weight[word3_id, 0] = 4.6
+            model.token_emb.weight[word4_id, 0] = 4.5
 
+        prompt = "Water is\nenergy"
+        prompt_ids = self.tokenizer.encode(prompt, add_bos=True, add_eos=False)
+        prompt_tensor = torch.tensor([prompt_ids], dtype=torch.long)
+
+        # Direct logit check through real BrainstineLM.forward + _apply_repetition_penalties.
+        raw_logits = model(prompt_tensor).logits[:, -1, :].float()
+        exempt_ids = self.tokenizer.whitespace_structure_token_ids()
+        penalized_logits = _apply_repetition_penalties(
+            raw_logits,
+            window=torch.cat([prompt_tensor, torch.tensor([[the_id, the_id]], dtype=torch.long)], dim=1),
+            repetition_penalty=1.25,
+            frequency_penalty=0.5,
+            presence_penalty=0.2,
+            exempt_token_ids=exempt_ids,
+        )
+        self.assertAlmostEqual(float(penalized_logits[0, space_id].item()), 5.1, places=5)
+        self.assertAlmostEqual(float(penalized_logits[0, newline_id].item()), 5.05, places=5)
+        self.assertLess(float(penalized_logits[0, the_id].item()), float(penalized_logits[0, word2_id].item()))
+
+        # 1) Without penalties, real BrainstineLM greedy decoding collapses into a "the" loop.
+        loop_out = generate_text(
+            model,
+            self.tokenizer,
+            prompt,
+            max_new_tokens=10,
+            do_sample=False,
+            temperature=0.0,
+            repetition_penalty=1.0,
+            frequency_penalty=0.0,
+            presence_penalty=0.0,
+        )
+        loop_cont = loop_out[len(prompt) :]
+        self.assertEqual(loop_cont, "the" * 10)
+        self.assertTrue(analyze_generation_quality(loop_out, tokenizer=self.tokenizer)["has_repetition_loop"])
+
+        # 2) Penalties WITHOUT whitespace exemption starve both ' ' and '\n' already in the prompt.
+        starved_out = generate_text(
+            model,
+            self.tokenizer,
+            prompt,
+            max_new_tokens=6,
+            do_sample=False,
+            temperature=0.0,
+            repetition_penalty=1.25,
+            frequency_penalty=0.5,
+            presence_penalty=0.2,
+            exempt_repetition_token_ids=(),
+            auto_exempt_whitespace=False,
+            no_repeat_ngram_size=3,
+        )
+        starved_cont = starved_out[len(prompt) :]
+        self.assertNotIn(" ", starved_cont)
+        self.assertNotIn("\n", starved_cont)
+
+        # 3) Penalties WITH auto_exempt_whitespace=True break the "the" loop while preserving ' ' and '\n'.
+        repaired_out = generate_text(
+            model,
+            self.tokenizer,
+            prompt,
+            max_new_tokens=6,
+            do_sample=False,
+            temperature=0.0,
+            repetition_penalty=1.25,
+            frequency_penalty=0.5,
+            presence_penalty=0.2,
+            auto_exempt_whitespace=True,
+            no_repeat_ngram_size=3,
+        )
+        repaired_cont = repaired_out[len(prompt) :]
+        self.assertEqual(repaired_cont.count("the"), 1)
+        self.assertIn(" ", repaired_cont)
+        self.assertIn("\n", repaired_cont)
+
+        # 4) Seeded stochastic sampling remains deterministic with repetition penalties + space exemption.
         gen1 = torch.Generator(device="cpu").manual_seed(123)
         gen2 = torch.Generator(device="cpu").manual_seed(123)
         out1 = generate_text(
-            model, self.tokenizer, "Water is important because",
-            max_new_tokens=16, temperature=0.8, top_k=20,
-            repetition_penalty=1.15, frequency_penalty=0.25, presence_penalty=0.10,
-            no_repeat_ngram_size=3, generator=gen1,
+            model,
+            self.tokenizer,
+            prompt,
+            max_new_tokens=16,
+            temperature=0.8,
+            top_k=20,
+            repetition_penalty=1.15,
+            frequency_penalty=0.25,
+            presence_penalty=0.10,
+            no_repeat_ngram_size=3,
+            generator=gen1,
         )
         out2 = generate_text(
-            model, self.tokenizer, "Water is important because",
-            max_new_tokens=16, temperature=0.8, top_k=20,
-            repetition_penalty=1.15, frequency_penalty=0.25, presence_penalty=0.10,
-            no_repeat_ngram_size=3, generator=gen2,
+            model,
+            self.tokenizer,
+            prompt,
+            max_new_tokens=16,
+            temperature=0.8,
+            top_k=20,
+            repetition_penalty=1.15,
+            frequency_penalty=0.25,
+            presence_penalty=0.10,
+            no_repeat_ngram_size=3,
+            generator=gen2,
         )
         self.assertEqual(out1, out2)
 
