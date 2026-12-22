@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Dict, Optional, Sequence, Set, Tuple
 import torch
 import torch.nn.functional as F
 
+from .generation_quality import analyze_generation_quality, detect_repetition_loop
+
 if TYPE_CHECKING:
     from .model import BrainstineLM
     from .tokenizer import BrainstineTokenizer
@@ -26,6 +28,9 @@ class GenerationConfig:
     top_k: Optional[int] = None
     top_p: Optional[float] = None
     repetition_penalty: float = 1.0
+    frequency_penalty: float = 0.0
+    presence_penalty: float = 0.0
+    exempt_repetition_token_ids: Optional[Tuple[int, ...]] = None
     no_repeat_ngram_size: Optional[int] = None
     suppress_token_ids: Optional[Tuple[int, ...]] = None
     do_sample: bool = True
@@ -43,6 +48,10 @@ class GenerationConfig:
             raise ValueError(f"top_p must be in (0.0, 1.0] when provided, got {self.top_p}.")
         if self.repetition_penalty <= 0.0:
             raise ValueError(f"repetition_penalty must be positive, got {self.repetition_penalty}.")
+        if self.frequency_penalty < 0.0:
+            raise ValueError(f"frequency_penalty must be >= 0.0, got {self.frequency_penalty}.")
+        if self.presence_penalty < 0.0:
+            raise ValueError(f"presence_penalty must be >= 0.0, got {self.presence_penalty}.")
         if self.no_repeat_ngram_size is not None and self.no_repeat_ngram_size < 2:
             raise ValueError(
                 f"no_repeat_ngram_size must be >= 2 when provided, got {self.no_repeat_ngram_size}."
@@ -90,6 +99,51 @@ def _apply_top_p_filtering(logits: torch.Tensor, top_p: float) -> torch.Tensor:
     return restored.scatter(-1, sorted_indices, filtered_sorted_logits)
 
 
+def _apply_repetition_penalties(
+    logits: torch.Tensor,
+    window: torch.Tensor,
+    repetition_penalty: float,
+    frequency_penalty: float,
+    presence_penalty: float,
+    exempt_token_ids: Optional[Tuple[int, ...]] = None,
+) -> torch.Tensor:
+    """Apply multiplicative, frequency, and presence repetition penalties over ``window``.
+
+    Tokens in ``exempt_token_ids`` (such as single word-separator space ``' '`` or
+    single newline ``'\\n'``) are excluded so word boundaries never get starved.
+    """
+    vocab_size = logits.size(-1)
+    valid_exempt = (
+        [t for t in exempt_token_ids if 0 <= t < vocab_size]
+        if exempt_token_ids
+        else []
+    )
+    out = logits
+
+    if repetition_penalty != 1.0:
+        mask = torch.zeros_like(out, dtype=torch.bool)
+        mask.scatter_(1, window, True)
+        if valid_exempt:
+            mask[:, valid_exempt] = False
+        pos = out > 0
+        penalty = float(repetition_penalty)
+        out = torch.where(mask & pos, out / penalty, out)
+        out = torch.where(mask & (~pos), out * penalty, out)
+
+    if frequency_penalty > 0.0 or presence_penalty > 0.0:
+        counts = torch.zeros_like(out)
+        ones = torch.ones_like(window, dtype=out.dtype)
+        counts.scatter_add_(1, window, ones)
+        if valid_exempt:
+            counts[:, valid_exempt] = 0.0
+        if frequency_penalty > 0.0:
+            out = out - float(frequency_penalty) * counts
+        if presence_penalty > 0.0:
+            out = out - float(presence_penalty) * (counts > 0).to(dtype=out.dtype)
+
+    return out
+
+
 @torch.no_grad()
 def generate_tokens(
     model: "BrainstineLM",
@@ -99,6 +153,9 @@ def generate_tokens(
     top_k: Optional[int] = None,
     top_p: Optional[float] = None,
     repetition_penalty: float = 1.0,
+    frequency_penalty: float = 0.0,
+    presence_penalty: float = 0.0,
+    exempt_repetition_token_ids: Optional[Sequence[int]] = None,
     no_repeat_ngram_size: Optional[int] = None,
     suppress_token_ids: Optional[Sequence[int]] = None,
     do_sample: bool = True,
@@ -117,6 +174,13 @@ def generate_tokens(
         top_k=top_k,
         top_p=top_p,
         repetition_penalty=repetition_penalty,
+        frequency_penalty=frequency_penalty,
+        presence_penalty=presence_penalty,
+        exempt_repetition_token_ids=(
+            tuple(int(t) for t in exempt_repetition_token_ids)
+            if exempt_repetition_token_ids
+            else None
+        ),
         no_repeat_ngram_size=no_repeat_ngram_size,
         suppress_token_ids=tuple(int(t) for t in suppress_token_ids) if suppress_token_ids else None,
         do_sample=do_sample,
@@ -159,13 +223,19 @@ def generate_tokens(
             output = model(model_input)
             next_logits = output.logits[:, -1, :].float()
 
-            if cfg.repetition_penalty != 1.0:
-                mask = torch.zeros_like(next_logits, dtype=torch.bool)
-                mask.scatter_(1, sequences[:, -context_limit:], True)
-                pos = next_logits > 0
-                penalty = float(cfg.repetition_penalty)
-                next_logits = torch.where(mask & pos, next_logits / penalty, next_logits)
-                next_logits = torch.where(mask & (~pos), next_logits * penalty, next_logits)
+            if (
+                cfg.repetition_penalty != 1.0
+                or cfg.frequency_penalty > 0.0
+                or cfg.presence_penalty > 0.0
+            ):
+                next_logits = _apply_repetition_penalties(
+                    logits=next_logits,
+                    window=model_input,
+                    repetition_penalty=cfg.repetition_penalty,
+                    frequency_penalty=cfg.frequency_penalty,
+                    presence_penalty=cfg.presence_penalty,
+                    exempt_token_ids=cfg.exempt_repetition_token_ids,
+                )
 
             if cfg.suppress_token_ids:
                 valid_sup = [t for t in cfg.suppress_token_ids if 0 <= t < next_logits.size(-1)]
@@ -174,7 +244,7 @@ def generate_tokens(
 
             if cfg.no_repeat_ngram_size is not None:
                 next_logits = _ban_repeated_ngrams(
-                    next_logits, sequences[:, -context_limit:], cfg.no_repeat_ngram_size
+                    next_logits, model_input, cfg.no_repeat_ngram_size
                 )
 
             if not cfg.do_sample or cfg.temperature == 0.0:
@@ -222,6 +292,10 @@ def generate_text(
     top_k: Optional[int] = None,
     top_p: Optional[float] = None,
     repetition_penalty: float = 1.0,
+    frequency_penalty: float = 0.0,
+    presence_penalty: float = 0.0,
+    exempt_repetition_token_ids: Optional[Sequence[int]] = None,
+    auto_exempt_whitespace: bool = True,
     no_repeat_ngram_size: Optional[int] = None,
     suppress_token_ids: Optional[Sequence[int]] = None,
     do_sample: bool = True,
@@ -235,6 +309,10 @@ def generate_text(
     if not prompt_ids:
         raise ValueError("Prompt encoded to an empty token sequence.")
 
+    eff_exempt = exempt_repetition_token_ids
+    if eff_exempt is None and auto_exempt_whitespace and hasattr(tokenizer, "whitespace_structure_token_ids"):
+        eff_exempt = tokenizer.whitespace_structure_token_ids()
+
     device = next(model.parameters()).device
     input_tensor = torch.tensor(prompt_ids, dtype=torch.long, device=device)
     output_ids = generate_tokens(
@@ -245,6 +323,9 @@ def generate_text(
         top_k=top_k,
         top_p=top_p,
         repetition_penalty=repetition_penalty,
+        frequency_penalty=frequency_penalty,
+        presence_penalty=presence_penalty,
+        exempt_repetition_token_ids=eff_exempt,
         no_repeat_ngram_size=no_repeat_ngram_size,
         suppress_token_ids=suppress_token_ids,
         do_sample=do_sample,

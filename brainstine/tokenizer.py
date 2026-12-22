@@ -30,7 +30,7 @@ import heapq
 import json
 from pathlib import Path
 import re
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
 PAD_TOKEN = "<PAD>"
 UNK_TOKEN = "<UNK>"
@@ -468,7 +468,7 @@ class BrainstineTokenizer:
 
     def decode(
         self,
-        token_ids: Sequence[int],
+        token_ids: Iterable[int],
         skip_special_tokens: bool = True,
     ) -> str:
         """Decode integer token IDs back into text, reconstructing UTF-8 byte-fallback runs."""
@@ -510,6 +510,25 @@ class BrainstineTokenizer:
     def id_from_token(self, token: str) -> int:
         """Return ID for a token string, falling back to ``<UNK>`` ID."""
         return self.token_to_id.get(token, self.unk_token_id)
+
+    def whitespace_structure_token_ids(self) -> Tuple[int, ...]:
+        """Return single-character structural whitespace token IDs (e.g. ``' '``, ``'\\n'``).
+
+        Single word-separator spaces must be preserved during repetition-penalty
+        decoding so penalizing repeated content words never suppresses spaces
+        between words. Multi-space runs (``'  '`` or wider) remain unexempted.
+        """
+        ids: List[int] = []
+        for ch in (" ", "\n"):
+            tid = self.token_to_id.get(ch)
+            if tid is not None:
+                ids.append(int(tid))
+            elif self.byte_fallback:
+                b_tok = BYTE_TOKENS[ord(ch)]
+                b_id = self.token_to_id.get(b_tok)
+                if b_id is not None:
+                    ids.append(int(b_id))
+        return tuple(sorted(set(ids)))
 
     def save(self, path: Union[str, Path]) -> Path:
         """Save vocabulary, special tokens, byte-fallback flag, BPE merges, and SHA-256 to JSON."""
@@ -604,3 +623,111 @@ def _apply_merge_to_corpus(
         key = tuple(new_symbols) if changed else symbols
         updated[key] = updated.get(key, 0) + freq
     return updated
+
+
+DEFAULT_ROUNDTRIP_TEST_SAMPLES: Tuple[str, ...] = (
+    "Water is important because every cell depends on it.",
+    " Leading space and trailing space ",
+    "Line one\nLine two\n\nParagraph two with\ttab.",
+    "Numbers: 0, 1, 42, 3.14159, 100%, and 2+2=4.",
+    "Punctuation: \"Hello, world!\" — (a/b) [x:y]; 'ok'?",
+    "Unicode: café naïve résumé π Δ ∑ ≤ ≥ € £ ∞ 🚀",
+    "def fib(n: int) -> int:\n    return n if n < 2 else fib(n - 1) + fib(n - 2)",
+)
+
+
+def verify_tokenizer_roundtrip(
+    tokenizer: Any,
+    samples: Optional[Sequence[str]] = None,
+) -> Dict[str, Any]:
+    """Verify exact lossless encode->decode round-trips across edge cases."""
+    cases = tuple(samples) if samples is not None else DEFAULT_ROUNDTRIP_TEST_SAMPLES
+    failures: List[Dict[str, Any]] = []
+    results: List[Dict[str, Any]] = []
+
+    for idx, text in enumerate(cases):
+        encoded = tokenizer.encode(text, add_bos=False, add_eos=False)
+        decoded = tokenizer.decode(encoded, skip_special_tokens=True)
+        roundtrip_bos_eos = tokenizer.decode(
+            tokenizer.encode(text, add_bos=True, add_eos=True),
+            skip_special_tokens=True,
+        )
+        ok = decoded == text and roundtrip_bos_eos == text
+        entry = {
+            "index": idx,
+            "ok": ok,
+            "token_count": len(encoded),
+            "decoded_matches": decoded == text,
+            "bos_eos_matches": roundtrip_bos_eos == text,
+        }
+        if not ok:
+            entry["expected"] = text
+            entry["decoded"] = decoded
+            entry["decoded_with_bos_eos"] = roundtrip_bos_eos
+            failures.append(entry)
+        results.append(entry)
+
+    return {
+        "all_passed": len(failures) == 0,
+        "total_cases": len(cases),
+        "passed_cases": len(cases) - len(failures),
+        "failures": failures,
+        "vocab_size": int(tokenizer.vocab_size),
+        "vocab_sha256": str(getattr(tokenizer, "vocab_sha256", "")),
+        "format_version": int(getattr(tokenizer, "format_version", 0)),
+    }
+
+
+def _extract_tokenizer_contract(obj: Any) -> Dict[str, Any]:
+    if isinstance(obj, dict):
+        return {
+            "vocab_size": obj.get("vocab_size"),
+            "format_version": obj.get("format_version"),
+            "vocab_sha256": obj.get("vocab_sha256"),
+            "pad_token_id": obj.get("pad_token_id"),
+            "unk_token_id": obj.get("unk_token_id"),
+            "bos_token_id": obj.get("bos_token_id"),
+            "eos_token_id": obj.get("eos_token_id"),
+            "special_tokens": obj.get("special_tokens"),
+        }
+    return {
+        "vocab_size": int(obj.vocab_size),
+        "format_version": int(getattr(obj, "format_version", 0)),
+        "vocab_sha256": getattr(obj, "vocab_sha256", None),
+        "pad_token_id": int(obj.pad_token_id),
+        "unk_token_id": int(obj.unk_token_id),
+        "bos_token_id": int(obj.bos_token_id),
+        "eos_token_id": int(obj.eos_token_id),
+        "special_tokens": dict(getattr(obj, "special_tokens", {})),
+    }
+
+
+def assert_tokenizer_compatibility(
+    expected: Any,
+    observed: Any,
+    context: str = "train/eval/inference",
+) -> Dict[str, Any]:
+    """Ensure two tokenizers or saved tokenizer metadata dictionaries match exactly."""
+    exp = _extract_tokenizer_contract(expected)
+    obs = _extract_tokenizer_contract(observed)
+    mismatches: List[str] = []
+    for key in (
+        "vocab_size",
+        "format_version",
+        "pad_token_id",
+        "unk_token_id",
+        "bos_token_id",
+        "eos_token_id",
+        "special_tokens",
+        "vocab_sha256",
+    ):
+        ev = exp.get(key)
+        ov = obs.get(key)
+        if ev is not None and ov is not None and ev != ov:
+            mismatches.append(f"{key}: expected={ev!r}, observed={ov!r}")
+    if mismatches:
+        raise ValueError(
+            f"Tokenizer parity check failed ({context}): " + "; ".join(mismatches)
+        )
+    return {"compatible": True, "vocab_size": exp.get("vocab_size"), "vocab_sha256": exp.get("vocab_sha256")}
+

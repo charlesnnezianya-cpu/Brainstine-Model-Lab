@@ -205,6 +205,8 @@ class BrainstineInferenceEngine:
         top_k: int = 40,
         top_p: Optional[float] = 0.9,
         repetition_penalty: float = 1.0,
+        frequency_penalty: float = 0.0,
+        presence_penalty: float = 0.0,
         no_repeat_ngram_size: Optional[int] = None,
         suppress_token_ids: Optional[Sequence[int]] = None,
         mode: str = "instruction",
@@ -250,6 +252,11 @@ class BrainstineInferenceEngine:
                             if t is not None
                         )
                     )
+                    exempt_ws = (
+                        self.tokenizer.whitespace_structure_token_ids()
+                        if hasattr(self.tokenizer, "whitespace_structure_token_ids")
+                        else None
+                    )
                     out_ids = generate_tokens(
                         model=self.model,
                         input_ids=input_tensor,
@@ -258,6 +265,9 @@ class BrainstineInferenceEngine:
                         top_k=int(top_k) if top_k is not None else None,
                         top_p=float(top_p) if top_p is not None else None,
                         repetition_penalty=float(repetition_penalty),
+                        frequency_penalty=float(frequency_penalty),
+                        presence_penalty=float(presence_penalty),
+                        exempt_repetition_token_ids=exempt_ws,
                         no_repeat_ngram_size=int(no_repeat_ngram_size) if no_repeat_ngram_size else None,
                         suppress_token_ids=suppress,
                         do_sample=(temperature > 0.0),
@@ -292,6 +302,10 @@ class BrainstineInferenceEngine:
                         top_k=int(top_k) if top_k is not None else None,
                         top_p=float(top_p) if top_p is not None else None,
                         repetition_penalty=float(repetition_penalty),
+                        frequency_penalty=float(frequency_penalty),
+                        presence_penalty=float(presence_penalty),
+                        no_repeat_ngram_size=int(no_repeat_ngram_size) if no_repeat_ngram_size else None,
+                        suppress_token_ids=suppress_token_ids,
                         do_sample=(temperature > 0.0),
                     )
 
@@ -328,6 +342,8 @@ class BrainstineInferenceEngine:
                         "top_k": top_k,
                         "top_p": top_p,
                         "repetition_penalty": repetition_penalty,
+                        "frequency_penalty": frequency_penalty,
+                        "presence_penalty": presence_penalty,
                         "no_repeat_ngram_size": no_repeat_ngram_size,
                     },
                 }
@@ -661,6 +677,8 @@ class BrainstineAPIHandler(http.server.BaseHTTPRequestHandler):
         top_k = int(body.get("top_k", 40))
         top_p = float(body.get("top_p", 0.9)) if body.get("top_p") is not None else 0.9
         repetition_penalty = float(body.get("repetition_penalty", 1.0))
+        frequency_penalty = float(body.get("frequency_penalty", 0.0))
+        presence_penalty = float(body.get("presence_penalty", 0.0))
         no_repeat_ngram_size = int(body["no_repeat_ngram_size"]) if body.get("no_repeat_ngram_size") is not None else None
         mode = str(body.get("mode", "instruction"))
 
@@ -673,6 +691,8 @@ class BrainstineAPIHandler(http.server.BaseHTTPRequestHandler):
                 top_k=top_k,
                 top_p=top_p,
                 repetition_penalty=repetition_penalty,
+                frequency_penalty=frequency_penalty,
+                presence_penalty=presence_penalty,
                 no_repeat_ngram_size=no_repeat_ngram_size,
                 mode=mode,
             )

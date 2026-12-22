@@ -1,0 +1,335 @@
+{
+  "generated_at_utc": "2026-12-22T14:51:58.235785+00:00",
+  "source_splits_dir": "/app/applet/data/corpus_v2_20m/splits",
+  "output_dir": "/app/applet/data/corpus_v3_curated",
+  "tokenizer_path": "/app/applet/data/corpus_phase10/tokenizer_v3.json",
+  "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "curation_config": {
+    "max_gutenberg_token_share": 0.18,
+    "seed": 42,
+    "build_shards": false,
+    "tokens_per_shard": 500000
+  },
+  "cleaning_stats": {
+    "train": {
+      "read": 3287,
+      "kept": 3280,
+      "dropped_excessive_short_fragment_lines": 7
+    },
+    "val": {
+      "read": 163,
+      "kept": 163
+    },
+    "test": {
+      "read": 257,
+      "kept": 257
+    }
+  },
+  "rebalance_stats": {
+    "gutenberg_docs_before": 1128,
+    "gutenberg_docs_after": 382,
+    "gutenberg_docs_dropped_for_balance": 746,
+    "gutenberg_tokens_before": 4825659,
+    "gutenberg_tokens_after": 1713945,
+    "gutenberg_token_budget": 1716790
+  },
+  "three_way_overlap": {
+    "train_removed_heldout_overlap": 0,
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0
+  },
+  "before_v2": {
+    "train": {
+      "documents": 3287,
+      "total_chars": 28325479,
+      "total_tokens_v3": 12755301,
+      "space_token_id": 264,
+      "single_space_tokens": 4342227,
+      "single_space_percent": 34.04,
+      "newline_tokens": 183317,
+      "all_whitespace_tokens": 4577503,
+      "all_whitespace_percent": 35.89,
+      "multispace_docs": 613,
+      "indented_docs": 613,
+      "missing_license_docs": 0,
+      "missing_attribution_docs": 0,
+      "unique_subjects": 49,
+      "sources": {
+        "arxiv_open_abstracts": {
+          "documents": 239,
+          "doc_percent": 7.27,
+          "tokens": 1172009,
+          "token_percent": 9.19
+        },
+        "project_gutenberg_pd": {
+          "documents": 1128,
+          "doc_percent": 34.32,
+          "tokens": 4903189,
+          "token_percent": 38.44
+        },
+        "simple_wikipedia_en": {
+          "documents": 123,
+          "doc_percent": 3.74,
+          "tokens": 171396,
+          "token_percent": 1.34
+        },
+        "wikibooks_en": {
+          "documents": 19,
+          "doc_percent": 0.58,
+          "tokens": 95365,
+          "token_percent": 0.75
+        },
+        "wikipedia_en": {
+          "documents": 1778,
+          "doc_percent": 54.09,
+          "tokens": 6413342,
+          "token_percent": 50.28
+        }
+      }
+    },
+    "val": {
+      "documents": 163,
+      "total_chars": 1345993,
+      "total_tokens_v3": 579526,
+      "space_token_id": 264,
+      "single_space_tokens": 200653,
+      "single_space_percent": 34.62,
+      "newline_tokens": 3839,
+      "all_whitespace_tokens": 206950,
+      "all_whitespace_percent": 35.71,
+      "multispace_docs": 29,
+      "indented_docs": 29,
+      "missing_license_docs": 0,
+      "missing_attribution_docs": 0,
+      "unique_subjects": 46,
+      "sources": {
+        "arxiv_open_abstracts": {
+          "documents": 8,
+          "doc_percent": 4.91,
+          "tokens": 38022,
+          "token_percent": 6.56
+        },
+        "project_gutenberg_pd": {
+          "documents": 10,
+          "doc_percent": 6.13,
+          "tokens": 35248,
+          "token_percent": 6.08
+        },
+        "simple_wikipedia_en": {
+          "documents": 13,
+          "doc_percent": 7.98,
+          "tokens": 10616,
+          "token_percent": 1.83
+        },
+        "wikibooks_en": {
+          "documents": 5,
+          "doc_percent": 3.07,
+          "tokens": 15781,
+          "token_percent": 2.72
+        },
+        "wikipedia_en": {
+          "documents": 127,
+          "doc_percent": 77.91,
+          "tokens": 479859,
+          "token_percent": 82.8
+        }
+      }
+    },
+    "test": {
+      "documents": 257,
+      "total_chars": 1847164,
+      "total_tokens_v3": 846448,
+      "space_token_id": 264,
+      "single_space_tokens": 290778,
+      "single_space_percent": 34.35,
+      "newline_tokens": 13896,
+      "all_whitespace_tokens": 308124,
+      "all_whitespace_percent": 36.4,
+      "multispace_docs": 43,
+      "indented_docs": 43,
+      "missing_license_docs": 0,
+      "missing_attribution_docs": 0,
+      "unique_subjects": 43,
+      "sources": {
+        "arxiv_open_abstracts": {
+          "documents": 7,
+          "doc_percent": 2.72,
+          "tokens": 32990,
+          "token_percent": 3.9
+        },
+        "project_gutenberg_pd": {
+          "documents": 96,
+          "doc_percent": 37.35,
+          "tokens": 415677,
+          "token_percent": 49.11
+        },
+        "simple_wikipedia_en": {
+          "documents": 8,
+          "doc_percent": 3.11,
+          "tokens": 3543,
+          "token_percent": 0.42
+        },
+        "wikibooks_en": {
+          "documents": 7,
+          "doc_percent": 2.72,
+          "tokens": 14972,
+          "token_percent": 1.77
+        },
+        "wikipedia_en": {
+          "documents": 139,
+          "doc_percent": 54.09,
+          "tokens": 379266,
+          "token_percent": 44.81
+        }
+      }
+    }
+  },
+  "after_v3": {
+    "train": {
+      "documents": 2534,
+      "total_chars": 21595744,
+      "total_tokens_v3": 9534881,
+      "space_token_id": 264,
+      "single_space_tokens": 3202818,
+      "single_space_percent": 33.59,
+      "newline_tokens": 90004,
+      "all_whitespace_tokens": 3333371,
+      "all_whitespace_percent": 34.96,
+      "multispace_docs": 116,
+      "indented_docs": 116,
+      "missing_license_docs": 0,
+      "missing_attribution_docs": 0,
+      "unique_subjects": 49,
+      "sources": {
+        "arxiv_open_abstracts": {
+          "documents": 239,
+          "doc_percent": 9.43,
+          "tokens": 1172009,
+          "token_percent": 12.29
+        },
+        "project_gutenberg_pd": {
+          "documents": 382,
+          "doc_percent": 15.07,
+          "tokens": 1713945,
+          "token_percent": 17.98
+        },
+        "simple_wikipedia_en": {
+          "documents": 123,
+          "doc_percent": 4.85,
+          "tokens": 171265,
+          "token_percent": 1.8
+        },
+        "wikibooks_en": {
+          "documents": 19,
+          "doc_percent": 0.75,
+          "tokens": 94864,
+          "token_percent": 0.99
+        },
+        "wikipedia_en": {
+          "documents": 1771,
+          "doc_percent": 69.89,
+          "tokens": 6382798,
+          "token_percent": 66.94
+        }
+      }
+    },
+    "val": {
+      "documents": 163,
+      "total_chars": 1345432,
+      "total_tokens_v3": 578965,
+      "space_token_id": 264,
+      "single_space_tokens": 200092,
+      "single_space_percent": 34.56,
+      "newline_tokens": 3839,
+      "all_whitespace_tokens": 206389,
+      "all_whitespace_percent": 35.65,
+      "multispace_docs": 10,
+      "indented_docs": 10,
+      "missing_license_docs": 0,
+      "missing_attribution_docs": 0,
+      "unique_subjects": 46,
+      "sources": {
+        "arxiv_open_abstracts": {
+          "documents": 8,
+          "doc_percent": 4.91,
+          "tokens": 38022,
+          "token_percent": 6.57
+        },
+        "project_gutenberg_pd": {
+          "documents": 10,
+          "doc_percent": 6.13,
+          "tokens": 35248,
+          "token_percent": 6.09
+        },
+        "simple_wikipedia_en": {
+          "documents": 13,
+          "doc_percent": 7.98,
+          "tokens": 10611,
+          "token_percent": 1.83
+        },
+        "wikibooks_en": {
+          "documents": 5,
+          "doc_percent": 3.07,
+          "tokens": 15513,
+          "token_percent": 2.68
+        },
+        "wikipedia_en": {
+          "documents": 127,
+          "doc_percent": 77.91,
+          "tokens": 479571,
+          "token_percent": 82.83
+        }
+      }
+    },
+    "test": {
+      "documents": 257,
+      "total_chars": 1845995,
+      "total_tokens_v3": 845279,
+      "space_token_id": 264,
+      "single_space_tokens": 289609,
+      "single_space_percent": 34.26,
+      "newline_tokens": 13896,
+      "all_whitespace_tokens": 306955,
+      "all_whitespace_percent": 36.31,
+      "multispace_docs": 11,
+      "indented_docs": 11,
+      "missing_license_docs": 0,
+      "missing_attribution_docs": 0,
+      "unique_subjects": 43,
+      "sources": {
+        "arxiv_open_abstracts": {
+          "documents": 7,
+          "doc_percent": 2.72,
+          "tokens": 32990,
+          "token_percent": 3.9
+        },
+        "project_gutenberg_pd": {
+          "documents": 96,
+          "doc_percent": 37.35,
+          "tokens": 414848,
+          "token_percent": 49.08
+        },
+        "simple_wikipedia_en": {
+          "documents": 8,
+          "doc_percent": 3.11,
+          "tokens": 3543,
+          "token_percent": 0.42
+        },
+        "wikibooks_en": {
+          "documents": 7,
+          "doc_percent": 2.72,
+          "tokens": 14907,
+          "token_percent": 1.76
+        },
+        "wikipedia_en": {
+          "documents": 139,
+          "doc_percent": 54.09,
+          "tokens": 378991,
+          "token_percent": 44.84
+        }
+      }
+    }
+  },
+  "shards_manifest_path": null
+}

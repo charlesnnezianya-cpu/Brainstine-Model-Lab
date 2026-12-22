@@ -304,6 +304,8 @@ class ShardedTokenDataset:
         self.pad_token_id = (
             int(manifest.get("pad_token_id", 0)) if pad_token_id is None else int(pad_token_id)
         )
+        self.bos_token_id = int(manifest.get("bos_token_id", 2))
+        self.eos_token_id = int(manifest.get("eos_token_id", 3))
         self.manifest = manifest
 
         split_entries = manifest.get("splits", {}).get(split)
@@ -414,6 +416,7 @@ class ShardedTokenDataset:
         seed: int = 42,
         include_remainder: bool = True,
         device: Optional[Union[str, torch.device]] = None,
+        mask_cross_document_targets: bool = False,
     ) -> Iterator[PreparedBatch]:
         """Yield shifted :class:`PreparedBatch` objects without silently dropping data.
 
@@ -439,6 +442,8 @@ class ShardedTokenDataset:
                     pad_token_id=self.pad_token_id,
                     max_seq_len=self.seq_len,
                     device=device,
+                    eos_token_id=self.eos_token_id,
+                    mask_cross_document_targets=mask_cross_document_targets,
                 )
                 pending = []
 
@@ -452,6 +457,8 @@ class ShardedTokenDataset:
                 pad_token_id=self.pad_token_id,
                 max_seq_len=self.seq_len,
                 device=device,
+                eos_token_id=self.eos_token_id,
+                mask_cross_document_targets=mask_cross_document_targets,
             )
 
 

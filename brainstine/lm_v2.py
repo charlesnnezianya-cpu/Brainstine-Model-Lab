@@ -624,14 +624,36 @@ class BrainstineLMv2(nn.Module):
         logits = self.lm_head(self.final_norm(x))
         loss: Optional[torch.Tensor] = None
         if targets is not None:
+            ign = self.config.pad_token_id if ignore_index is None else ignore_index
             t_ids = targets.long()
+            if attention_mask is not None or isolate_documents:
+                t_ids = t_ids.clone()
+                if attention_mask is not None:
+                    if shift_targets:
+                        t_ids[:, 1:] = t_ids[:, 1:].masked_fill(
+                            attention_mask[:, 1:].to(device=t_ids.device) == 0,
+                            ign,
+                        )
+                    else:
+                        t_ids = t_ids.masked_fill(
+                            attention_mask.to(device=t_ids.device) == 0,
+                            ign,
+                        )
+                if isolate_documents:
+                    if shift_targets:
+                        if t_ids.size(1) > 1:
+                            t_ids[:, 1:] = t_ids[:, 1:].masked_fill(
+                                ids[:, :-1] == self.config.eos_token_id,
+                                ign,
+                            )
+                    else:
+                        t_ids = t_ids.masked_fill(ids == self.config.eos_token_id, ign)
             if shift_targets:
                 pred_logits = logits[:, :-1, :].contiguous()
                 gold = t_ids[:, 1:].contiguous()
             else:
                 pred_logits = logits
                 gold = t_ids
-            ign = self.config.pad_token_id if ignore_index is None else ignore_index
             loss = F.cross_entropy(
                 pred_logits.float().reshape(-1, pred_logits.size(-1)),
                 gold.reshape(-1),

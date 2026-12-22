@@ -381,10 +381,35 @@ class BrainstineLM(nn.Module):
 
         loss: Optional[torch.Tensor] = None
         if targets is not None:
+            eff_ignore = self.config.pad_token_id if ignore_index is None else ignore_index
+            masked_targets = targets.long()
+            if attention_mask is not None or isolate_documents:
+                masked_targets = masked_targets.clone()
+                if attention_mask is not None:
+                    if shift_targets:
+                        masked_targets[:, 1:] = masked_targets[:, 1:].masked_fill(
+                            attention_mask[:, 1:].to(device=masked_targets.device) == 0,
+                            eff_ignore,
+                        )
+                    else:
+                        masked_targets = masked_targets.masked_fill(
+                            attention_mask.to(device=masked_targets.device) == 0,
+                            eff_ignore,
+                        )
+                if isolate_documents:
+                    if shift_targets:
+                        if masked_targets.size(1) > 1:
+                            is_eos_boundary = ids[:, :-1] == self.config.eos_token_id
+                            masked_targets[:, 1:] = masked_targets[:, 1:].masked_fill(
+                                is_eos_boundary, eff_ignore
+                            )
+                    else:
+                        is_eos_boundary = ids == self.config.eos_token_id
+                        masked_targets = masked_targets.masked_fill(is_eos_boundary, eff_ignore)
             loss = self.compute_loss(
                 logits=logits,
-                targets=targets,
-                ignore_index=self.config.pad_token_id if ignore_index is None else ignore_index,
+                targets=masked_targets,
+                ignore_index=eff_ignore,
                 shift_targets=shift_targets,
             )
 
@@ -435,6 +460,11 @@ class BrainstineLM(nn.Module):
         top_k: Optional[int] = None,
         top_p: Optional[float] = None,
         repetition_penalty: float = 1.0,
+        frequency_penalty: float = 0.0,
+        presence_penalty: float = 0.0,
+        exempt_repetition_token_ids: Optional[Sequence[int]] = None,
+        no_repeat_ngram_size: Optional[int] = None,
+        suppress_token_ids: Optional[Sequence[int]] = None,
         do_sample: bool = True,
         eos_token_id: Optional[int] = None,
         stop_on_eos: bool = True,
@@ -451,6 +481,11 @@ class BrainstineLM(nn.Module):
             top_k=top_k,
             top_p=top_p,
             repetition_penalty=repetition_penalty,
+            frequency_penalty=frequency_penalty,
+            presence_penalty=presence_penalty,
+            exempt_repetition_token_ids=exempt_repetition_token_ids,
+            no_repeat_ngram_size=no_repeat_ngram_size,
+            suppress_token_ids=suppress_token_ids,
             do_sample=do_sample,
             eos_token_id=self.config.eos_token_id if eos_token_id is None else eos_token_id,
             stop_on_eos=stop_on_eos,

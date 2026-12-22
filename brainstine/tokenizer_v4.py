@@ -344,7 +344,7 @@ class BrainstineTokenizerV4:
             ids.append(self.eos_token_id)
         return ids
 
-    def decode(self, token_ids: Sequence[int], skip_special_tokens: bool = True) -> str:
+    def decode(self, token_ids: Iterable[int], skip_special_tokens: bool = True) -> str:
         parts: List[str] = []
         byte_buf = bytearray()
         special_ids = set(self.special_tokens.values())
@@ -373,6 +373,20 @@ class BrainstineTokenizerV4:
         if token_id not in self._id_to_token:
             raise ValueError(f"Token ID {token_id} not in vocab.")
         return self._id_to_token[token_id]
+
+    def whitespace_structure_token_ids(self) -> Tuple[int, ...]:
+        """Return single-character structural whitespace token IDs (e.g. ``' '``, ``'\\n'``)."""
+        ids: List[int] = []
+        for ch in (" ", "\n"):
+            tid = self.token_to_id.get(ch)
+            if tid is not None:
+                ids.append(int(tid))
+            elif self.byte_fallback:
+                b_tok = BYTE_TOKENS[ord(ch)]
+                b_id = self.token_to_id.get(b_tok)
+                if b_id is not None:
+                    ids.append(int(b_id))
+        return tuple(sorted(set(ids)))
 
     def save(self, path: Union[str, Path]) -> Path:
         target = Path(path)

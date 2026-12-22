@@ -477,6 +477,110 @@ def build_download_plan(
     )
 
 
+_FENCE_LINE_RE = re.compile(r"^\s*(?:```|~~~)")
+_CODE_INDENTED_LINE_RE = re.compile(
+    r"^(?:\t+| {2,})(?:def |class |import |from |for |while |if |elif |else:|try:|except|finally:|with |return |yield |raise |async |assert |pass$|break$|continue$|@|//|/\*|\* )"
+)
+_STRUCTURAL_LINE_RE = re.compile(
+    r"^(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s+|\|)"
+)
+_MATH_LINE_RE = re.compile(r"(?:\$\$|\\begin\{|\\frac\{|\\sum|\\int)")
+
+
+def normalize_prose_whitespace(
+    text: str,
+    source: str = "",
+) -> Tuple[str, Dict[str, Any]]:
+    """Normalize excess leading indentation and internal multi-space runs in prose.
+
+    Specifically strips Project Gutenberg horizontal centering / book-layout
+    indentation and wide multi-space runs that inflate space-token frequencies,
+    while preserving:
+    - blank-line paragraph boundaries (``\\n\\n``)
+    - fenced code blocks (```` ``` ```` / ``~~~``)
+    - indented code lines (following ``:`` / ``{`` or starting with code keywords)
+    - Markdown headings, lists, tables, and blockquotes
+    - LaTeX/math equations
+    """
+    if not text:
+        return "", {"lines_stripped_leading": 0, "lines_collapsed_multispace": 0, "preserved_code_lines": 0}
+
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    in_fence = False
+    out_lines: List[str] = []
+    lines_stripped_leading = 0
+    lines_collapsed_multispace = 0
+    preserved_code_lines = 0
+    is_gutenberg = "gutenberg" in (source or "").lower()
+
+    prev_nonempty = ""
+    for raw_line in normalized.split("\n"):
+        line = raw_line.rstrip(" \t")
+        if _FENCE_LINE_RE.match(line):
+            in_fence = not in_fence
+            out_lines.append(line)
+            preserved_code_lines += 1
+            prev_nonempty = line
+            continue
+
+        if not line:
+            out_lines.append("")
+            continue
+
+        stripped = line.lstrip(" \t")
+        leading_len = len(line) - len(stripped)
+
+        is_code_line = (
+            in_fence
+            or (not is_gutenberg and bool(_CODE_INDENTED_LINE_RE.match(line)))
+            or (
+                not is_gutenberg
+                and leading_len >= 2
+                and (
+                    prev_nonempty.rstrip().endswith((":", "{"))
+                    or stripped.endswith((";", "{", "}"))
+                    or "\t" in line[:leading_len]
+                )
+            )
+        )
+        if is_code_line:
+            out_lines.append(line)
+            preserved_code_lines += 1
+            prev_nonempty = line
+            continue
+
+        is_structural = bool(_STRUCTURAL_LINE_RE.match(stripped)) or bool(_MATH_LINE_RE.search(stripped))
+        if leading_len > 0:
+            # Keep compact 2-space nested list indentation for Markdown bullets when not Gutenberg.
+            if is_structural and not is_gutenberg and stripped.startswith(("- ", "* ", "+ ")) and leading_len <= 4:
+                indent_prefix = line[:leading_len]
+            else:
+                indent_prefix = ""
+                lines_stripped_leading += 1
+        else:
+            indent_prefix = ""
+
+        if _MATH_LINE_RE.search(stripped) or stripped.startswith("|"):
+            body = stripped
+        else:
+            collapsed = re.sub(r" {2,}", " ", stripped)
+            if collapsed != stripped:
+                lines_collapsed_multispace += 1
+            body = collapsed
+
+        final_line = indent_prefix + body
+        out_lines.append(final_line)
+        prev_nonempty = final_line
+
+    joined = "\n".join(out_lines)
+    joined = re.sub(r"\n{3,}", "\n\n", joined).strip()
+    return joined, {
+        "lines_stripped_leading": lines_stripped_leading,
+        "lines_collapsed_multispace": lines_collapsed_multispace,
+        "preserved_code_lines": preserved_code_lines,
+    }
+
+
 def strip_project_gutenberg_wrapper(text: str) -> str:
     """Remove Project Gutenberg header/footer trademark wrappers leaving only the PD text."""
     out = text
@@ -495,6 +599,8 @@ def clean_educational_text(
     stats: Optional[CleaningStats] = None,
     strip_boilerplate: bool = True,
     convert_wiki_headings: bool = True,
+    normalize_prose: bool = False,
+    source: str = "",
     min_words: int = 8,
     min_sentence_end_ratio: float = 0.0,
 ) -> Tuple[Optional[str], Dict[str, Any]]:
@@ -507,6 +613,7 @@ def clean_educational_text(
         "boilerplate_stripped": False,
         "nav_lines_removed": 0,
         "wiki_headings_normalized": 0,
+        "prose_whitespace_normalized": False,
         "dropped_reason": None,
     }
     if not isinstance(text, str) or not text.strip():
@@ -539,6 +646,11 @@ def clean_educational_text(
             return f"{'#' * level} {heading}"
 
         working = _WIKI_HEADER_RE.sub(_heading_repl, working)
+
+    if normalize_prose:
+        working, ws_notes = normalize_prose_whitespace(working, source=source)
+        notes["prose_whitespace_normalized"] = True
+        notes["whitespace_stats"] = ws_notes
 
     cfg = config or CleaningConfig(
         unicode_norm="NFC",

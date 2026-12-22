@@ -770,6 +770,10 @@ def generate_instruction_reply(
     top_k: Optional[int] = None,
     top_p: Optional[float] = None,
     repetition_penalty: float = 1.0,
+    frequency_penalty: float = 0.0,
+    presence_penalty: float = 0.0,
+    no_repeat_ngram_size: Optional[int] = None,
+    suppress_token_ids: Optional[Sequence[int]] = None,
     do_sample: bool = False,
     generator: Optional[torch.Generator] = None,
 ) -> Dict[str, Any]:
@@ -790,6 +794,11 @@ def generate_instruction_reply(
     stopped_on_turn_marker = False
     raw_continuation = ""
     turn_stop_markers = (END_TURN_FINAL_TEXT, "[USER]", "[SYSTEM]")
+    exempt_ws = (
+        tokenizer.whitespace_structure_token_ids()
+        if hasattr(tokenizer, "whitespace_structure_token_ids")
+        else None
+    )
     try:
         for _ in range(max_new_tokens):
             out = generate_tokens(
@@ -800,6 +809,11 @@ def generate_instruction_reply(
                 top_k=top_k,
                 top_p=top_p,
                 repetition_penalty=repetition_penalty,
+                frequency_penalty=frequency_penalty,
+                presence_penalty=presence_penalty,
+                exempt_repetition_token_ids=exempt_ws,
+                no_repeat_ngram_size=no_repeat_ngram_size,
+                suppress_token_ids=suppress_token_ids,
                 do_sample=do_sample,
                 eos_token_id=tokenizer.eos_token_id,
                 stop_on_eos=True,

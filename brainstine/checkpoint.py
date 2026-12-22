@@ -157,6 +157,35 @@ def migrate_checkpoint_dict(checkpoint: Dict[str, Any]) -> Dict[str, Any]:
     )
 
 
+def verify_checkpoint_dir_safe_to_write(
+    checkpoint_dir: Union[str, Path],
+    *,
+    allow_overwrite: bool = False,
+    resuming: bool = False,
+) -> None:
+    """Protect existing trained checkpoints/evidence directories from accidental overwriting."""
+    if allow_overwrite or resuming:
+        return
+    target = Path(checkpoint_dir)
+    if not target.exists():
+        return
+    existing_artifacts = sorted(
+        p.name
+        for p in target.iterdir()
+        if p.is_file()
+        and (
+            p.suffix == ".pt"
+            or p.name in ("first_lm_training_evidence.json", "train_metrics.jsonl", "run_summary.json")
+        )
+    )
+    if existing_artifacts:
+        raise FileExistsError(
+            f"Refusing to overwrite existing training artifacts in {target}: "
+            f"{existing_artifacts[:5]}. Choose a new checkpoint directory, pass --resume-from, "
+            "or explicitly enable overwrite."
+        )
+
+
 def save_checkpoint(
     checkpoint_dir: Union[str, Path],
     model: BrainstineLM,
@@ -172,6 +201,7 @@ def save_checkpoint(
     dataset_metadata: Optional[Dict[str, Any]] = None,
     name: Optional[str] = None,
     extra_metadata: Optional[Dict[str, Any]] = None,
+    overwrite: bool = True,
 ) -> Path:
     """Atomically save a Brainstine v2 checkpoint to ``checkpoint_dir``."""
     target_dir = Path(checkpoint_dir)
@@ -179,6 +209,10 @@ def save_checkpoint(
 
     stem = sanitize_checkpoint_name(name) if name is not None else f"brainstine_step_{int(step):06d}"
     pt_path = target_dir / f"{stem}.pt"
+    if not overwrite and pt_path.exists():
+        raise FileExistsError(
+            f"Checkpoint already exists and overwrite=False: {pt_path}"
+        )
     tmp_pt_path = target_dir / f".{stem}.pt.tmp"
     cfg_path = target_dir / f"{stem}.config.json"
 

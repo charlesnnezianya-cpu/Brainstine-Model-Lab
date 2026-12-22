@@ -93,6 +93,12 @@ from .tokenizer import (
     UNK_TOKEN,
     USER_TOKEN,
     BrainstineTokenizer,
+    assert_tokenizer_compatibility,
+    verify_tokenizer_roundtrip,
+)
+from .generation_quality import (
+    analyze_generation_quality,
+    detect_repetition_loop,
 )
 
 from .config import (
@@ -112,6 +118,7 @@ from .corpus_engineering import (
     compute_corpus_quality_report,
     estimate_all_milestones_storage,
     estimate_corpus_storage_detailed,
+    normalize_prose_whitespace,
     render_composition_report_markdown,
     render_progress_report_markdown,
 )
@@ -186,6 +193,7 @@ try:
         sanitize_checkpoint_name,
         save_checkpoint,
         validate_checkpoint_compatibility,
+        verify_checkpoint_dir_safe_to_write,
         verify_checkpoint_integrity,
     )
     from .deployment import (
@@ -310,6 +318,7 @@ try:
         evaluate_step,
         get_device_info,
         get_memory_stats,
+        mask_cross_document_targets_and_padding,
         prepare_causal_lm_batch,
         resolve_amp_settings,
         run_training_loop,
@@ -432,7 +441,9 @@ __all__ = [
     "VALID_ROLES",
     "analyze_document",
     "analyze_generated_response",
+    "analyze_generation_quality",
     "analyze_training_health",
+    "assert_tokenizer_compatibility",
     "audit_instruction_dataset",
     "build_conversation_batches",
     "build_dataset_coverage_report",
@@ -462,6 +473,7 @@ __all__ = [
     "default_stage_a_smoke",
     "default_stage_b_pilot",
     "default_stage_c_scale",
+    "detect_repetition_loop",
     "download_file_resumable",
     "encode_conversation_example",
     "encode_instruction_example",
@@ -501,8 +513,10 @@ __all__ = [
     "load_instruction_dataset",
     "load_instruction_model",
     "load_model_from_checkpoint",
+    "mask_cross_document_targets_and_padding",
     "migrate_checkpoint_dict",
     "normalize_doc_sha256_bytes",
+    "normalize_prose_whitespace",
     "prepare_causal_lm_batch",
     "prepare_conversation_batch",
     "prepare_instruction_batch",
@@ -540,10 +554,12 @@ __all__ = [
     "validate_dataset_dir",
     "validate_license",
     "verify_and_inspect_base_checkpoint",
+    "verify_checkpoint_dir_safe_to_write",
     "verify_checkpoint_integrity",
     "verify_claim_grounding",
     "verify_instruction_dataset",
     "verify_pretraining_dataset",
+    "verify_tokenizer_roundtrip",
     "write_token_shard",
     "BrainstineAPIHandler",
     "BrainstineDeploymentServer",

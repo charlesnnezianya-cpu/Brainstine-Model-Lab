@@ -308,6 +308,7 @@ class EpochBatchCursor:
         seed: int = 42,
         shuffle: bool = True,
         include_remainder: bool = True,
+        mask_cross_document_targets: bool = False,
     ) -> None:
         if batch_size <= 0:
             raise ValueError(f"batch_size must be positive, got {batch_size}.")
@@ -316,6 +317,7 @@ class EpochBatchCursor:
         self.seed = int(seed)
         self.shuffle = bool(shuffle)
         self.include_remainder = bool(include_remainder)
+        self.mask_cross_document_targets = bool(mask_cross_document_targets)
 
         total_seqs = dataset.num_full_sequences + (
             1 if (include_remainder and dataset.remainder_tokens >= 2) else 0
@@ -369,6 +371,8 @@ class EpochBatchCursor:
             sequences,
             pad_token_id=self.dataset.pad_token_id,
             max_seq_len=self.dataset.seq_len,
+            eos_token_id=getattr(self.dataset, "eos_token_id", None),
+            mask_cross_document_targets=self.mask_cross_document_targets,
         )
 
 
@@ -715,11 +719,18 @@ def run_training_pipeline(
             seed=training_config.seed,
             shuffle=True,
             include_remainder=True,
+            mask_cross_document_targets=bool(training_config.isolate_documents),
         )
 
         # Keep validation batches small/bounded for pilot runs while remaining mmap-backed.
         val_batches: List[PreparedBatch] = []
-        for idx, batch in enumerate(val_ds.iter_batches(batch_size=training_config.batch_size, shuffle=False)):
+        for idx, batch in enumerate(
+            val_ds.iter_batches(
+                batch_size=training_config.batch_size,
+                shuffle=False,
+                mask_cross_document_targets=bool(training_config.isolate_documents),
+            )
+        ):
             val_batches.append(batch)
             if max_val_batches is not None and (idx + 1) >= max_val_batches:
                 break

@@ -60,6 +60,8 @@ DEFAULT_EVAL_PROMPTS: Tuple[str, ...] = (
     "The cell nucleus contains genetic material called",
     "A prime number greater than one is divisible only by",
     "In software engineering, version control allows teams to",
+    "Water is important because",
+    "Photosynthesis is the process by which",
 )
 
 PROFILES: Dict[str, Dict[str, Any]] = {
@@ -314,7 +316,7 @@ def _verify_corpus_and_tokenizer_pure_python(
 ) -> Dict[str, Any]:
     """Verify tokenizer V3, manifest.json, all shard headers/SHA-256s, and token bounds."""
     from brainstine.dataset import validate_dataset_dir
-    from brainstine.tokenizer import BrainstineTokenizer
+    from brainstine.tokenizer import BrainstineTokenizer, verify_tokenizer_roundtrip
 
     if not tokenizer_path.is_file():
         raise FileNotFoundError(f"Tokenizer file not found: {tokenizer_path}")
@@ -323,6 +325,9 @@ def _verify_corpus_and_tokenizer_pure_python(
         raise FileNotFoundError(f"Dataset manifest not found: {manifest_path}")
 
     tokenizer = BrainstineTokenizer.load(tokenizer_path)
+    roundtrip = verify_tokenizer_roundtrip(tokenizer)
+    if not roundtrip.get("all_passed"):
+        raise ValueError(f"Tokenizer lossless round-trip check failed: {roundtrip.get('failures')}")
     tok_file_sha = _file_sha256(tokenizer_path)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     manifest_sha = _file_sha256(manifest_path)
@@ -373,6 +378,7 @@ def _verify_corpus_and_tokenizer_pure_python(
         "tokenizer_vocab_size": int(tokenizer.vocab_size),
         "tokenizer_vocab_sha256": str(tokenizer.vocab_sha256),
         "tokenizer_file_sha256": tok_file_sha,
+        "tokenizer_roundtrip": roundtrip,
         "special_tokens": {
             "pad_token_id": int(tokenizer.pad_token_id),
             "unk_token_id": int(tokenizer.unk_token_id),
@@ -396,7 +402,9 @@ def _verify_corpus_and_tokenizer_pure_python(
 
 def _collect_eval_batches(dataset: Any, batch_size: int, max_batches: Optional[int]) -> List[Any]:
     batches: List[Any] = []
-    for idx, batch in enumerate(dataset.iter_batches(batch_size=batch_size, shuffle=False)):
+    for idx, batch in enumerate(
+        dataset.iter_batches(batch_size=batch_size, shuffle=False, mask_cross_document_targets=True)
+    ):
         batches.append(batch)
         if max_batches is not None and (idx + 1) >= max_batches:
             break
@@ -413,11 +421,23 @@ def _sample_prompts(
     top_p: float,
     repetition_penalty: float,
     seed: int,
+    frequency_penalty: float = 0.25,
+    presence_penalty: float = 0.10,
+    no_repeat_ngram_size: Optional[int] = 3,
 ) -> List[Dict[str, Any]]:
     import torch
-    from brainstine.generation import generate_text
+    from brainstine.generation import analyze_generation_quality, generate_text
 
     device = next(model.parameters()).device
+    suppress_ids = tuple(
+        t
+        for t in (
+            getattr(tokenizer, "pad_token_id", None),
+            getattr(tokenizer, "unk_token_id", None),
+            getattr(tokenizer, "bos_token_id", None),
+        )
+        if t is not None
+    )
     samples: List[Dict[str, Any]] = []
     for idx, prompt in enumerate(prompts):
         gen = torch.Generator(device=device)
@@ -431,12 +451,18 @@ def _sample_prompts(
             top_k=top_k,
             top_p=top_p,
             repetition_penalty=repetition_penalty,
+            frequency_penalty=frequency_penalty,
+            presence_penalty=presence_penalty,
+            auto_exempt_whitespace=True,
+            no_repeat_ngram_size=no_repeat_ngram_size,
+            suppress_token_ids=suppress_ids,
             do_sample=temperature > 0.0,
             add_bos=True,
             stop_on_eos=True,
             skip_special_tokens=True,
             generator=gen,
         )
+        quality = analyze_generation_quality(text, tokenizer=tokenizer)
         samples.append(
             {
                 "prompt": prompt,
@@ -446,6 +472,10 @@ def _sample_prompts(
                 "top_k": top_k,
                 "top_p": top_p,
                 "repetition_penalty": repetition_penalty,
+                "frequency_penalty": frequency_penalty,
+                "presence_penalty": presence_penalty,
+                "no_repeat_ngram_size": no_repeat_ngram_size,
+                "quality_metrics": quality,
                 "seed": seed + idx,
             }
         )
@@ -514,8 +544,14 @@ def _render_markdown_report(evidence: Dict[str, Any]) -> str:
         "## Generation Samples (After Training, From Reloaded Checkpoint)",
     ]
     for sample in evidence.get("post_training_samples", []):
+        qm = sample.get("quality_metrics") or {}
         lines.append(f"- **Prompt:** `{sample['prompt']}`")
         lines.append(f"  - **Output:** `{sample['output']}`")
+        if qm:
+            lines.append(
+                f"  - **Quality:** `loop={qm.get('has_repetition_loop')}`, "
+                f"`distinct_2={qm.get('distinct_2')}`, `top_word_share={qm.get('top_word_share')}`"
+            )
     lines.append("")
     return "\n".join(lines)
 
@@ -529,8 +565,13 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--checkpoint-dir",
         type=Path,
-        default=REPO_ROOT / "checkpoints" / "first_lm_v1",
+        default=REPO_ROOT / "checkpoints" / "lm_v2_repaired",
         help="Persistent output dir (pass Google Drive path on Colab).",
+    )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Allow overwriting an existing checkpoint/evidence directory.",
     )
     parser.add_argument(
         "--profile",
@@ -545,7 +586,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Verify tokenizer, all 29 shards, SHA-256 checksums, and 3-way leakage without PyTorch.",
+        help="Verify tokenizer, shards, SHA-256 checksums, and 3-way leakage without PyTorch.",
     )
     parser.add_argument("--resume-from", type=str, default=None, help="'latest' or path to .pt checkpoint.")
     parser.add_argument("--max-steps", type=int, default=None)
@@ -578,15 +619,16 @@ def main() -> int:
     checkpoint_dir = args.checkpoint_dir.resolve()
 
     print("=" * 72)
-    print("BRAINSTINE MODEL LAB — FIRST GENUINE LM TRAINING WORKFLOW")
+    print("BRAINSTINE MODEL LAB — GENUINE LM TRAINING & REPAIR WORKFLOW")
     print("=" * 72)
     print(f"Dataset dir     : {dataset_dir}")
     print(f"Tokenizer path  : {tokenizer_path}")
     print(f"Checkpoint dir  : {checkpoint_dir}")
     print(f"Git commit      : {_get_git_commit() or 'unavailable (no .git)'}")
 
-    # Phase 1: Pure-Python corpus, tokenizer, SHA-256, and 3-way leakage verification.
-    strict_counts = not args.allow_non_default_counts
+    # Phase 1: Pure-Python corpus, tokenizer round-trip, SHA-256, and 3-way leakage verification.
+    is_default_v2 = dataset_dir == (REPO_ROOT / EXPECTED_CORPUS_DIR).resolve()
+    strict_counts = is_default_v2 and (not args.allow_non_default_counts)
     corpus_info = _verify_corpus_and_tokenizer_pure_python(
         dataset_dir=dataset_dir,
         tokenizer_path=tokenizer_path,
@@ -622,6 +664,7 @@ def main() -> int:
         load_checkpoint,
         load_model_from_checkpoint,
         save_checkpoint,
+        verify_checkpoint_dir_safe_to_write,
         verify_checkpoint_integrity,
     )
     from brainstine.config import TrainingConfig
@@ -634,7 +677,7 @@ def main() -> int:
         check_split_leakage,
     )
     from brainstine.model import BrainstineLM, validate_architecture_consistency
-    from brainstine.tokenizer import BrainstineTokenizer
+    from brainstine.tokenizer import BrainstineTokenizer, assert_tokenizer_compatibility
     from brainstine.training import (
         CosineWarmupScheduler,
         create_optimizer,
@@ -644,6 +687,12 @@ def main() -> int:
         resolve_amp_settings,
         select_device,
         train_accumulation_step,
+    )
+
+    verify_checkpoint_dir_safe_to_write(
+        checkpoint_dir,
+        allow_overwrite=bool(args.overwrite),
+        resuming=bool(args.resume_from),
     )
 
     device = select_device("cpu" if args.cpu_smoke else "auto")
@@ -769,7 +818,14 @@ def main() -> int:
             ) as val_ds,
         ):
             _validate_vocab_and_specials(model_config, tokenizer, train_ds, val_ds)
-            cursor = EpochBatchCursor(train_ds, batch_size=batch_size, seed=args.seed, shuffle=True, include_remainder=True)
+            cursor = EpochBatchCursor(
+                train_ds,
+                batch_size=batch_size,
+                seed=args.seed,
+                shuffle=True,
+                include_remainder=True,
+                mask_cross_document_targets=True,
+            )
             val_batches = _collect_eval_batches(val_ds, batch_size=batch_size, max_batches=max_val_batches)
 
             model = BrainstineLM(model_config).to(device)
@@ -820,6 +876,11 @@ def main() -> int:
                     scaler=scaler,
                     expected_tokenizer_metadata=tokenizer_meta,
                     restore_rng=True,
+                )
+                assert_tokenizer_compatibility(
+                    tokenizer,
+                    ckpt_data.get("tokenizer_metadata") or {},
+                    context="resume checkpoint vs active tokenizer",
                 )
                 start_step = int(ckpt_data.get("step", 0))
                 micro_step = int(ckpt_data.get("micro_step", start_step * grad_accum))
@@ -1046,6 +1107,11 @@ def main() -> int:
 
             # Reload selected checkpoint into a brand-new BrainstineLM instance.
             reloaded_model, reloaded_ckpt = load_model_from_checkpoint(selected_ckpt, device=device)
+            assert_tokenizer_compatibility(
+                tokenizer,
+                reloaded_ckpt.get("tokenizer_metadata") or {},
+                context="reloaded checkpoint vs inference tokenizer",
+            )
             expected_state = (
                 best_in_memory_state
                 if (using_best and best_in_memory_state is not None)

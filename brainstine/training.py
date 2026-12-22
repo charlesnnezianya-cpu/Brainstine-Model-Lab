@@ -374,11 +374,36 @@ def get_memory_stats(device: Union[str, torch.device]) -> Dict[str, Any]:
     }
 
 
+def mask_cross_document_targets_and_padding(
+    input_ids: torch.Tensor,
+    targets: torch.Tensor,
+    attention_mask: Optional[torch.Tensor] = None,
+    eos_token_id: Optional[int] = None,
+    ignore_index: int = 0,
+    mask_cross_document: bool = False,
+) -> torch.Tensor:
+    """Return targets with padding and cross-document ``EOS -> next_token`` positions masked to ``ignore_index``.
+
+    Packed causal-LM sequences concatenate multiple documents as ``[..., EOS, BOS, ...]``.
+    Setting ``targets`` to ``ignore_index`` wherever ``input_ids == eos_token_id`` eliminates
+    spurious cross-document prediction targets while leaving ``attention_mask`` intact.
+    """
+    masked = targets.long().clone()
+    if attention_mask is not None:
+        masked = masked.masked_fill(attention_mask.to(device=masked.device) == 0, ignore_index)
+    if mask_cross_document and eos_token_id is not None:
+        masked = masked.masked_fill(input_ids.to(device=masked.device) == int(eos_token_id), ignore_index)
+    return masked
+
+
 def prepare_causal_lm_batch(
     token_sequences: Sequence[Sequence[int] | torch.Tensor],
     pad_token_id: int = 0,
     max_seq_len: Optional[int] = None,
     device: Optional[Union[str, torch.device]] = None,
+    eos_token_id: Optional[int] = None,
+    mask_cross_document_targets: bool = False,
+    ignore_index: Optional[int] = None,
 ) -> PreparedBatch:
     """Pad sequences and shift targets right by one position for next-token prediction.
 
@@ -386,12 +411,18 @@ def prepare_causal_lm_batch(
     - ``input_ids``      = ``[t0, t1, t2]``
     - ``targets``        = ``[t1, t2, t3]``
     - ``attention_mask`` = ``[1,  1,  1]``
+
+    When ``mask_cross_document_targets=True`` and ``eos_token_id`` is provided,
+    target positions immediately following an ``eos_token_id`` in ``input_ids`` are
+    set to ``ignore_index`` (defaulting to ``pad_token_id``) so cross-document
+    transitions never contribute to training or validation loss.
     """
     if not token_sequences:
         raise ValueError("token_sequences must contain at least one sequence.")
     if max_seq_len is not None and max_seq_len <= 0:
         raise ValueError(f"max_seq_len must be positive, got {max_seq_len}.")
 
+    eff_ignore = pad_token_id if ignore_index is None else int(ignore_index)
     trimmed_inputs: List[List[int]] = []
     trimmed_targets: List[List[int]] = []
     for raw_seq in token_sequences:
@@ -409,7 +440,7 @@ def prepare_causal_lm_batch(
     batch_size = len(trimmed_inputs)
 
     input_ids = torch.full((batch_size, batch_len), pad_token_id, dtype=torch.long)
-    targets = torch.full((batch_size, batch_len), pad_token_id, dtype=torch.long)
+    targets = torch.full((batch_size, batch_len), eff_ignore, dtype=torch.long)
     attention_mask = torch.zeros((batch_size, batch_len), dtype=torch.long)
 
     for row, (inp, tgt) in enumerate(zip(trimmed_inputs, trimmed_targets)):
@@ -417,6 +448,16 @@ def prepare_causal_lm_batch(
         input_ids[row, :length] = torch.tensor(inp, dtype=torch.long)
         targets[row, :length] = torch.tensor(tgt, dtype=torch.long)
         attention_mask[row, :length] = 1
+
+    if mask_cross_document_targets and eos_token_id is not None:
+        targets = mask_cross_document_targets_and_padding(
+            input_ids=input_ids,
+            targets=targets,
+            attention_mask=attention_mask,
+            eos_token_id=eos_token_id,
+            ignore_index=eff_ignore,
+            mask_cross_document=True,
+        )
 
     if device is not None:
         target_device = torch.device(device)
@@ -491,8 +532,18 @@ def train_accumulation_step(
     t_start = time.perf_counter()
     device = next(model.parameters()).device
     effective_ignore = model.config.pad_token_id if ignore_index is None else ignore_index
-
-    token_counts = [int((mb.targets != effective_ignore).sum().item()) for mb in micro_batches]
+    masked_batches: List[torch.Tensor] = [
+        mask_cross_document_targets_and_padding(
+            input_ids=mb.input_ids,
+            targets=mb.targets,
+            attention_mask=mb.attention_mask,
+            eos_token_id=model.config.eos_token_id,
+            ignore_index=effective_ignore,
+            mask_cross_document=bool(isolate_documents),
+        )
+        for mb in micro_batches
+    ]
+    token_counts = [int((m_tgt != effective_ignore).sum().item()) for m_tgt in masked_batches]
     total_non_pad = sum(token_counts)
     if total_non_pad == 0:
         raise ValueError("All micro-batch target tokens match ignore_index; cannot train.")
@@ -515,11 +566,11 @@ def train_accumulation_step(
     )
 
     weighted_loss_sum = 0.0
-    for mb, mb_non_pad in zip(micro_batches, token_counts):
+    for mb, masked_tgt, mb_non_pad in zip(micro_batches, masked_batches, token_counts):
         if mb_non_pad == 0:
             continue
         input_ids = mb.input_ids.to(device, non_blocking=device.type == "cuda")
-        targets = mb.targets.to(device, non_blocking=device.type == "cuda")
+        targets = masked_tgt.to(device, non_blocking=device.type == "cuda")
         attention_mask = (
             mb.attention_mask.to(device, non_blocking=device.type == "cuda")
             if mb.attention_mask is not None
@@ -651,6 +702,14 @@ def evaluate_step(
         document_ids = document_ids.to(device)
 
     effective_ignore = model.config.pad_token_id if ignore_index is None else ignore_index
+    masked_targets = mask_cross_document_targets_and_padding(
+        input_ids=input_ids,
+        targets=targets,
+        attention_mask=attention_mask,
+        eos_token_id=model.config.eos_token_id,
+        ignore_index=effective_ignore,
+        mask_cross_document=bool(isolate_documents),
+    )
     amp_enabled = bool(use_amp) and device.type == "cuda"
     autocast_ctx = (
         torch.amp.autocast(
@@ -665,10 +724,22 @@ def evaluate_step(
     was_training = model.training
     model.eval()
     try:
+        valid_mask = masked_targets != effective_ignore
+        non_pad_tokens = int(valid_mask.sum().item())
+        if non_pad_tokens == 0:
+            return EvalMetrics(
+                loss=0.0,
+                perplexity=1.0,
+                num_non_pad_tokens=0,
+                correct_tokens=0,
+                accuracy=0.0,
+                eval_time_sec=max(time.perf_counter() - t_start, 1e-9),
+                tokens_per_sec=0.0,
+            )
         with autocast_ctx:
             output = model(
                 input_ids=input_ids,
-                targets=targets,
+                targets=masked_targets,
                 attention_mask=attention_mask,
                 document_ids=document_ids,
                 isolate_documents=isolate_documents if document_ids is None else False,
@@ -677,10 +748,8 @@ def evaluate_step(
             )
         assert output.loss is not None
         loss_value = float(output.loss.item())
-        valid_mask = targets != effective_ignore
-        non_pad_tokens = int(valid_mask.sum().item())
         preds = output.logits.argmax(dim=-1)
-        correct_tokens = int(((preds == targets) & valid_mask).sum().item())
+        correct_tokens = int(((preds == masked_targets) & valid_mask).sum().item())
     finally:
         if was_training:
             model.train()
