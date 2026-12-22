@@ -1,45 +1,128 @@
 {
+  "generated_at_utc": "2026-12-22T11:50:06.352322+00:00",
+  "repaired_by": "scripts/reconcile_and_rebuild_corpus.py",
   "splits": {
     "train": {
-      "docs": 6204,
-      "tokens_v3_doc_sum": 21601334,
-      "tokens_v3_shard_sum": 21607538,
-      "tokens_v4_separate": 15266562,
-      "jsonl_sha256": "57dd9d3ca276c2c24161697014ba9fe4d196198cc102bf5493acf91bdd6534e6"
+      "docs": 3287,
+      "unique_doc_ids": 3287,
+      "in_split_duplicates_skipped": 0,
+      "content_sha256_mismatches": 0,
+      "disallowed_licenses": 0,
+      "tokens_v3_doc_sum": 12752014,
+      "tokens_v3_shard_sum": 12755301,
+      "space_token_id_264_fraction": 0.3404,
+      "bytes_per_token_v3": 2.2285,
+      "subjects_covered": 49,
+      "jsonl_path": "data/corpus_v2_20m/splits/train_docs.jsonl",
+      "jsonl_size_bytes": 30914582,
+      "jsonl_sha256": "cdb1cc026b878e665f3b681c1fc08b90accc2cd9f220157d39726e4f80c71746",
+      "num_shards": 25,
+      "licenses": {
+        "Public Domain": 1128,
+        "CC0-1.0": 239,
+        "CC-BY-SA-4.0": 1920
+      },
+      "sources": {
+        "project_gutenberg_pd": 1128,
+        "arxiv_open_abstracts": 239,
+        "wikipedia_en": 1778,
+        "simple_wikipedia_en": 123,
+        "wikibooks_en": 19
+      }
     },
     "val": {
       "docs": 163,
+      "unique_doc_ids": 163,
+      "in_split_duplicates_skipped": 0,
+      "content_sha256_mismatches": 0,
+      "disallowed_licenses": 0,
       "tokens_v3_doc_sum": 579363,
       "tokens_v3_shard_sum": 579526,
-      "tokens_v4_separate": 420311,
-      "jsonl_sha256": "45802125909e5ff7553e76f084856c5042f70c754e201bf01769f9c3a2c2b66d"
+      "space_token_id_264_fraction": 0.3462,
+      "bytes_per_token_v3": 2.3257,
+      "subjects_covered": 46,
+      "jsonl_path": "data/corpus_v2_20m/splits/val_docs.jsonl",
+      "jsonl_size_bytes": 1463290,
+      "jsonl_sha256": "45802125909e5ff7553e76f084856c5042f70c754e201bf01769f9c3a2c2b66d",
+      "num_shards": 2,
+      "licenses": {
+        "Public Domain": 10,
+        "CC0-1.0": 8,
+        "CC-BY-SA-4.0": 145
+      },
+      "sources": {
+        "project_gutenberg_pd": 10,
+        "arxiv_open_abstracts": 8,
+        "wikipedia_en": 127,
+        "simple_wikipedia_en": 13,
+        "wikibooks_en": 5
+      }
     },
     "test": {
       "docs": 257,
+      "unique_doc_ids": 257,
+      "in_split_duplicates_skipped": 0,
+      "content_sha256_mismatches": 0,
+      "disallowed_licenses": 0,
       "tokens_v3_doc_sum": 846191,
       "tokens_v3_shard_sum": 846448,
-      "tokens_v4_separate": 576541,
-      "jsonl_sha256": "caaa5a34bf1c6a668facc45b9dd6f04118834c112436f7aff98a0bbdcbdb04f4"
+      "space_token_id_264_fraction": 0.3435,
+      "bytes_per_token_v3": 2.192,
+      "subjects_covered": 43,
+      "jsonl_path": "data/corpus_v2_20m/splits/test_docs.jsonl",
+      "jsonl_size_bytes": 2046172,
+      "jsonl_sha256": "caaa5a34bf1c6a668facc45b9dd6f04118834c112436f7aff98a0bbdcbdb04f4",
+      "num_shards": 2,
+      "licenses": {
+        "Public Domain": 96,
+        "CC0-1.0": 7,
+        "CC-BY-SA-4.0": 154
+      },
+      "sources": {
+        "project_gutenberg_pd": 96,
+        "arxiv_open_abstracts": 7,
+        "wikipedia_en": 139,
+        "simple_wikipedia_en": 8,
+        "wikibooks_en": 7
+      }
     }
   },
   "cross_split_overlap": 0,
+  "cross_split_overlap_detail": {
+    "train_vs_val": 0,
+    "train_vs_test": 0,
+    "val_vs_test": 0
+  },
   "shard_validation": {
     "dataset_dir": "/app/applet/data/corpus_v2_20m/shards",
     "vocab_size": 4096,
     "splits": {
       "train": {
-        "num_shards": 21,
-        "num_tokens": 21607538
+        "num_shards": 25,
+        "num_tokens": 12755301
       },
       "val": {
-        "num_shards": 1,
+        "num_shards": 2,
         "num_tokens": 579526
       },
       "test": {
-        "num_shards": 1,
+        "num_shards": 2,
         "num_tokens": 846448
       }
     },
     "valid": true
+  },
+  "historical_manifest_claims_unverifiable": {
+    "previous_corpus_v2_20m_manifest": {
+      "claimed_train_docs": 6204,
+      "claimed_train_tokens_v3_doc_sum": 21601334,
+      "claimed_train_tokens_v3_shard_sum": 21607538,
+      "claimed_train_jsonl_sha256": "57dd9d3ca276c2c24161697014ba9fe4d196198cc102bf5493acf91bdd6534e6",
+      "claimed_cumulative_v3_train_tokens": 46615516
+    },
+    "phase19_missing_shards_claim_tokens": 21674599,
+    "c1b_775_doc_missing_stream_claim_tokens": 3333379,
+    "c1b_1038_doc_major_report_claim_tokens": 4700458,
+    "status": "UNVERIFIABLE_MISSING_FROM_DISK_DO_NOT_ADD_TO_VERIFIED_TOTAL"
   }
 }

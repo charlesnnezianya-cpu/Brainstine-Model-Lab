@@ -28,13 +28,14 @@ import random
 import shutil
 import struct
 import sys
-from typing import Any, BinaryIO, Counter as TypingCounter, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple, Union
+from typing import TYPE_CHECKING, Any, BinaryIO, Counter as TypingCounter, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple, Union
 
-import torch
+if TYPE_CHECKING:
+    import torch
+    from .training import PreparedBatch
 
 from .dedup_store import SQLiteHashLedger, SplitLeakageError, normalize_doc_sha256_bytes
 from .tokenizer import BrainstineTokenizer
-from .training import PreparedBatch, prepare_causal_lm_batch
 
 SHARD_MAGIC = b"BSTNSHD1"
 SHARD_FORMAT_VERSION = 1
@@ -422,6 +423,7 @@ class ShardedTokenDataset:
         """
         if batch_size <= 0:
             raise DatasetError(f"batch_size must be positive, got {batch_size}.")
+        from .training import prepare_causal_lm_batch
 
         indices = list(range(self.num_full_sequences))
         if shuffle:

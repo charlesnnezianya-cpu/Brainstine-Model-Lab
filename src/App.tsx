@@ -17,6 +17,7 @@ import {
   Layers,
   Database,
   Terminal,
+  Activity,
 } from "lucide-react";
 
 interface Message {
@@ -44,11 +45,14 @@ export default function App() {
   const [readiness, setReadiness] = useState<any>(null);
   const [modelInfo, setModelInfo] = useState<any>(null);
 
+  const [registryInfo, setRegistryInfo] = useState<any>(null);
+  const [capabilityMatrix, setCapabilityMatrix] = useState<any>(null);
+
   // Chat state
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Welcome to Brainstine Model Lab. I am Brainstine's independently developed decoder-only Transformer language model (v0.6.0), trained strictly from randomly initialized weights with zero external pretrained model weights. How can I assist you with reasoning, education, or document intelligence today?",
+      content: "Welcome to Brainstine Model Lab. Answers are currently served by Brainstine's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine with zero external pretrained weights (check the header badge and Model Inspector for live neural checkpoint status).",
       provider: "brainstine",
     },
   ]);
@@ -101,6 +105,16 @@ export default function App() {
       const mRes = await fetch("/api/model/info");
       const mData = await mRes.json();
       setModelInfo(mData);
+
+      const regRes = await fetch("/api/models/registry");
+      if (regRes.ok) {
+        setRegistryInfo(await regRes.json());
+      }
+
+      const capRes = await fetch("/api/capabilities/matrix");
+      if (capRes.ok) {
+        setCapabilityMatrix(await capRes.json());
+      }
     } catch (err) {
       console.error("Failed to fetch system status:", err);
     }
@@ -257,15 +271,16 @@ export default function App() {
         {/* System Health & Provider Selector */}
         <div className="flex items-center space-x-4">
           <div className="hidden md:flex items-center space-x-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
-            <span className={`w-2 h-2 rounded-full ${readiness?.knowledge_engine_ready || readiness?.model_loaded ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+            <span className={`w-2 h-2 rounded-full ${readiness?.model_loaded ? "bg-emerald-500 animate-pulse" : readiness?.knowledge_engine_ready ? "bg-sky-400" : "bg-amber-500"}`} />
             <span className="text-slate-300">
-              {readiness?.model_loaded
-                ? "Neural + KB Ready"
-                : readiness?.knowledge_engine_ready
-                  ? "Knowledge Engine Ready"
-                  : "Initializing"}
+              {readiness === null
+                ? "Checking Status..."
+                : readiness.model_loaded
+                  ? `Neural + KB Ready (${readiness.knowledge_document_count ?? 0} docs)`
+                  : readiness.knowledge_engine_ready
+                    ? `Neural Offline · KB Ready (${readiness.knowledge_document_count ?? 0} docs)`
+                    : "Neural Offline · KB Empty"}
             </span>
-            <span className="text-slate-500 font-mono">(5.85M params)</span>
           </div>
 
           <div className="flex items-center space-x-2">
@@ -339,20 +354,32 @@ export default function App() {
 
           <div className="hidden md:block bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs text-slate-400 space-y-2 mt-4">
             <div className="flex items-center justify-between">
-              <span>Architecture</span>
-              <span className="text-slate-200 font-mono">Decoder-Only</span>
+              <span>Runtime Mode</span>
+              <span className="text-slate-200 font-mono">
+                {readiness?.model_loaded ? "Neural + KB" : "KB Extractive"}
+              </span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Normalization</span>
-              <span className="text-slate-200 font-mono">Pre-Norm LayerNorm</span>
+              <span>Starter Spec</span>
+              <span className="text-slate-200 font-mono">
+                {modelInfo?.architecture_spec?.parameter_count
+                  ? `${(modelInfo.architecture_spec.parameter_count / 1e6).toFixed(2)}M`
+                  : "—"}
+              </span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Attention</span>
-              <span className="text-slate-200 font-mono">Multi-Head Causal</span>
+              <span>KB Docs</span>
+              <span className="text-slate-200 font-mono">
+                {readiness?.knowledge_document_count ?? "—"}
+              </span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Activation</span>
-              <span className="text-slate-200 font-mono">GELU FFN</span>
+              <span>Frontier Models</span>
+              <span className="text-slate-200 font-mono">
+                {registryInfo
+                  ? `${Object.values(registryInfo.models || {}).filter((m: any) => m?.trained).length}/${registryInfo.total_frontier_models} trained`
+                  : "—"}
+              </span>
             </div>
           </div>
         </aside>
@@ -553,24 +580,115 @@ export default function App() {
                       <span>Training Dataset & Validation</span>
                     </h3>
                     <div className="space-y-2 text-sm text-slate-300">
-                      <div className="flex justify-between border-b border-slate-800 pb-2">
+                      <div className="flex justify-between border-b border-slate-800 pb-2 gap-4">
                         <span className="text-slate-500">Pretraining Corpus</span>
                         <span className="text-white text-right">{modelInfo.training_status.pretraining_corpus}</span>
                       </div>
-                      <div className="flex justify-between border-b border-slate-800 pb-2">
-                        <span className="text-slate-500">Instruction SFT</span>
+                      <div className="flex justify-between border-b border-slate-800 pb-2 gap-4">
+                        <span className="text-slate-500">Runtime / Checkpoint</span>
                         <span className="text-white text-right">{modelInfo.training_status.instruction_sft}</span>
                       </div>
-                      <div className="flex justify-between border-b border-slate-800 pb-2">
+                      <div className="flex justify-between border-b border-slate-800 pb-2 gap-4">
                         <span className="text-slate-500">Validation Loss</span>
-                        <span className="font-mono text-white">{modelInfo.training_status.best_val_loss}</span>
+                        <span className="font-mono text-white text-right">{modelInfo.training_status.best_val_loss}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between gap-4">
                         <span className="text-slate-500">Perplexity</span>
-                        <span className="font-mono text-white">{modelInfo.training_status.best_perplexity}</span>
+                        <span className="font-mono text-white text-right">{modelInfo.training_status.best_perplexity}</span>
                       </div>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {registryInfo && (
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-lg font-semibold text-white flex items-center space-x-2">
+                      <Layers className="w-5 h-5 text-violet-400" />
+                      <span>Frontier & Multimodal Registry ({registryInfo.total_frontier_models} architectures)</span>
+                    </h3>
+                    <span className="text-xs font-mono text-slate-400">
+                      {(registryInfo.total_unique_parameters_across_8_models / 1e9).toFixed(2)}B unique params · {registryInfo.any_frontier_model_trained ? "Trained" : "0 trained (specs only)"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    {Object.values(registryInfo.models || {}).map((m: any) => (
+                      <div key={m.model_id} className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+                        <div>
+                          <div className="text-slate-100 font-medium">{m.display_name}</div>
+                          <div className="text-slate-500 font-mono">
+                            {m.modality} · {m.operation} · {(m.total_params / 1e9).toFixed(2)}B
+                          </div>
+                        </div>
+                        <span className={`font-mono px-2 py-0.5 rounded border ${m.trained ? "border-emerald-500/40 text-emerald-400 bg-emerald-500/10" : "border-amber-500/40 text-amber-300 bg-amber-500/10"}`}>
+                          {m.trained ? "trained" : "untrained"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {capabilityMatrix && (
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-lg font-semibold text-white flex items-center space-x-2">
+                      <Activity className="w-5 h-5 text-cyan-400" />
+                      <span>Modality Capabilities & Stage A–H Gates</span>
+                    </h3>
+                    <span className="text-xs font-mono text-slate-400">
+                      {capabilityMatrix.neural_trained_count}/{capabilityMatrix.total_modalities} neural trained · {capabilityMatrix.kb_docs} KB docs · External AI: {capabilityMatrix.external_ai_apis_used ? "Yes" : "No"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    {(capabilityMatrix.modalities || []).map((mod: any) => (
+                      <div key={mod.modality} className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-100 font-medium">{mod.display_name}</span>
+                          <span
+                            className={`font-mono px-2 py-0.5 rounded border shrink-0 ${
+                              mod.neural_trained
+                                ? "border-emerald-500/40 text-emerald-400 bg-emerald-500/10"
+                                : mod.status === "hybrid_kb_only" || mod.status === "benchmark_ready_neural_untrained"
+                                ? "border-cyan-500/40 text-cyan-300 bg-cyan-500/10"
+                                : "border-amber-500/40 text-amber-300 bg-amber-500/10"
+                            }`}
+                          >
+                            {mod.mode}
+                          </span>
+                        </div>
+                        <div className="text-slate-400 leading-relaxed">{mod.honest_note}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {capabilityMatrix.stage_a_to_h?.stages && (
+                    <div className="pt-2 border-t border-slate-800 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between text-xs text-slate-400 font-mono">
+                        <span>Stage A–H Training Progression</span>
+                        <span>
+                          {capabilityMatrix.stage_a_to_h.passed_count} passed · {capabilityMatrix.stage_a_to_h.blocked_count} blocked · next: {capabilityMatrix.stage_a_to_h.next_runnable_stage || "none"}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        {capabilityMatrix.stage_a_to_h.stages.map((st: any) => (
+                          <div key={st.stage_id} className="bg-slate-950 border border-slate-800 rounded-lg p-2">
+                            <div className="flex items-center justify-between font-mono">
+                              <span className="text-white font-semibold">Stage {st.stage_id}</span>
+                              <span className={st.status === "passed" ? "text-emerald-400" : "text-amber-300"}>
+                                {st.status}
+                              </span>
+                            </div>
+                            <div className="text-slate-500 truncate mt-0.5" title={st.title}>
+                              {st.title}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

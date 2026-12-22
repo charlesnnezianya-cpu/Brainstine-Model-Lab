@@ -32,20 +32,163 @@ import torch
 import torch.nn as nn
 
 
-def _forward_model(model: nn.Module, input_ids: torch.Tensor, targets: Optional[torch.Tensor] = None) -> Dict[str, Any]:
+def _forward_model(
+    model: nn.Module,
+    input_ids: torch.Tensor,
+    targets: Optional[torch.Tensor] = None,
+    *,
+    doc_ids: Optional[torch.Tensor] = None,
+    label_smoothing: float = 0.0,
+) -> Dict[str, Any]:
     """Unified forward pass supporting FrontierDense/MoE dicts and BrainstineLMv2 ModelOutput."""
     arch = str(getattr(getattr(model, "config", None), "architecture_version", ""))
     if "lm_v2" in arch:
         out = model(input_ids, targets=targets, shift_targets=True) if targets is not None else model(input_ids)
     else:
-        out = model(input_ids, targets=targets) if targets is not None else model(input_ids)
+        kwargs: Dict[str, Any] = {}
+        if doc_ids is not None:
+            kwargs["doc_ids"] = doc_ids
+        if targets is not None and label_smoothing > 0.0:
+            kwargs["label_smoothing"] = label_smoothing
+        out = model(input_ids, targets=targets, **kwargs) if targets is not None else model(input_ids, **({"doc_ids": doc_ids} if doc_ids is not None else {}))
     if isinstance(out, dict):
         return out
     return {
         "logits": out.logits,
         "loss": getattr(out, "loss", None),
         "aux_loss": getattr(out, "aux_loss", None),
+        "z_loss": getattr(out, "z_loss", None),
     }
+
+
+def build_adamw_param_groups(model: nn.Module, weight_decay: float) -> List[Dict[str, Any]]:
+    """Split parameters so biases, 1D norm scales, and LayerNorm/RMSNorm weights get zero decay."""
+    decay: List[nn.Parameter] = []
+    no_decay: List[nn.Parameter] = []
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+        lname = name.lower()
+        if param.ndim < 2 or lname.endswith(".bias") or "norm" in lname:
+            no_decay.append(param)
+        else:
+            decay.append(param)
+    groups: List[Dict[str, Any]] = []
+    if decay:
+        groups.append({"params": decay, "weight_decay": weight_decay})
+    if no_decay:
+        groups.append({"params": no_decay, "weight_decay": 0.0})
+    return groups
+
+
+class ModelEMA:
+    """Lightweight Exponential Moving Average shadow weights tracker."""
+
+    def __init__(self, model: nn.Module, decay: float = 0.999) -> None:
+        self.decay = float(decay)
+        self.shadow: Dict[str, torch.Tensor] = {
+            k: v.detach().clone().float() for k, v in model.state_dict().items() if v.is_floating_point()
+        }
+
+    @torch.no_grad()
+    def update(self, model: nn.Module) -> None:
+        d = self.decay
+        for k, v in model.state_dict().items():
+            if k in self.shadow:
+                self.shadow[k].mul_(d).add_(v.detach().float(), alpha=1.0 - d)
+
+    def state_dict(self) -> Dict[str, torch.Tensor]:
+        return {k: v.clone() for k, v in self.shadow.items()}
+
+    def load_state_dict(self, state: Dict[str, torch.Tensor]) -> None:
+        for k, v in state.items():
+            if k in self.shadow:
+                self.shadow[k].copy_(v.float())
+
+
+def pack_doc_sequences(
+    tokenized_docs: List[List[int]],
+    seq_len: int,
+    *,
+    pad_token_id: int = 0,
+    min_doc_tokens: int = 8,
+) -> Tuple[List[torch.Tensor], List[torch.Tensor], Dict[str, Any]]:
+    """Pack multiple variable-length documents into full `seq_len` tensors with doc_id boundaries.
+
+    Returns `(packed_tokens, packed_doc_ids, stats)` where padding uses `doc_id = -1`.
+    Prevents cross-document attention and loss bleed while maximizing real-token utilization.
+    """
+    packed_toks: List[torch.Tensor] = []
+    packed_dids: List[torch.Tensor] = []
+    cur_t: List[int] = []
+    cur_d: List[int] = []
+    next_doc = 0
+    real_tokens = 0
+    padded_tokens = 0
+
+    def _flush() -> None:
+        nonlocal cur_t, cur_d, padded_tokens
+        if not cur_t:
+            return
+        pad_n = seq_len - len(cur_t)
+        padded_tokens += pad_n
+        packed_toks.append(torch.tensor(cur_t + [pad_token_id] * pad_n, dtype=torch.long))
+        packed_dids.append(torch.tensor(cur_d + [-1] * pad_n, dtype=torch.long))
+        cur_t = []
+        cur_d = []
+
+    for doc in tokenized_docs:
+        if len(doc) < min_doc_tokens:
+            continue
+        pos = 0
+        did = next_doc
+        next_doc += 1
+        while pos < len(doc):
+            space = seq_len - len(cur_t)
+            if space == 0:
+                _flush()
+                space = seq_len
+            take = min(space, len(doc) - pos)
+            if take < min_doc_tokens and len(cur_t) > 0 and (len(doc) - pos) >= min_doc_tokens:
+                _flush()
+                continue
+            cur_t.extend(doc[pos : pos + take])
+            cur_d.extend([did] * take)
+            real_tokens += take
+            pos += take
+            if len(cur_t) == seq_len:
+                _flush()
+    _flush()
+
+    total_slots = max(1, len(packed_toks) * seq_len)
+    return packed_toks, packed_dids, {
+        "docs_packed": next_doc,
+        "packed_windows": len(packed_toks),
+        "real_tokens": real_tokens,
+        "padded_tokens": padded_tokens,
+        "packing_efficiency": round(real_tokens / float(total_slots), 4) if packed_toks else 0.0,
+    }
+
+
+def sort_windows_by_curriculum(
+    windows: List[torch.Tensor],
+    subjects: Optional[List[str]] = None,
+    *,
+    pad_token_id: int = 0,
+    doc_ids: Optional[List[torch.Tensor]] = None,
+) -> Union[
+    Tuple[List[torch.Tensor], Optional[List[str]]],
+    Tuple[List[torch.Tensor], Optional[List[str]], List[torch.Tensor]],
+]:
+    """Order windows from shorter/denser foundations to full-length complex sequences."""
+    scored = [((w != pad_token_id).sum().item(), i) for i, w in enumerate(windows)]
+    scored.sort(key=lambda pair: (pair[0], pair[1]))
+    idxs = [i for _, i in scored]
+    new_w = [windows[i] for i in idxs]
+    new_s = [subjects[i] for i in idxs] if (subjects is not None and len(subjects) == len(windows)) else subjects
+    if doc_ids is not None and len(doc_ids) == len(windows):
+        return new_w, new_s, [doc_ids[i] for i in idxs]
+    return new_w, new_s
 
 
 def _sha256_file(path: Path) -> str:
@@ -209,6 +352,9 @@ class FrontierTrainConfig:
     warmup_steps: int = 4
     lr_schedule: str = "cosine"  # "cosine" | "wsd"
     weight_decay: float = 0.1
+    label_smoothing: float = 0.0
+    ema_decay: float = 0.0  # >0 enables EMA shadow weights tracking (e.g., 0.999)
+    curriculum_order: bool = False
     grad_clip: float = 1.0
     use_amp: bool = True
     activation_checkpointing: bool = False
@@ -418,6 +564,7 @@ def save_training_checkpoint(
     rng_py: Any = None,
     shuffled_indices: Optional[List[int]] = None,
     scaler_state_dict: Optional[Dict[str, Any]] = None,
+    ema_state_dict: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -432,6 +579,7 @@ def save_training_checkpoint(
         "model_state_dict": model.state_dict(),
         "optimizer_state_dict": optimizer.state_dict(),
         "scaler_state_dict": scaler_state_dict,
+        "ema_state_dict": ema_state_dict,
         "shuffled_indices": shuffled_indices,
         "rng_torch_cpu": torch.get_rng_state(),
         "rng_torch_cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
@@ -466,11 +614,14 @@ def train_frontier_lm(
     cfg: FrontierTrainConfig,
     *,
     train_subjects: Optional[List[str]] = None,
+    train_doc_ids: Optional[List[torch.Tensor]] = None,
     resume_from: Optional[Union[str, Path]] = None,
 ) -> Dict[str, Any]:
     """Run controlled gradient-update training with full RNG/cursor recovery."""
     if not train_windows:
         raise ValueError("train_windows must be non-empty.")
+    if train_doc_ids is not None and len(train_doc_ids) != len(train_windows):
+        raise ValueError("train_doc_ids length must match train_windows length.")
 
     hw = detect_hardware_profile()
     random.seed(cfg.seed)
@@ -480,7 +631,9 @@ def train_frontier_lm(
 
     device = torch.device(hw["device_selected"])
     model = model.to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay, betas=(0.9, 0.95))
+    param_groups = build_adamw_param_groups(model, cfg.weight_decay)
+    optimizer = torch.optim.AdamW(param_groups, lr=cfg.lr, betas=(0.9, 0.95))
+    ema = ModelEMA(model, decay=cfg.ema_decay) if cfg.ema_decay > 0.0 else None
 
     use_amp = bool(cfg.use_amp and device.type == "cuda")
     amp_dtype = torch.bfloat16 if (device.type == "cuda" and torch.cuda.is_bf16_supported()) else torch.float16
@@ -501,6 +654,16 @@ def train_frontier_lm(
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "config.json").write_text(json.dumps({"train_config": cfg.to_dict(), "model_config": model.config.to_dict(), "hardware": hw}, indent=2) + "\n", encoding="utf-8")
 
+    if cfg.curriculum_order:
+        if train_doc_ids is not None:
+            train_windows, train_subjects, train_doc_ids = sort_windows_by_curriculum(
+                train_windows, train_subjects, pad_token_id=cfg.pad_token_id, doc_ids=train_doc_ids
+            )
+        else:
+            train_windows, train_subjects = sort_windows_by_curriculum(
+                train_windows, train_subjects, pad_token_id=cfg.pad_token_id
+            )
+
     # Optional balanced subject sampling distribution
     use_balanced = bool(cfg.balance_subjects and train_subjects and len(train_subjects) == len(train_windows))
     sample_weights = _build_sampling_weights(train_subjects, cfg.subject_balance_alpha) if use_balanced else []
@@ -508,7 +671,8 @@ def train_frontier_lm(
 
     # Pre-build deterministic index order for non-balanced shuffling (before RNG resume restore)
     shuffled_indices = list(range(len(train_windows)))
-    rng_data.shuffle(shuffled_indices)
+    if not cfg.curriculum_order:
+        rng_data.shuffle(shuffled_indices)
 
     if resume_from is not None:
         rp = Path(resume_from)
@@ -520,6 +684,8 @@ def train_frontier_lm(
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         if use_scaler and ckpt.get("scaler_state_dict") is not None:
             scaler.load_state_dict(ckpt["scaler_state_dict"])
+        if ema is not None and ckpt.get("ema_state_dict") is not None:
+            ema.load_state_dict(ckpt["ema_state_dict"])
         if isinstance(ckpt.get("shuffled_indices"), list) and len(ckpt["shuffled_indices"]) == len(train_windows):
             shuffled_indices = [int(i) for i in ckpt["shuffled_indices"]]
         start_step = int(ckpt["step"])
@@ -563,9 +729,19 @@ def train_frontier_lm(
         )
         best_val_loss = init_val["loss"]
 
-    def _backward_microbatch(batch_tensor: torch.Tensor, scale_div: float) -> Tuple[float, float]:
+    def _backward_microbatch(
+        batch_tensor: torch.Tensor,
+        scale_div: float,
+        batch_doc_ids: Optional[torch.Tensor] = None,
+    ) -> Tuple[float, float]:
         with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
-            out = _forward_model(model, batch_tensor, targets=batch_tensor)
+            out = _forward_model(
+                model,
+                batch_tensor,
+                targets=batch_tensor,
+                doc_ids=batch_doc_ids,
+                label_smoothing=cfg.label_smoothing,
+            )
             loss = out["loss"] / scale_div
         if use_scaler:
             scaler.scale(loss).backward()
@@ -587,20 +763,24 @@ def train_frontier_lm(
         for _ in range(cfg.grad_accum_steps):
             if use_balanced:
                 chosen = rng_data.choices(range(len(train_windows)), weights=sample_weights, k=cfg.micro_batch_size)
-                batch_items = [train_windows[idx] for idx in chosen]
             else:
-                batch_items = [train_windows[shuffled_indices[(ptr + j) % len(shuffled_indices)]] for j in range(cfg.micro_batch_size)]
+                chosen = [shuffled_indices[(ptr + j) % len(shuffled_indices)] for j in range(cfg.micro_batch_size)]
+            batch_items = [train_windows[idx] for idx in chosen]
+            batch_did_items = [train_doc_ids[idx] for idx in chosen] if train_doc_ids is not None else None
             ptr += cfg.micro_batch_size
             batch = torch.stack(batch_items).to(device)
+            batch_dids = torch.stack(batch_did_items).to(device) if batch_did_items is not None else None
             eff_len = _effective_seq_len(step, batch.shape[1], cfg)
             step_seq_len = eff_len
             if eff_len < batch.shape[1]:
                 batch = batch[:, :eff_len]
+                if batch_dids is not None:
+                    batch_dids = batch_dids[:, :eff_len]
             tokens_seen += int(batch.numel())
             non_pad_seen += int((batch != cfg.pad_token_id).sum().item())
 
             try:
-                l_val, a_val = _backward_microbatch(batch, float(cfg.grad_accum_steps))
+                l_val, a_val = _backward_microbatch(batch, float(cfg.grad_accum_steps), batch_dids)
                 step_loss += l_val
                 step_aux += a_val
             except RuntimeError as exc:
@@ -609,9 +789,10 @@ def train_frontier_lm(
                     if device.type == "cuda":
                         torch.cuda.empty_cache()
                     chunks = torch.chunk(batch, batch.shape[0], dim=0)
+                    did_chunks = torch.chunk(batch_dids, batch.shape[0], dim=0) if batch_dids is not None else (None,) * len(chunks)
                     sub_div = float(cfg.grad_accum_steps * len(chunks))
-                    for ch in chunks:
-                        l_c, a_c = _backward_microbatch(ch, sub_div)
+                    for ch, dch in zip(chunks, did_chunks):
+                        l_c, a_c = _backward_microbatch(ch, sub_div, dch)
                         step_loss += l_c
                         step_aux += a_c
                 else:
@@ -627,9 +808,14 @@ def train_frontier_lm(
                 scaler.update()
             else:
                 optimizer.step()
+            if ema is not None:
+                ema.update(model)
         else:
             non_finite_skips += 1
             optimizer.zero_grad(set_to_none=True)
+            if use_scaler:
+                # Reset GradScaler unscale state cleanly on skipped non-finite steps.
+                scaler.update()
         last_step_done = step + 1
 
         row: Dict[str, Any] = {
@@ -658,6 +844,7 @@ def train_frontier_lm(
                     cfg=cfg, val_metrics=last_val, rng_py=rng_data.getstate(),
                     shuffled_indices=shuffled_indices,
                     scaler_state_dict=scaler.state_dict() if use_scaler else None,
+                    ema_state_dict=ema.state_dict() if ema is not None else None,
                 )
             else:
                 patience_bad += 1
@@ -669,6 +856,7 @@ def train_frontier_lm(
                 cfg=cfg, val_metrics=last_val, rng_py=rng_data.getstate(),
                 shuffled_indices=shuffled_indices,
                 scaler_state_dict=scaler.state_dict() if use_scaler else None,
+                ema_state_dict=ema.state_dict() if ema is not None else None,
             )
         history.append(row)
         if cfg.early_stop_patience > 0 and patience_bad >= cfg.early_stop_patience:
@@ -684,6 +872,7 @@ def train_frontier_lm(
         cfg=cfg, val_metrics=last_val, rng_py=rng_data.getstate(),
         shuffled_indices=shuffled_indices,
         scaler_state_dict=scaler.state_dict() if use_scaler else None,
+        ema_state_dict=ema.state_dict() if ema is not None else None,
     )
     peak_vram_gib = round(torch.cuda.max_memory_allocated(device) / (1024 ** 3), 3) if device.type == "cuda" else 0.0
     summary = {
@@ -695,6 +884,11 @@ def train_frontier_lm(
         "amp_enabled": use_amp,
         "amp_scaler_enabled": use_scaler,
         "lr_schedule": cfg.lr_schedule,
+        "label_smoothing": cfg.label_smoothing,
+        "ema_enabled": ema is not None,
+        "ema_decay": cfg.ema_decay,
+        "curriculum_order": cfg.curriculum_order,
+        "adamw_norm_bias_no_decay": True,
         "activation_checkpointing": cfg.activation_checkpointing,
         "oom_backoff_events": oom_backoff_events,
         "non_finite_skips": non_finite_skips,
@@ -708,8 +902,8 @@ def train_frontier_lm(
         "tokens_per_sec": round(tokens_seen / elapsed_s, 1),
         "peak_rss_mib": _peak_rss_mib(),
         "peak_vram_gib": peak_vram_gib,
-        "first_train_loss": history[0]["train_loss"],
-        "final_train_loss": history[-1]["train_loss"],
+        "first_train_loss": history[0]["train_loss"] if history else None,
+        "final_train_loss": history[-1]["train_loss"] if history else None,
         "best_val_loss": round(best_val_loss, 4),
         "val_metrics": last_val,
         "test_metrics": test_metrics,

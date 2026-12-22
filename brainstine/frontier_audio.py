@@ -4,7 +4,7 @@ Separately versioned frontier architectures preserving earlier audio modules:
   G. FrontierAudioEncoder (`audio_understanding_1_5b()`):
      - 32 Conformer layers (Macaron FFN + MHSA + Conv module + FFN)
      - d_model=1,536, n_heads=24, d_ff=6,144, 16-48 kHz support
-     - ~1.53B parameters (exact meta == analytical!)
+     - 1,940,496,911 parameters (~1.94B; exact meta == analytical!)
   H. FrontierAudioGenerator (`audio_generator_3b()`):
      - 40 layers, d_model=2,048, n_heads=32, d_ff=8,192, 48 kHz output
      - Causal RoPE self-attn + text cross-attn + FFN + flow/mel codec head
@@ -141,7 +141,12 @@ class FrontierAudioEncoder(nn.Module):
         self.ctc_head = nn.Linear(config.d_model, config.vocab_size, bias=False)
         self.sound_head = nn.Linear(config.d_model, config.num_sound_classes, bias=True)
 
-    def forward(self, log_mel_btm: torch.Tensor) -> Dict[str, torch.Tensor]:
+    def forward(
+        self,
+        log_mel_btm: torch.Tensor,
+        *,
+        frame_mask: Optional[torch.Tensor] = None,
+    ) -> Dict[str, torch.Tensor]:
         x = self.in_proj(log_mel_btm)
         t = x.shape[1]
         cos, sin = _compute_rope_cos_sin(t, self.config.d_head, 10_000.0, x.device, x.dtype)
@@ -154,12 +159,39 @@ class FrontierAudioEncoder(nn.Module):
             else:
                 x = blk(x, cos, sin)
         x = self.norm(x)
+        if frame_mask is not None:
+            m = frame_mask.to(dtype=x.dtype).unsqueeze(-1)
+            pooled = (x * m).sum(dim=1) / m.sum(dim=1).clamp(min=1.0)
+        else:
+            pooled = x.mean(dim=1)
         return {
             "audio_tokens": x,
-            "pooled": x.mean(dim=1),
+            "pooled": pooled,
+            "pooled_normalized": F.normalize(pooled.float(), dim=-1),
             "ctc_logits": self.ctc_head(x),
-            "sound_logits": self.sound_head(x.mean(dim=1)),
+            "sound_logits": self.sound_head(pooled),
         }
+
+    def compute_ctc_loss(
+        self,
+        ctc_logits: torch.Tensor,
+        targets: torch.Tensor,
+        input_lengths: torch.Tensor,
+        target_lengths: torch.Tensor,
+        *,
+        blank_id: int = 0,
+    ) -> torch.Tensor:
+        """Compute numerically stable CTC loss for speech recognition training."""
+        log_probs = F.log_softmax(ctc_logits.float(), dim=-1).transpose(0, 1)  # (T, B, V)
+        return F.ctc_loss(
+            log_probs,
+            targets,
+            input_lengths,
+            target_lengths,
+            blank=blank_id,
+            reduction="mean",
+            zero_infinity=True,
+        )
 
     def count_parameters(self) -> int:
         return sum(p.numel() for p in self.parameters())
@@ -299,6 +331,35 @@ class FrontierAudioGenerator(nn.Module):
         return {
             "mel_pred": self.mel_head(x),
             "codec_logits": self.codec_head(x),
+        }
+
+    @torch.no_grad()
+    def generate_mel_and_codec(
+        self,
+        seed_mel: torch.Tensor,
+        text_embeddings: torch.Tensor,
+        *,
+        num_steps: int = 32,
+        temperature: float = 1.0,
+    ) -> Dict[str, torch.Tensor]:
+        """Autoregressively roll out mel frames and discrete codec token IDs."""
+        self.eval()
+        mel_seq = seed_mel.clone()
+        codec_ids = []
+        for _ in range(max(1, int(num_steps))):
+            out = self.forward(mel_seq, text_embeddings)
+            next_mel = out["mel_pred"][:, -1:, :]
+            logits = out["codec_logits"][:, -1, :].float()
+            if temperature <= 0.0:
+                next_codec = logits.argmax(dim=-1, keepdim=True)
+            else:
+                probs = F.softmax(logits / temperature, dim=-1)
+                next_codec = torch.multinomial(probs, num_samples=1)
+            mel_seq = torch.cat([mel_seq, next_mel], dim=1)
+            codec_ids.append(next_codec)
+        return {
+            "mel_sequence": mel_seq,
+            "generated_codec_ids": torch.cat(codec_ids, dim=1),
         }
 
     def count_parameters(self) -> int:

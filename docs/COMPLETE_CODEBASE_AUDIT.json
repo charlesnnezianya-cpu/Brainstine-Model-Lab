@@ -1,0 +1,222 @@
+{
+  "audit_date": "2026-12-22",
+  "workspace": "/app/applet",
+  "read_only_audit": true,
+  "environment": {
+    "cpu_cores": 2,
+    "ram_total_gib": 4.0,
+    "ram_available_gib": 3.4,
+    "disk_total": "504G",
+    "disk_used": "281M",
+    "cuda_available": false,
+    "gpu_count": 0,
+    "python_version": "3.11.2",
+    "python_stdlib_only": true,
+    "missing_python_tools_and_packages": ["pip3", "uv", "pytest", "ensurepip", "torch", "numpy", "PIL"],
+    "present_binaries": ["python3", "node", "npm", "bun", "git", "ffmpeg", "ffprobe", "tsc"],
+    "node_version": "v22.24.0",
+    "npm_version": "10.9.9",
+    "tsc_version": "7.1.2"
+  },
+  "git": {
+    "git_dir_exists": false,
+    "historical_commits_cited": ["94ff13d", "70b96a3"],
+    "status": "UNVERIFIABLE FROM AVAILABLE FILES"
+  },
+  "source_inventory": {
+    "brainstine_py_files": 52,
+    "brainstine_loc": 35696,
+    "brainstine_direct_torch_files": 31,
+    "scripts_py_files": 26,
+    "scripts_loc": 13485,
+    "scripts_direct_torch_files": 14,
+    "tests_py_files": 41,
+    "tests_loc": 11135,
+    "tests_direct_torch_files": 22,
+    "tests_no_direct_torch_files": 19,
+    "total_test_defs": 290,
+    "notebooks_ipynb_files": 10,
+    "notebooks_code_cells_total": 70,
+    "notebooks_code_cells_executed": 0,
+    "syntax_errors": 0,
+    "todo_fixme_not_implemented_hits_in_brainstine": 0
+  },
+  "binary_artifacts_on_disk": {
+    "artifacts_dir_file_count": 0,
+    "pt_files": 0,
+    "pth_files": 0,
+    "safetensors_files": 0,
+    "bin_files": 0,
+    "bin_tmp_files": [
+      {
+        "path": "data/corpus_v2_20m/shards/train_0019.bin.tmp",
+        "size_bytes": 1572892
+      }
+    ],
+    "media_files_png_jpg_wav_mp4_webm": 0,
+    "sqlite_files": [
+      {"path": "data/brainstine_knowledge.db", "size_bytes": 172032, "documents": 0, "chunks": 0, "fts_rows": 0, "categories": 18},
+      {"path": "data/corpus_phase16_v1/dedup_ledger.sqlite3", "size_bytes": 90112, "doc_hashes": 197},
+      {"path": "data/corpus_phase16_v1/shard_dedup_ledger.sqlite3", "size_bytes": 331776, "doc_hashes": 943},
+      {"path": "data/corpus_phase18_v1/dedup_ledger.sqlite3", "size_bytes": 53248, "doc_hashes": 87},
+      {"path": "data/corpus_phase18_v1/shard_dedup_ledger.sqlite3", "size_bytes": 352256, "doc_hashes": 1020}
+    ]
+  },
+  "tokenizer_status": {
+    "tokenizer_v3": {
+      "path": "data/corpus_phase10/tokenizer_v3.json",
+      "exists": true,
+      "size_bytes": 211821,
+      "file_sha256": "bc1b6d05ea11f2f90e5ebc7fcffd2294221d61e3162eb4c30416cae8067f78d4",
+      "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "vocab_size": 4096,
+      "merges": 3616,
+      "standalone_space_id": 264,
+      "roundtrip_samples_passed": "3/3",
+      "status": "VERIFIED WORKING"
+    },
+    "tokenizer_v4": {
+      "code_path": "brainstine/tokenizer_v4.py",
+      "code_loc": 413,
+      "trained_json_exists_on_disk": false,
+      "status": "IMPLEMENTED BUT NOT FULLY VERIFIED"
+    }
+  },
+  "corpus_verification": {
+    "on_disk_corpus_v2_20m": {
+      "train_docs_jsonl": {
+        "path": "data/corpus_v2_20m/splits/train_docs.jsonl",
+        "size_bytes": 30914582,
+        "docs_actual": 3287,
+        "docs_manifest_claimed": 6204,
+        "docs_missing": 2917,
+        "tokens_v3_actual": 12752014,
+        "tokens_v3_doc_sum_manifest_claimed": 21601334,
+        "tokens_v3_shard_sum_manifest_claimed": 21607538,
+        "tokens_missing_vs_doc_manifest": 8849320,
+        "sha256_actual": "cdb1cc026b878e665f3b681c1fc08b90accc2cd9f220157d39726e4f80c71746",
+        "sha256_manifest_claimed": "57dd9d3ca276c2c24161697014ba9fe4d196198cc102bf5493acf91bdd6534e6",
+        "sha256_match": false,
+        "content_sha256_norm_ws_verified": 3287,
+        "content_sha256_norm_ws_mismatches": 0,
+        "subjects_covered": 49,
+        "licenses": {"Public Domain": 1128, "CC0-1.0": 239, "CC-BY-SA-4.0": 1920}
+      },
+      "val_docs_jsonl": {
+        "docs_actual": 163,
+        "tokens_v3_actual": 579363,
+        "sha256_match": true,
+        "sha256": "45802125909e5ff7553e76f084856c5042f70c754e201bf01769f9c3a2c2b66d",
+        "content_sha256_norm_ws_verified": 163,
+        "content_sha256_norm_ws_mismatches": 0,
+        "subjects_covered": 46
+      },
+      "test_docs_jsonl": {
+        "docs_actual": 257,
+        "tokens_v3_actual": 846191,
+        "sha256_match": true,
+        "sha256": "caaa5a34bf1c6a668facc45b9dd6f04118834c112436f7aff98a0bbdcbdb04f4",
+        "content_sha256_norm_ws_verified": 257,
+        "content_sha256_norm_ws_mismatches": 0,
+        "subjects_covered": 43
+      },
+      "cross_split_overlap_on_disk": 0,
+      "bin_shards_present": 0,
+      "bin_shards_manifest_claimed": 23
+    },
+    "phase19_corpus": {
+      "claimed_train_tokens": 21674599,
+      "bin_shards_on_disk": 0,
+      "split_jsonls_on_disk": 0,
+      "status": "UNVERIFIABLE FROM AVAILABLE FILES"
+    },
+    "corpus_1b_v1": {
+      "claimed_train_tokens_manifest_1b_progress": 3333379,
+      "claimed_train_tokens_major_report": 4700458,
+      "stream_jsonl_present": false,
+      "sqlite_ledger_present": false,
+      "reconciliation_gap_tokens": 1367079,
+      "status": "UNVERIFIABLE FROM AVAILABLE FILES"
+    },
+    "verified_unique_train_tokens_on_disk_today": 12752014,
+    "percent_of_1b_verified_on_disk": 1.2752,
+    "manifest_claimed_cumulative_v3_train_tokens": 46615516
+  },
+  "parameter_counts_independently_verified": {
+    "frontier_8_models_unique_total": 296427883280,
+    "registry_match_all_8_diff_zero": true,
+    "models": {
+      "dense_70b": {"total": 70599843840, "active": 70599843840, "status": "IMPLEMENTED BUT NOT EXECUTED", "stale_docstring": "brainstine/frontier_lm.py:9 says 70,602,383,360"},
+      "moe_200b_8a": {"total": 200207372288, "active": 28450623488, "status": "IMPLEMENTED BUT NOT EXECUTED", "note": "8A active is +8.45B above ~20B target; 5A active is 19,249,369,088"},
+      "vision_2b": {"total": 2029750272, "active": 2029750272, "status": "IMPLEMENTED BUT NOT EXECUTED"},
+      "image_dit_5b": {"total": 5047633984, "active": 5047633984, "status": "IMPLEMENTED BUT NOT EXECUTED"},
+      "video_understanding_3b": {"total": 3027464193, "active": 3027464193, "status": "IMPLEMENTED BUT NOT EXECUTED", "note": "Temporal+AV only; excludes shared Vision 2B & Audio 1.5B"},
+      "video_dit_10b": {"total": 10212814912, "active": 10212814912, "status": "IMPLEMENTED BUT NOT EXECUTED"},
+      "audio_encoder_1_5b": {"total": 1940496911, "active": 1940496911, "status": "IMPLEMENTED BUT NOT EXECUTED", "stale_docstring": "brainstine/frontier_audio.py:7 says ~1.53B"},
+      "audio_generator_3b": {"total": 3362506880, "active": 3362506880, "status": "IMPLEMENTED BUT NOT EXECUTED"}
+    },
+    "legacy_and_dev_models": {
+      "brainstine_lm_v1": 5853184,
+      "brainstine_lm_v2_4b": 3942894080,
+      "dense_dev_small_v4096": 2361024,
+      "dense_dev_medium_v4096": 13965696,
+      "colab_125m_v4096": 78662400,
+      "moe_dev_small_v4096": {"total": 3380352, "active": 1610880},
+      "moe_dev_medium_16e_5a_v4096": {"total": 17100032, "active": 7367936},
+      "moe_dev_medium_16e_8a_v4096": {"total": 17100032, "active": 10022144}
+    }
+  },
+  "multimodal_media_status": {
+    "manifest_samples": 0,
+    "manifest_storage_bytes": 0,
+    "real_media_files_on_disk": 0,
+    "status": "NOT IMPLEMENTED"
+  },
+  "test_execution": {
+    "pytest_available": false,
+    "torch_available": false,
+    "unittest_pure_python_run": {
+      "files_executed": 5,
+      "tests_run": 38,
+      "passed": 23,
+      "failures": 14,
+      "errors": 1,
+      "per_file": {
+        "tests.test_knowledge_engine": {"run": 13, "failures": 0, "errors": 0},
+        "tests.test_master_repair_pure_python": {"run": 5, "failures": 0, "errors": 0},
+        "tests.test_general_intelligence": {"run": 9, "failures": 1, "errors": 0},
+        "tests.test_knowledge_regression": {"run": 9, "failures": 12, "errors": 1},
+        "tests.test_phase13_expansion": {"run": 2, "failures": 1, "errors": 0}
+      }
+    },
+    "import_errors_without_torch_or_pytest": {
+      "missing_export_AUTHORITATIVE_CORPUS_TARGET_TOKENS": ["tests/test_corpus_target_10b.py", "tests/test_phase15_pipeline.py"],
+      "transitive_torch_import": ["tests/test_phase10_corpus.py", "tests/test_phase12_billion_token.py", "tests/test_phase14_acquisition.py"],
+      "missing_pytest": 9
+    }
+  },
+  "web_integration": {
+    "health_http_200": true,
+    "readiness_http_200": true,
+    "model_info_http_200": true,
+    "knowledge_stats_http_200": true,
+    "models_registry_implemented": false,
+    "known_defects": [
+      "server.ts:187,196 reports knowledge_engine_ready:true despite 0 documents in brainstine_knowledge.db",
+      "server.ts:199,266 hardcodes starter 5,853,184 params",
+      "server.ts:237 reads Phase 19 manifest instead of current corpus_v2_20m state",
+      "src/App.tsx:268,343-355 hardcodes (5.85M params), Decoder-Only, Pre-Norm LayerNorm, GELU FFN",
+      "GET /api/models/registry falls through to Vite SPA HTML"
+    ]
+  },
+  "training_readiness": {
+    "local_cpu_container": "NOT READY",
+    "small_gpu_colab_code": "IMPLEMENTED BUT NOT EXECUTED",
+    "frontier_70b_200b": "NOT READY"
+  },
+  "intelligence_readiness": {
+    "operational_neural_weights": false,
+    "historical_49subject_factual_keyword_accuracy": "0/55",
+    "demonstrates_general_intelligence": false
+  }
+}

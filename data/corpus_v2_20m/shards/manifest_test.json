@@ -1,49 +1,26 @@
 {
   "format_version": 1,
-  "created_at_utc": "2026-12-21T21:56:09.596125+00:00",
+  "created_at_utc": "2026-12-22T11:50:06.352322+00:00",
+  "split": "test",
   "vocab_size": 4096,
   "pad_token_id": 0,
   "bos_token_id": 2,
   "eos_token_id": 3,
-  "tokenizer": {
-    "vocab_size": 4096,
-    "max_vocab_size": 4096,
-    "byte_fallback": true,
-    "format_version": 3,
-    "special_tokens": {
-      "<PAD>": 0,
-      "<UNK>": 1,
-      "<BOS>": 2,
-      "<EOS>": 3,
-      "[SYSTEM]": 4,
-      "[USER]": 5,
-      "[ASSISTANT]": 6,
-      "[END_TURN]": 7
-    },
-    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
-    "pad_token_id": 0,
-    "unk_token_id": 1,
-    "bos_token_id": 2,
-    "eos_token_id": 3,
-    "system_token_id": 4,
-    "user_token_id": 5,
-    "assistant_token_id": 6,
-    "end_turn_token_id": 7
-  },
-  "dataset": {
-    "dataset_name": "brainstine_corpus_v2_20m",
-    "tokenizer": "brainstine_bpe_v3",
-    "net_new_beyond_p19_and_c1b_775_baseline": true
-  },
-  "split": "test",
+  "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "documents": 257,
   "total_tokens": 846448,
-  "document_count": 257,
   "shards": [
     {
       "filename": "test_0000.bin",
-      "num_tokens": 846448,
+      "num_tokens": 524288,
       "dtype_code": 2,
-      "sha256": "688966f34a8312b8b926885b8536eecf7072de6b757a01991857f2bad5810529"
+      "sha256": "8b24e254511b8b011b2bffd6d0a7ad0c126229d02b9f5709cb061657316ce02f"
+    },
+    {
+      "filename": "test_0001.bin",
+      "num_tokens": 322160,
+      "dtype_code": 2,
+      "sha256": "0999257ce72310ff50a79a7df1cb8666f36698168e03111d88e2e5dcac6701bb"
     }
   ]
 }

@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import torch
 import torch.nn as nn
@@ -115,6 +115,8 @@ class BrainstineFrontierMultimodalBridge(nn.Module):
             }
         )
         self.modality_type_emb = nn.Embedding(4, d_shared)
+        self.missing_modality_emb = nn.Embedding(4, d_shared)
+        self.modality_order = ("text", "vision", "video", "audio")
         self.fusion_layers = nn.ModuleList([_FusionBlock(d_shared, n_heads, d_shared * 3) for _ in range(n_fusion_layers)])
         self.final_norm = RMSNorm(d_shared)
         self.logit_scale = nn.Parameter(torch.tensor(2.6592))  # ln(1/0.07)
@@ -129,10 +131,13 @@ class BrainstineFrontierMultimodalBridge(nn.Module):
             }
         )
 
+    def _modality_idx(self, modality: str) -> int:
+        return {"text": 0, "vision": 1, "video": 2, "audio": 3}[modality]
+
     def encode_modality(self, modality: str, features: torch.Tensor) -> torch.Tensor:
         if features.ndim == 2:
             features = features.unsqueeze(1)
-        idx = {"text": 0, "vision": 1, "video": 2, "audio": 3}[modality]
+        idx = self._modality_idx(modality)
         proj = self.modality_encoders[modality](features)
         return proj + self.modality_type_emb.weight[idx].view(1, 1, -1)
 
@@ -144,17 +149,123 @@ class BrainstineFrontierMultimodalBridge(nn.Module):
         labels = torch.arange(logits.shape[0], device=logits.device)
         return 0.5 * (F.cross_entropy(logits, labels) + F.cross_entropy(logits.t(), labels))
 
-    def fuse(self, modality_inputs: Dict[str, torch.Tensor]) -> Dict[str, Any]:
-        if not modality_inputs:
+    def multi_modal_contrastive_loss(
+        self,
+        encoded_modalities: Dict[str, torch.Tensor],
+        pair_weights: Optional[Dict[Tuple[str, str], float]] = None,
+    ) -> Dict[str, torch.Tensor]:
+        """Compute symmetric InfoNCE across every ordered pair of present modalities."""
+        names = [m for m in self.modality_order if m in encoded_modalities]
+        if len(names) < 2:
+            raise ValueError("At least two modalities are required for cross-modal contrastive loss.")
+        total = torch.zeros((), device=encoded_modalities[names[0]].device, dtype=torch.float32)
+        total_w = 0.0
+        per_pair: Dict[str, torch.Tensor] = {}
+        for i in range(len(names)):
+            for j in range(i + 1, len(names)):
+                ma, mb = names[i], names[j]
+                w = 1.0
+                if pair_weights is not None:
+                    w = float(pair_weights.get((ma, mb), pair_weights.get((mb, ma), 1.0)))
+                pair_loss = self.contrastive_alignment_loss(encoded_modalities[ma], encoded_modalities[mb])
+                per_pair[f"{ma}_{mb}"] = pair_loss
+                total = total + w * pair_loss
+                total_w += w
+        mean_loss = total / max(total_w, 1e-8)
+        return {"loss": mean_loss, "pair_losses": per_pair}
+
+    @staticmethod
+    def compute_cross_modal_retrieval_metrics(emb_a: torch.Tensor, emb_b: torch.Tensor) -> Dict[str, float]:
+        """Compute bidirectional Recall@1, Recall@5, and MRR for aligned batches."""
+        if emb_a.ndim == 3:
+            emb_a = emb_a.mean(dim=1)
+        if emb_b.ndim == 3:
+            emb_b = emb_b.mean(dim=1)
+        a = F.normalize(emb_a.float(), dim=-1)
+        b = F.normalize(emb_b.float(), dim=-1)
+        n = a.shape[0]
+        if n == 0:
+            raise ValueError("Batch must be non-empty for retrieval metrics.")
+        sim = a @ b.t()
+
+        def _dir_metrics(scores: torch.Tensor) -> Dict[str, float]:
+            order = torch.argsort(scores, dim=-1, descending=True)
+            targets = torch.arange(scores.shape[0], device=scores.device).unsqueeze(1)
+            ranks = (order == targets).nonzero(as_tuple=False)[:, 1] + 1
+            r1 = float((ranks <= 1).float().mean().item())
+            r5 = float((ranks <= min(5, scores.shape[1])).float().mean().item())
+            mrr = float((1.0 / ranks.float()).mean().item())
+            return {"recall_at_1": r1, "recall_at_5": r5, "mrr": mrr}
+
+        a2b = _dir_metrics(sim)
+        b2a = _dir_metrics(sim.t())
+        return {
+            "a_to_b_recall_at_1": a2b["recall_at_1"],
+            "a_to_b_recall_at_5": a2b["recall_at_5"],
+            "a_to_b_mrr": a2b["mrr"],
+            "b_to_a_recall_at_1": b2a["recall_at_1"],
+            "b_to_a_recall_at_5": b2a["recall_at_5"],
+            "b_to_a_mrr": b2a["mrr"],
+            "mean_recall_at_1": 0.5 * (a2b["recall_at_1"] + b2a["recall_at_1"]),
+            "mean_recall_at_5": 0.5 * (a2b["recall_at_5"] + b2a["recall_at_5"]),
+            "mean_mrr": 0.5 * (a2b["mrr"] + b2a["mrr"]),
+        }
+
+    def fuse(
+        self,
+        modality_inputs: Dict[str, Optional[torch.Tensor]],
+        *,
+        include_missing_tokens: bool = False,
+        modality_dropout_p: float = 0.0,
+    ) -> Dict[str, Any]:
+        present_items = {k: v for k, v in modality_inputs.items() if v is not None}
+        if not present_items:
             raise ValueError("At least one modality tensor is required.")
+        if not (0.0 <= modality_dropout_p < 1.0):
+            raise ValueError("modality_dropout_p must be in [0.0, 1.0).")
+
+        first_tensor = next(iter(present_items.values()))
+        batch_size = first_tensor.shape[0]
+        device = first_tensor.device
+        dtype = first_tensor.dtype
+
+        dropped: List[str] = []
+        active_names = list(present_items.keys())
+        if self.training and modality_dropout_p > 0.0 and len(active_names) > 1:
+            keep_mask = [bool(torch.rand(1, device=device).item() >= modality_dropout_p) for _ in active_names]
+            if not any(keep_mask):
+                keep_idx = int(torch.randint(0, len(active_names), (1,), device=device).item())
+                keep_mask[keep_idx] = True
+            for name, keep in zip(active_names, keep_mask):
+                if not keep:
+                    dropped.append(name)
+
         seqs: List[torch.Tensor] = []
         slices: Dict[str, Tuple[int, int]] = {}
+        present_modalities: List[str] = []
+        missing_modalities: List[str] = []
         cursor = 0
-        for mod, feat in modality_inputs.items():
-            encoded = self.encode_modality(mod, feat)
+
+        iter_order = self.modality_order if include_missing_tokens else tuple(present_items.keys())
+        for mod in iter_order:
+            feat = present_items.get(mod)
+            if feat is not None and mod not in dropped:
+                encoded = self.encode_modality(mod, feat)
+                present_modalities.append(mod)
+            elif include_missing_tokens:
+                idx = self._modality_idx(mod)
+                token = (self.missing_modality_emb.weight[idx] + self.modality_type_emb.weight[idx]).to(
+                    device=device, dtype=dtype
+                )
+                encoded = token.view(1, 1, -1).expand(batch_size, 1, -1)
+                missing_modalities.append(mod)
+            else:
+                missing_modalities.append(mod)
+                continue
             seqs.append(encoded)
             slices[mod] = (cursor, cursor + encoded.shape[1])
             cursor += encoded.shape[1]
+
         x = torch.cat(seqs, dim=1)
         for blk in self.fusion_layers:
             x = blk(x)
@@ -164,6 +275,8 @@ class BrainstineFrontierMultimodalBridge(nn.Module):
             "fused_tokens": x,
             "shared_representation": pooled,
             "modality_slices": slices,
+            "present_modalities": present_modalities,
+            "missing_modalities": missing_modalities,
             "decoded_conditions": {k: dec(pooled) for k, dec in self.task_decoders.items()},
         }
 

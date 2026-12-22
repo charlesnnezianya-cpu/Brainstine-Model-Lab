@@ -130,7 +130,13 @@ class FrontierVideoUnderstanding(nn.Module):
         self.norm = RMSNorm(config.d_model, eps=config.norm_eps)
         self.motion_head = nn.Linear(config.d_model, 1, bias=True)
 
-    def forward(self, frame_features: torch.Tensor, audio_features: Optional[torch.Tensor] = None) -> Dict[str, torch.Tensor]:
+    def forward(
+        self,
+        frame_features: torch.Tensor,
+        audio_features: Optional[torch.Tensor] = None,
+        *,
+        frame_mask: Optional[torch.Tensor] = None,
+    ) -> Dict[str, torch.Tensor]:
         x = self.vis_proj(frame_features)
         b, t, _ = x.shape
         aud = self.aud_proj(audio_features) if audio_features is not None else None
@@ -144,12 +150,33 @@ class FrontierVideoUnderstanding(nn.Module):
             else:
                 x = blk(x, aud, cos, sin)
         x = self.norm(x)
+        if frame_mask is not None:
+            m = frame_mask.to(dtype=x.dtype).unsqueeze(-1)
+            vid_emb = (x * m).sum(dim=1) / m.sum(dim=1).clamp(min=1.0)
+        else:
+            vid_emb = x.mean(dim=1)
         motion_scores = torch.sigmoid(self.motion_head(x).squeeze(-1))
         return {
             "temporal_tokens": x,
-            "video_embedding": x.mean(dim=1),
+            "video_embedding": vid_emb,
+            "video_embedding_normalized": F.normalize(vid_emb.float(), dim=-1),
             "motion_scores": motion_scores,
         }
+
+    def temporal_order_contrastive_loss(
+        self,
+        frame_features: torch.Tensor,
+        audio_features: Optional[torch.Tensor] = None,
+        *,
+        margin: float = 0.1,
+    ) -> torch.Tensor:
+        """Train temporal representations to distinguish true frame order from reversed order."""
+        if frame_features.shape[1] < 2:
+            return frame_features.new_zeros(())
+        fwd = self.forward(frame_features, audio_features)
+        rev = self.forward(torch.flip(frame_features, dims=[1]), audio_features)
+        cos_sim = F.cosine_similarity(fwd["video_embedding"].float(), rev["video_embedding"].float(), dim=-1)
+        return F.relu(cos_sim - (1.0 - margin)).mean()
 
     def count_parameters(self) -> int:
         return sum(p.numel() for p in self.parameters())
@@ -353,7 +380,18 @@ class FrontierVideoDiT(nn.Module):
                 x = blk(x, text_ctx=txt, cond_bias=cond_bias, cos_t=cos_t, sin_t=sin_t)
         return self._unpatchify(self.out_proj(self.final_norm(x)), gt, gh, gw)
 
-    def flow_matching_loss(self, clean_video: torch.Tensor, text_embeddings: torch.Tensor, temporal_weight: float = 0.1) -> torch.Tensor:
+    def flow_matching_loss(
+        self,
+        clean_video: torch.Tensor,
+        text_embeddings: torch.Tensor,
+        temporal_weight: float = 0.1,
+        *,
+        cond_drop_prob: float = 0.0,
+    ) -> torch.Tensor:
+        if cond_drop_prob > 0.0:
+            keep = (torch.rand(clean_video.shape[0], device=text_embeddings.device) >= cond_drop_prob).to(dtype=text_embeddings.dtype)
+            view_shape = (clean_video.shape[0],) + (1,) * (text_embeddings.ndim - 1)
+            text_embeddings = text_embeddings * keep.view(view_shape)
         noise = torch.randn_like(clean_video)
         t = torch.rand(clean_video.shape[0], device=clean_video.device, dtype=clean_video.dtype)
         tv = t.view(-1, 1, 1, 1, 1)
@@ -364,6 +402,42 @@ class FrontierVideoDiT(nn.Module):
         if clean_video.shape[2] > 1 and temporal_weight > 0.0:
             mse = mse + temporal_weight * F.mse_loss((pred_v[:, :, 1:] - pred_v[:, :, :-1]).float(), (target_v[:, :, 1:] - target_v[:, :, :-1]).float())
         return mse
+
+    @torch.no_grad()
+    def sample_video(
+        self,
+        text_embeddings: torch.Tensor,
+        *,
+        latent_shape: Tuple[int, int, int, int, int],
+        num_steps: int = 8,
+        cfg_scale: float = 1.0,
+        sampler: str = "euler",  # "euler" | "heun"
+        seed: Optional[int] = None,
+    ) -> torch.Tensor:
+        """Generate video latent trajectories via Euler or Heun flow ODE with optional CFG."""
+        gen = torch.Generator(device=text_embeddings.device)
+        if seed is not None:
+            gen.manual_seed(seed)
+        x = torch.randn(latent_shape, device=text_embeddings.device, dtype=text_embeddings.dtype, generator=gen)
+        steps = max(1, int(num_steps))
+        dt = 1.0 / steps
+
+        def _vel(z: torch.Tensor, t_scalar: float) -> torch.Tensor:
+            t_vec = torch.full((latent_shape[0],), t_scalar * 1000.0, device=z.device, dtype=z.dtype)
+            v_c = self.forward(z, t_vec, text_embeddings)
+            if cfg_scale <= 1.0:
+                return v_c
+            v_u = self.forward(z, t_vec, torch.zeros_like(text_embeddings))
+            return v_u + cfg_scale * (v_c - v_u)
+
+        for i in range(steps):
+            v1 = _vel(x, i * dt)
+            if sampler == "heun" and i < steps - 1:
+                v2 = _vel(x + dt * v1, (i + 1) * dt)
+                x = x + 0.5 * dt * (v1 + v2)
+            else:
+                x = x + dt * v1
+        return x
 
     def count_parameters(self) -> int:
         return sum(p.numel() for p in self.parameters())

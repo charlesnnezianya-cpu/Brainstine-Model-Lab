@@ -176,41 +176,229 @@ async function startServer() {
     });
   });
 
-  app.get("/api/readiness", async (req, res) => {
+  const readJsonIfExists = (filePath: string): any | null => {
+    if (!fs.existsSync(filePath)) return null;
+    try {
+      return JSON.parse(fs.readFileSync(filePath, "utf-8"));
+    } catch {
+      return null;
+    }
+  };
+
+  const getVerifiedCorpusSummary = () => {
+    const corpusManifestPath = path.join(__dirname, "data", "corpus_v2_20m", "corpus_manifest.json");
+    const shardsManifestPath = path.join(__dirname, "data", "corpus_v2_20m", "shards", "manifest.json");
+    const cm = readJsonIfExists(corpusManifestPath);
+    const sm = readJsonIfExists(shardsManifestPath);
+    const trainTokens = Number(cm?.verified_on_disk_train_tokens_v3_shards ?? sm?.total_train_tokens ?? 0);
+    const valTokens = Number(cm?.verified_on_disk_val_tokens_v3 ?? sm?.total_val_tokens ?? 0);
+    const testTokens = Number(cm?.verified_on_disk_test_tokens_v3 ?? sm?.total_test_tokens ?? 0);
+    const trainDocs = Number(cm?.verified_on_disk_train_docs ?? sm?.train_documents ?? 0);
+    const subjectsCovered = Number(cm?.subjects_covered ?? 0);
+    const trainShards = Array.isArray(sm?.splits?.train) ? sm.splits.train.length : 0;
+    const valShards = Array.isArray(sm?.splits?.val) ? sm.splits.val.length : 0;
+    const testShards = Array.isArray(sm?.splits?.test) ? sm.splits.test.length : 0;
+    return {
+      snapshot_id: "corpus_v2_20m",
+      verified_on_disk: Boolean(cm?.shard_validation_valid && trainTokens > 0),
+      train_docs: trainDocs,
+      train_tokens_v3_shards: trainTokens,
+      val_tokens_v3: valTokens,
+      test_tokens_v3: testTokens,
+      subjects_covered: subjectsCovered,
+      cross_split_overlap: Number(cm?.cross_split_overlap ?? -1),
+      shards: {
+        train: trainShards,
+        val: valShards,
+        test: testShards,
+        total: trainShards + valShards + testShards,
+      },
+      tokenizer_v3_path: "data/corpus_phase10/tokenizer_v3.json",
+      tokenizer_v4_experimental_present: fs.existsSync(path.join(__dirname, "data", "corpus_v2_20m", "tokenizer_v4.json")),
+    };
+  };
+
+  const getRegistryPayload = () => {
+    const registryPath = path.join(__dirname, "docs", "FRONTIER_MULTIMODAL_REGISTRY.json");
+    const raw = readJsonIfExists(registryPath);
+    const modelsMap: Record<string, any> = raw?.models && typeof raw.models === "object" ? raw.models : {};
+    const enrichedModels = Object.fromEntries(
+      Object.entries(modelsMap).map(([id, spec]) => {
+        const ckpt = typeof spec?.checkpoint_path === "string" && spec.checkpoint_path.trim()
+          ? path.resolve(__dirname, spec.checkpoint_path)
+          : null;
+        const ckptExists = Boolean(ckpt && fs.existsSync(ckpt));
+        return [
+          id,
+          {
+            ...spec,
+            checkpoint_exists: ckptExists,
+            trained: ckptExists,
+          },
+        ];
+      })
+    );
+    const starterCkptExists = Boolean(activeCheckpointPath && fs.existsSync(activeCheckpointPath));
+    return {
+      manifest_version: raw?.manifest_version || "brainstine_frontier_multimodal_registry_v1",
+      total_frontier_models: Object.keys(enrichedModels).length,
+      total_unique_parameters_across_8_models: Number(raw?.total_unique_parameters_across_8_models ?? 0),
+      shared_components_double_counted: Boolean(raw?.shared_components_double_counted ?? false),
+      any_frontier_model_trained: Object.values(enrichedModels).some((m: any) => Boolean(m.trained)),
+      base_language_models: {
+        brainstine_lm_v1: {
+          model_id: "brainstine_lm_v1",
+          display_name: "Brainstine Starter Decoder Transformer (v0.6.0)",
+          total_params: 5853184,
+          checkpoint_path: activeCheckpointPath,
+          checkpoint_exists: starterCkptExists,
+          loaded_in_runtime: pythonServerReady,
+          trained: starterCkptExists,
+        },
+        brainstine_lm_v2_4b: {
+          model_id: "brainstine_lm_v2_4b",
+          display_name: "Brainstine Dense LM (4B)",
+          total_params: 3942894080,
+          checkpoint_path: null,
+          checkpoint_exists: false,
+          loaded_in_runtime: false,
+          trained: false,
+        },
+      },
+      models: enrichedModels,
+      memory_estimates_4k_ctx: raw?.memory_estimates_4k_ctx || {},
+      corpus_verified: getVerifiedCorpusSummary(),
+    };
+  };
+
+  app.get("/api/readiness", async (_req, res) => {
     const kbExists = fs.existsSync(knowledgeDbPath);
+    let kbStats: any = null;
+    if (kbExists) {
+      try {
+        kbStats = await runKnowledgeCli(["stats"]);
+      } catch {
+        kbStats = null;
+      }
+    }
+    const kbDocCount = Number(kbStats?.document_count ?? 0);
+    const kbReady = kbExists && kbDocCount > 0 && kbStats?.fts_in_sync !== false;
+    const corpus = getVerifiedCorpusSummary();
+
     const pyResp = await fetchPythonServer("/readiness");
     if (pyResp && pyResp.ok) {
       const pyReady = await pyResp.json();
       return res.json({
         ...pyReady,
         neural_checkpoint_online: Boolean(pyReady.model_loaded),
-        knowledge_engine_ready: kbExists,
+        knowledge_engine_ready: kbReady,
+        knowledge_document_count: kbDocCount,
         knowledge_db: knowledgeDbPath,
+        corpus_verified_train_tokens: corpus.train_tokens_v3_shards,
       });
     }
     res.json({
-      status: kbExists ? "ready" : "degraded",
+      status: kbReady ? "ready" : "degraded",
       model_loaded: false,
       neural_checkpoint_online: false,
       checkpoint_available_on_disk: Boolean(activeCheckpointPath && fs.existsSync(activeCheckpointPath)),
-      knowledge_engine_ready: kbExists,
+      knowledge_engine_ready: kbReady,
+      knowledge_document_count: kbDocCount,
+      knowledge_fts_in_sync: kbStats ? Boolean(kbStats.fts_in_sync) : false,
       knowledge_db: knowledgeDbPath,
+      corpus_verified_train_tokens: corpus.train_tokens_v3_shards,
+      corpus_subjects_covered: corpus.subjects_covered,
+      frontier_models_registered: 8,
+      frontier_models_trained: 0,
       provider: "brainstine-internal-knowledge-engine",
       parameter_count: 5853184,
       vocab_size: 4096,
       checkpoint: activeCheckpointPath,
       architecture: "pre_norm_layernorm + learned_pos + mha + gelu + tied_embeddings",
-      note: "No .pt neural checkpoint loaded in runtime; serving grounded extractive answers via Brainstine's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine.",
+      note: kbReady
+        ? `No .pt neural checkpoint loaded in runtime; serving grounded extractive answers via Brainstine's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine (${kbDocCount} documents).`
+        : "No .pt neural checkpoint loaded and Knowledge DB is missing or empty.",
     });
   });
 
-  app.get("/api/providers", (req, res) => {
+  app.get("/api/models/registry", (_req, res) => {
+    res.json(getRegistryPayload());
+  });
+
+  app.get("/api/capabilities/matrix", async (_req, res) => {
+    let kbDocs = 0;
+    try {
+      const kbStats: any = await runKnowledgeCli(["stats"]);
+      kbDocs = Number(kbStats?.document_count ?? kbStats?.docs ?? 0);
+    } catch {
+      kbDocs = 0;
+    }
+
+    const readJsonSafe = (relPath: string): any => {
+      try {
+        const full = path.join(process.cwd(), relPath);
+        if (!fs.existsSync(full)) return null;
+        return JSON.parse(fs.readFileSync(full, "utf-8"));
+      } catch {
+        return null;
+      }
+    };
+
+    const baseline = readJsonSafe("data/advancement_baseline_v1.json");
+    const reasoningManifest = readJsonSafe("data/reasoning_suite_v1/manifest.json");
+    const registry = getRegistryPayload();
+    const reasoningCounts: Record<string, number> = {};
+    if (reasoningManifest?.splits) {
+      for (const [split, info] of Object.entries<any>(reasoningManifest.splits)) {
+        reasoningCounts[split] = Number(info?.item_count ?? 0);
+      }
+    }
+
+    const matrix = baseline?.capability_matrix;
+    const stageGates = baseline?.stage_a_to_h_gates;
+    const modalities = Array.isArray(matrix?.modalities)
+      ? matrix.modalities.map((m: any) =>
+          m.modality === "language"
+            ? {
+                ...m,
+                mode: m.neural_trained ? "neural_trained" : kbDocs > 0 ? "retrieval_grounded" : "unavailable",
+                status: m.neural_trained ? "ready" : kbDocs > 0 ? "hybrid_kb_only" : "untrained_unavailable",
+                honest_note: m.neural_trained
+                  ? m.honest_note
+                  : `Neural LM weights not yet trained (${kbDocs} verified KB docs serve grounded retrieval answers).`,
+              }
+            : m
+        )
+      : [];
+
+    res.json({
+      schema_version: "brainstine_capability_matrix_v1",
+      external_ai_apis_used: false,
+      checkpoints_present: Boolean(pythonServerReady || registry?.any_frontier_model_trained),
+      kb_docs: kbDocs,
+      reasoning_suite_counts: reasoningCounts,
+      neural_trained_count: modalities.filter((m: any) => Boolean(m.neural_trained)).length,
+      total_modalities: modalities.length,
+      modalities,
+      stage_a_to_h: stageGates
+        ? {
+            passed_count: stageGates.passed_count,
+            blocked_count: stageGates.blocked_count,
+            next_runnable_stage: stageGates.next_runnable_stage,
+            stages: Object.values(stageGates.stages || {}),
+          }
+        : null,
+      tokenizer_packing_baseline: baseline?.tokenizer_and_packing_on_reasoning_train ?? null,
+    });
+  });
+
+  app.get("/api/providers", (_req, res) => {
     res.json({
       providers: [
         {
           id: "brainstine",
-          name: "Brainstine Independent Transformer + Knowledge Engine (v0.6.0)",
-          description: "Independently developed decoder-only Transformer with grounded local SQLite Knowledge Engine. Zero external pretrained weights.",
+          name: "Brainstine Local Engine (Knowledge Engine + Neural Spec v0.6.0)",
+          description: "Independently developed architecture specs plus grounded local SQLite Knowledge Engine. Zero external pretrained weights.",
           is_default: true,
           capabilities: ["chat", "tutor", "summarizer", "quiz", "reasoning"],
         },
@@ -225,7 +413,7 @@ async function startServer() {
     });
   });
 
-  app.get("/api/model/info", async (req, res) => {
+  app.get("/api/model/info", async (_req, res) => {
     let kbStats: any = null;
     try {
       kbStats = await runKnowledgeCli(["stats"]);
@@ -233,23 +421,16 @@ async function startServer() {
       kbStats = null;
     }
 
-    let manifestInfo: any = null;
-    const p19ManifestPath = path.join(__dirname, "data", "corpus_phase19_v1", "shards", "manifest.json");
-    if (fs.existsSync(p19ManifestPath)) {
-      try {
-        manifestInfo = JSON.parse(fs.readFileSync(p19ManifestPath, "utf-8"));
-      } catch {
-        manifestInfo = null;
-      }
-    }
-
-    const trainTok = manifestInfo?.total_train_tokens ? Number(manifestInfo.total_train_tokens).toLocaleString("en-US") : "unverified";
-    const trainDocs = manifestInfo?.train_documents ?? "unknown";
-    const valTok = manifestInfo?.total_val_tokens ? Number(manifestInfo.total_val_tokens).toLocaleString("en-US") : "unknown";
+    const corpus = getVerifiedCorpusSummary();
+    const registry = getRegistryPayload();
+    const trainTok = corpus.train_tokens_v3_shards > 0 ? corpus.train_tokens_v3_shards.toLocaleString("en-US") : "unverified";
+    const valTok = corpus.val_tokens_v3 > 0 ? corpus.val_tokens_v3.toLocaleString("en-US") : "unverified";
+    const testTok = corpus.test_tokens_v3 > 0 ? corpus.test_tokens_v3.toLocaleString("en-US") : "unverified";
 
     res.json({
-      model_name: "Brainstine Decoder Transformer",
+      model_name: "Brainstine Decoder Transformer (Starter Spec v0.6.0)",
       version: "0.6.0",
+      model_loaded: pythonServerReady,
       checkpoint_loaded: pythonServerReady,
       checkpoint_path: activeCheckpointPath,
       architecture_spec: {
@@ -265,13 +446,20 @@ async function startServer() {
         d_ff: 1024,
         parameter_count: 5853184,
       },
+      frontier_registry_summary: {
+        registered_models: registry.total_frontier_models,
+        total_unique_parameters: registry.total_unique_parameters_across_8_models,
+        any_frontier_model_trained: registry.any_frontier_model_trained,
+        endpoint: "/api/models/registry",
+      },
+      verified_corpus: corpus,
       training_status: {
-        pretraining_corpus: `Phase 19 snapshot (${trainDocs} train docs, ${trainTok} verified unique train tokens; ${valTok} val tokens)`,
+        pretraining_corpus: `${corpus.snapshot_id} verified on disk (${corpus.train_docs.toLocaleString("en-US")} train docs, ${trainTok} V3 shard train tokens across ${corpus.subjects_covered}/49 subjects; ${valTok} val, ${testTok} test; ${corpus.shards.total} valid shards)`,
         instruction_sft: pythonServerReady
           ? `Live checkpoint loaded from ${activeCheckpointPath}`
-          : "No neural .pt checkpoint loaded in this environment (Knowledge Engine active)",
-        best_val_loss: "See Phase 20 neural evaluation report",
-        best_perplexity: "See Phase 20 neural evaluation report",
+          : "No neural .pt checkpoint loaded in this environment (Knowledge Engine active; 0/8 frontier models trained)",
+        best_val_loss: "N/A (no checkpoint present on disk)",
+        best_perplexity: "N/A (no checkpoint present on disk)",
       },
       knowledge_db_stats: kbStats,
     });
@@ -304,6 +492,44 @@ async function startServer() {
       const startedAt = Date.now();
       const taskType = typeof req.body?.task_type === "string" ? req.body.task_type : "chat";
 
+      // 0. Explicit truthful refusal for untrained neural-only or multimodal generation/understanding requests
+      const untrainedModalities = new Set(["vision", "image_generation", "audio", "video", "cross_modal"]);
+      if (untrainedModalities.has(taskType)) {
+        const msg = `Brainstine's independent neural '${taskType}' model is architecturally implemented and upgraded, but not yet trained on real licensed media data with GPU compute (0/7 neural modalities trained). No external AI API fallback was used.`;
+        return res.json({
+          status: "unavailable",
+          provider: "brainstine",
+          model: "brainstine-capability-router-v1",
+          response_source: "modality_untrained_unavailable",
+          requested_modality: taskType,
+          neural_checkpoint_online: false,
+          model_used: false,
+          external_ai_apis_used: false,
+          original_query: prompt.trim(),
+          normalized_query: prompt.trim(),
+          latency_ms: Date.now() - startedAt,
+          text: msg,
+          reply: msg,
+        });
+      }
+      if ((taskType === "raw_neural" || use_neural_only === true) && !pythonServerReady) {
+        const msg = "No trained Brainstine neural .pt checkpoint is loaded in this runtime, so neural-only generation is currently unavailable. Disable neural-only mode to query Brainstine's verified local Knowledge Engine.";
+        return res.json({
+          status: "unavailable",
+          provider: "brainstine",
+          model: "brainstine-capability-router-v1",
+          response_source: "modality_untrained_unavailable",
+          neural_checkpoint_online: false,
+          model_used: false,
+          external_ai_apis_used: false,
+          original_query: prompt.trim(),
+          normalized_query: prompt.trim(),
+          latency_ms: Date.now() - startedAt,
+          text: msg,
+          reply: msg,
+        });
+      }
+
       // 1. Explicit raw neural generation only when requested and neural server is online
       if ((taskType === "raw_neural" || use_neural_only === true) && pythonServerReady) {
         const pyResp = await fetchPythonServer("/v1/generate", {
@@ -324,9 +550,11 @@ async function startServer() {
             status: "success",
             provider: "brainstine",
             model: "brainstine-decoder-transformer-v0.6.0",
+            response_source: "neural_language_model",
             checkpoint_path: activeCheckpointPath,
             neural_checkpoint_online: true,
             model_used: true,
+            external_ai_apis_used: false,
             original_query: prompt.trim(),
             normalized_query: prompt.trim(),
             ...pyData,
@@ -342,9 +570,11 @@ async function startServer() {
             status: "success",
             provider: "brainstine",
             model: "brainstine-local-intelligence-v2.0",
+            response_source: "retrieval_grounded",
             checkpoint_path: activeCheckpointPath,
             neural_checkpoint_online: pythonServerReady,
             model_used: false,
+            external_ai_apis_used: false,
             original_query: prompt.trim(),
             normalized_query: prompt.trim(),
             latency_ms: Date.now() - startedAt,
@@ -370,6 +600,11 @@ async function startServer() {
         const textOut = isVisual
           ? `${kbResult.visual_plan.honest_disclosure}\n\nPrepared instruction:\n${kbResult.visual_plan.structured_prompt}`
           : String(kbResult.task_formatted_answer || kbResult.answer || "No grounded evidence found.");
+        const responseSource = isVisual
+          ? "visual_plan_no_backend"
+          : kbResult?.model_used
+          ? "hybrid"
+          : "retrieval_grounded";
 
         return res.json({
           status: "success",
@@ -377,9 +612,11 @@ async function startServer() {
           model: pythonServerReady
             ? "brainstine-hybrid-knowledge-plus-checkpoint"
             : "brainstine-knowledge-engine-v2.0",
+          response_source: responseSource,
           checkpoint_path: pythonServerReady ? activeCheckpointPath : null,
           neural_checkpoint_online: pythonServerReady,
           model_used: Boolean(kbResult?.model_used),
+          external_ai_apis_used: false,
           original_query: kbResult?.original_query || prompt.trim(),
           normalized_query: kbResult?.normalized_query || prompt.trim(),
           answer_mode: isVisual ? "visual_plan_no_backend" : kbResult?.answer_mode,

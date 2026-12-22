@@ -6,7 +6,7 @@ and BrainstineLMv2 4B (3,942,894,080 params) completely untouched:
   A. FrontierDenseLM (`dense_70b()`):
      - 80 layers, d_model=8,192, n_heads=64 (d_head=128), n_kv_heads=8 (GQA)
      - SwiGLU FFN d_ff=28,672, RMSNorm, RoPE, vocab=131,072, ctx=131,072
-     - Untied input/output embeddings -> exact 70,602,383,360 parameters
+     - Untied input/output embeddings -> exact 70,599,843,840 parameters
 
   B. FrontierMoELM (`moe_200b_64e_8a()`):
      - 80 layers, 64 routed experts, 8 active experts per token,
@@ -59,6 +59,25 @@ class SwiGLU(nn.Module):
         return self.down_proj(F.silu(self.gate_proj(x)) * self.up_proj(x))
 
 
+def build_doc_causal_mask(doc_ids: torch.Tensor) -> torch.Tensor:
+    """Build boolean attention mask (B, 1, T, T) enforcing causal AND same-document attention.
+
+    True = allowed to attend, False = masked out. Prevents cross-document bleed inside
+    packed multi-document training sequences. Tokens with doc_id < 0 (padding) cannot
+    be attended to by valid tokens, while pad query rows self-attend on the diagonal
+    so SDPA softmax never encounters an all-False row (which produces NaN gradients).
+    """
+    b, t = doc_ids.shape
+    pos = torch.arange(t, device=doc_ids.device)
+    causal = pos.unsqueeze(1) >= pos.unsqueeze(0)  # (T, T)
+    same_doc = (doc_ids.unsqueeze(2) == doc_ids.unsqueeze(1)) & (doc_ids.unsqueeze(1) >= 0)  # (B, T, T)
+    mask = causal.unsqueeze(0) & same_doc
+    pad_query = (doc_ids < 0).unsqueeze(2)  # (B, T, 1)
+    eye = torch.eye(t, device=doc_ids.device, dtype=torch.bool).unsqueeze(0)  # (1, T, T)
+    mask = mask | (pad_query & eye)
+    return mask.unsqueeze(1)  # (B, 1, T, T)
+
+
 class FrontierGQAttention(nn.Module):
     """Causal Grouped-Query Attention with RoPE, SDPA, and optional KV cache."""
 
@@ -95,6 +114,7 @@ class FrontierGQAttention(nn.Module):
         sin: torch.Tensor,
         *,
         kv_cache: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
+        attn_mask: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, Optional[Tuple[torch.Tensor, torch.Tensor]]]:
         b, t, _ = x.shape
         q = self.q_proj(x).view(b, t, self.n_heads, self.d_head).transpose(1, 2)
@@ -113,16 +133,24 @@ class FrontierGQAttention(nn.Module):
         else:
             k_exp, v_exp = k, v
 
-        is_causal = (t > 1) and (kv_cache is None or kv_cache[0].shape[2] == 0)
+        is_causal = (attn_mask is None) and (t > 1) and (kv_cache is None or kv_cache[0].shape[2] == 0)
         if self.use_sdpa and hasattr(F, "scaled_dot_product_attention"):
-            y = F.scaled_dot_product_attention(q, k_exp, v_exp, is_causal=is_causal)
+            y = F.scaled_dot_product_attention(q, k_exp, v_exp, attn_mask=attn_mask, is_causal=is_causal)
+            if attn_mask is not None:
+                y = torch.nan_to_num(y, nan=0.0)
         else:
             scale = 1.0 / math.sqrt(self.d_head)
             scores = torch.matmul(q, k_exp.transpose(-2, -1)) * scale
-            if is_causal:
+            if attn_mask is not None:
+                if attn_mask.dtype == torch.bool:
+                    scores = scores.masked_fill(~attn_mask, float("-inf"))
+                else:
+                    scores = scores + attn_mask
+            elif is_causal:
                 mask = torch.triu(torch.ones((t, k_exp.shape[2]), device=x.device, dtype=torch.bool), diagonal=1)
                 scores = scores.masked_fill(mask, float("-inf"))
             attn = F.softmax(scores.float(), dim=-1).to(dtype=q.dtype)
+            attn = torch.nan_to_num(attn, nan=0.0)
             y = torch.matmul(attn, v_exp)
 
         return self.o_proj(y.transpose(1, 2).contiguous().view(b, t, self.d_model)), new_cache
@@ -215,7 +243,7 @@ class FrontierDenseConfig:
 
     @classmethod
     def dev_medium(cls, *, vocab_size: int = 4096, context_length: int = 256) -> "FrontierDenseConfig":
-        """Intermediate scaled Dense model (~12.4M params, 8L/384D, GQA 8Q/2KV) — NOT 70B."""
+        """Intermediate scaled Dense model (13,965,696 params @ V=4096, 8L/384D, GQA 8Q/2KV) — NOT 70B."""
         return cls(
             architecture_version="brainstine_dense_dev_medium_v1",
             vocab_size=vocab_size,
@@ -231,7 +259,7 @@ class FrontierDenseConfig:
 
     @classmethod
     def colab_125m(cls, *, vocab_size: int = 4096, context_length: int = 1024) -> "FrontierDenseConfig":
-        """Free Colab GPU intermediate Dense tier (~109M params, 12L/768D, GQA 12Q/4KV) — NOT 70B."""
+        """Free Colab GPU intermediate Dense tier (78,662,400 params @ V=4096, 12L/768D, GQA 12Q/4KV) — NOT 70B."""
         return cls(
             architecture_version="brainstine_dense_colab_125m_v1",
             vocab_size=vocab_size,
@@ -251,9 +279,10 @@ def _apply_decoding_constraints(
     generated_so_far: torch.Tensor,
     *,
     repetition_penalty: float = 1.0,
+    frequency_penalty: float = 0.0,
     no_repeat_ngram_size: int = 0,
 ) -> torch.Tensor:
-    """Apply sign-aware repetition penalty and exact n-gram blocking."""
+    """Apply sign-aware repetition penalty, count-based frequency penalty, and exact n-gram blocking."""
     out = logits.clone()
     b = out.shape[0]
     if repetition_penalty > 1.0:
@@ -261,6 +290,10 @@ def _apply_decoding_constraints(
             uniq = torch.unique(generated_so_far[i])
             vals = out[i, uniq]
             out[i, uniq] = torch.where(vals > 0, vals / repetition_penalty, vals * repetition_penalty)
+    if frequency_penalty > 0.0:
+        for i in range(b):
+            uniq, counts = torch.unique(generated_so_far[i], return_counts=True)
+            out[i, uniq] = out[i, uniq] - frequency_penalty * counts.to(dtype=out.dtype)
     if no_repeat_ngram_size >= 2 and generated_so_far.shape[1] >= no_repeat_ngram_size:
         n = no_repeat_ngram_size
         for i in range(b):
@@ -284,12 +317,14 @@ def _sample_next_token(
     top_k: int = 0,
     top_p: float = 1.0,
     repetition_penalty: float = 1.0,
+    frequency_penalty: float = 0.0,
     no_repeat_ngram_size: int = 0,
 ) -> torch.Tensor:
     adj = _apply_decoding_constraints(
         logits.float(),
         generated_so_far,
         repetition_penalty=repetition_penalty,
+        frequency_penalty=frequency_penalty,
         no_repeat_ngram_size=no_repeat_ngram_size,
     )
     if temperature <= 0.0:
@@ -392,8 +427,9 @@ class FrontierDenseBlock(nn.Module):
         sin: torch.Tensor,
         *,
         kv_cache: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
+        attn_mask: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, Optional[Tuple[torch.Tensor, torch.Tensor]]]:
-        h, new_cache = self.attn(self.attn_norm(x), cos, sin, kv_cache=kv_cache)
+        h, new_cache = self.attn(self.attn_norm(x), cos, sin, kv_cache=kv_cache, attn_mask=attn_mask)
         x = x + h
         x = x + self.ffn(self.ffn_norm(x))
         return x, new_cache
@@ -427,6 +463,8 @@ class FrontierDenseLM(nn.Module):
         *,
         position_offset: int = 0,
         kv_caches: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
+        doc_ids: Optional[torch.Tensor] = None,
+        label_smoothing: float = 0.0,
     ) -> Dict[str, Any]:
         b, t = input_ids.shape
         if position_offset + t > self.config.context_length:
@@ -437,6 +475,7 @@ class FrontierDenseLM(nn.Module):
         )
         cos = cos_full[:, :, position_offset : position_offset + t, :]
         sin = sin_full[:, :, position_offset : position_offset + t, :]
+        attn_mask = build_doc_causal_mask(doc_ids) if (doc_ids is not None and kv_caches is None) else None
 
         use_ckpt = self.config.gradient_checkpointing and self.training and kv_caches is None
         new_caches: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = [] if kv_caches is not None else None
@@ -444,21 +483,27 @@ class FrontierDenseLM(nn.Module):
             cache_i = kv_caches[idx] if kv_caches is not None else None
             if use_ckpt:
                 def _fn(h: torch.Tensor, _l: FrontierDenseBlock = layer) -> torch.Tensor:
-                    out_h, _ = _l(h, cos, sin, kv_cache=None)
+                    out_h, _ = _l(h, cos, sin, kv_cache=None, attn_mask=attn_mask)
                     return out_h
                 x = grad_checkpoint(_fn, x, use_reentrant=False)
             else:
-                x, nc = layer(x, cos, sin, kv_cache=cache_i)
+                x, nc = layer(x, cos, sin, kv_cache=cache_i, attn_mask=attn_mask)
                 if new_caches is not None and nc is not None:
                     new_caches.append(nc)
 
         logits = self.lm_head(self.norm(x))
         loss: Optional[torch.Tensor] = None
         if targets is not None:
+            shift_targets = targets[:, 1:].contiguous()
+            if doc_ids is not None:
+                # Never predict across a document boundary inside a packed sequence
+                cross_doc = (doc_ids[:, 1:] != doc_ids[:, :-1]) | (doc_ids[:, 1:] < 0)
+                shift_targets = shift_targets.masked_fill(cross_doc, self.config.pad_token_id)
             loss = F.cross_entropy(
-                logits[:, :-1, :].contiguous().view(-1, self.config.vocab_size),
-                targets[:, 1:].contiguous().view(-1),
+                logits[:, :-1, :].contiguous().view(-1, self.config.vocab_size).float(),
+                shift_targets.view(-1),
                 ignore_index=self.config.pad_token_id,
+                label_smoothing=label_smoothing,
             )
         return {"logits": logits, "loss": loss, "kv_caches": new_caches}
 
@@ -472,21 +517,23 @@ class FrontierDenseLM(nn.Module):
         top_k: int = 0,
         top_p: float = 1.0,
         repetition_penalty: float = 1.0,
+        frequency_penalty: float = 0.0,
         no_repeat_ngram_size: int = 0,
         stop_on_eos: bool = True,
     ) -> torch.Tensor:
         self.eval()
         out = input_ids.clone()
+        ctx_in = out[:, -self.config.context_length :]
         empty_caches = [
             (
-                torch.empty((out.shape[0], self.config.n_kv_heads, 0, self.config.d_head), device=out.device, dtype=self.tok_emb.weight.dtype),
-                torch.empty((out.shape[0], self.config.n_kv_heads, 0, self.config.d_head), device=out.device, dtype=self.tok_emb.weight.dtype),
+                torch.empty((ctx_in.shape[0], self.config.n_kv_heads, 0, self.config.d_head), device=ctx_in.device, dtype=self.tok_emb.weight.dtype),
+                torch.empty((ctx_in.shape[0], self.config.n_kv_heads, 0, self.config.d_head), device=ctx_in.device, dtype=self.tok_emb.weight.dtype),
             )
             for _ in self.layers
         ]
-        res = self.forward(out, position_offset=0, kv_caches=empty_caches)
+        res = self.forward(ctx_in, position_offset=0, kv_caches=empty_caches)
         caches = res["kv_caches"]
-        pos = out.shape[1]
+        pos = ctx_in.shape[1]
         logits = res["logits"][:, -1, :]
         eos_id = self.config.eos_token_id
         for _ in range(max_new_tokens):
@@ -497,6 +544,7 @@ class FrontierDenseLM(nn.Module):
                 top_k=top_k,
                 top_p=top_p,
                 repetition_penalty=repetition_penalty,
+                frequency_penalty=frequency_penalty,
                 no_repeat_ngram_size=no_repeat_ngram_size,
             )
             out = torch.cat([out, next_tok], dim=1)
@@ -562,6 +610,7 @@ class FrontierMoEConfig:
     d_ff_expert: int = 3_120
     tie_weights: bool = True
     aux_loss_coef: float = 0.01
+    z_loss_coef: float = 0.0
     norm_eps: float = 1e-5
     rope_theta: float = 500_000.0
     pad_token_id: int = 0
@@ -668,7 +717,7 @@ class FrontierMoEConfig:
         context_length: int = 256,
         n_active_experts: int = 5,
     ) -> "FrontierMoEConfig":
-        """Intermediate Sparse MoE (~14.3M total / ~5.2M active with 16E/5A) — NOT 200B."""
+        """Intermediate Sparse MoE (17,100,032 total / 7,367,936 active @ 16E/5A, V=4096) — NOT 200B."""
         return cls(
             architecture_version=f"brainstine_moe_dev_medium_16e_{n_active_experts}a_v1",
             vocab_size=vocab_size,
@@ -748,6 +797,10 @@ class SparseMoELayer(nn.Module):
         p_i = router_probs.mean(dim=0)
         aux_loss = float(self.n_experts) * torch.sum(f_i * p_i)
 
+        # ST-MoE router z-loss prevents logit blowup during mixed-precision MoE training
+        z_loss = torch.logsumexp(router_logits.float(), dim=-1).pow(2).mean()
+        router_entropy = -(router_probs * router_probs.clamp(min=1e-9).log()).sum(dim=-1).mean()
+
         # Execute ONLY active experts on the exact tokens routed to them
         out = torch.zeros_like(flat_x)
         executed_experts = 0
@@ -770,8 +823,10 @@ class SparseMoELayer(nn.Module):
             "min_load": int(tokens_per_expert.min().item()),
             "max_load": int(tokens_per_expert.max().item()),
             "aux_loss": float(aux_loss.detach().item()),
+            "z_loss": float(z_loss.detach().item()),
+            "router_entropy": float(router_entropy.detach().item()),
         }
-        return out.reshape(b, t, d), aux_loss, stats
+        return out.reshape(b, t, d), aux_loss, z_loss, stats
 
 
 class FrontierMoEBlock(nn.Module):
@@ -782,12 +837,19 @@ class FrontierMoEBlock(nn.Module):
         self.ffn_norm = RMSNorm(cfg.d_model, eps=cfg.norm_eps)
         self.moe = SparseMoELayer(cfg)
 
-    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, Dict[str, Any]]:
-        h, _ = self.attn(self.attn_norm(x), cos, sin)
+    def forward(
+        self,
+        x: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        *,
+        attn_mask: Optional[torch.Tensor] = None,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, Any]]:
+        h, _ = self.attn(self.attn_norm(x), cos, sin, attn_mask=attn_mask)
         x = x + h
-        m_out, aux, stats = self.moe(self.ffn_norm(x))
+        m_out, aux, z_loss, stats = self.moe(self.ffn_norm(x))
         x = x + m_out
-        return x, aux, stats
+        return x, aux, z_loss, stats
 
 
 class FrontierMoELM(nn.Module):
@@ -809,44 +871,63 @@ class FrontierMoELM(nn.Module):
         if isinstance(module, (nn.Linear, nn.Embedding)):
             nn.init.normal_(module.weight, mean=0.0, std=self.config.init_std)
 
-    def forward(self, input_ids: torch.Tensor, targets: Optional[torch.Tensor] = None) -> Dict[str, Any]:
+    def forward(
+        self,
+        input_ids: torch.Tensor,
+        targets: Optional[torch.Tensor] = None,
+        *,
+        doc_ids: Optional[torch.Tensor] = None,
+        label_smoothing: float = 0.0,
+    ) -> Dict[str, Any]:
         b, t = input_ids.shape
         if t > self.config.context_length:
             raise ValueError(f"Sequence {t} exceeds context_length {self.config.context_length}.")
         x = self.tok_emb(input_ids)
         cos, sin = _compute_rope_cos_sin(t, self.config.d_head, self.config.rope_theta, x.device, x.dtype)
+        attn_mask = build_doc_causal_mask(doc_ids) if doc_ids is not None else None
 
         use_ckpt = self.config.gradient_checkpointing and self.training
         total_aux = x.new_zeros((), dtype=torch.float32)
+        total_z = x.new_zeros((), dtype=torch.float32)
         routing_stats: List[Dict[str, Any]] = []
         for layer in self.layers:
             if use_ckpt:
-                # Recompute block activations during backward while preserving routing statistics & aux loss
-                def _moe_fn(h: torch.Tensor, _l: FrontierMoEBlock = layer) -> Tuple[torch.Tensor, torch.Tensor]:
-                    yh, aux_l, _ = _l(h, cos, sin)
-                    return yh, aux_l
-                x, aux = grad_checkpoint(_moe_fn, x, use_reentrant=False)
+                # Recompute block activations during backward while preserving routing statistics & aux/z loss
+                def _moe_fn(h: torch.Tensor, _l: FrontierMoEBlock = layer) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+                    yh, aux_l, z_l, _ = _l(h, cos, sin, attn_mask=attn_mask)
+                    return yh, aux_l, z_l
+                x, aux, z_l = grad_checkpoint(_moe_fn, x, use_reentrant=False)
                 st = {"executed_experts": self.config.n_active_experts, "checkpointed": True}
             else:
-                x, aux, st = layer(x, cos, sin)
+                x, aux, z_l, st = layer(x, cos, sin, attn_mask=attn_mask)
             total_aux = total_aux + aux
+            total_z = total_z + z_l
             routing_stats.append(st)
 
+        n_l = float(max(1, len(self.layers)))
+        mean_aux = total_aux / n_l
+        mean_z = total_z / n_l
         logits = self.lm_head(self.norm(x))
         lm_loss: Optional[torch.Tensor] = None
         total_loss: Optional[torch.Tensor] = None
         if targets is not None:
+            shift_targets = targets[:, 1:].contiguous()
+            if doc_ids is not None:
+                cross_doc = (doc_ids[:, 1:] != doc_ids[:, :-1]) | (doc_ids[:, 1:] < 0)
+                shift_targets = shift_targets.masked_fill(cross_doc, self.config.pad_token_id)
             lm_loss = F.cross_entropy(
-                logits[:, :-1, :].contiguous().view(-1, self.config.vocab_size),
-                targets[:, 1:].contiguous().view(-1),
+                logits[:, :-1, :].contiguous().view(-1, self.config.vocab_size).float(),
+                shift_targets.view(-1),
                 ignore_index=self.config.pad_token_id,
+                label_smoothing=label_smoothing,
             )
-            total_loss = lm_loss + self.config.aux_loss_coef * (total_aux / float(max(1, len(self.layers))))
+            total_loss = lm_loss + self.config.aux_loss_coef * mean_aux + self.config.z_loss_coef * mean_z
 
         return {
             "logits": logits,
             "lm_loss": lm_loss,
-            "aux_loss": total_aux / float(max(1, len(self.layers))),
+            "aux_loss": mean_aux,
+            "z_loss": mean_z,
             "loss": total_loss,
             "routing_stats": routing_stats,
         }
@@ -861,6 +942,7 @@ class FrontierMoELM(nn.Module):
         top_k: int = 0,
         top_p: float = 1.0,
         repetition_penalty: float = 1.0,
+        frequency_penalty: float = 0.0,
         no_repeat_ngram_size: int = 0,
         stop_on_eos: bool = True,
     ) -> torch.Tensor:
@@ -877,6 +959,7 @@ class FrontierMoELM(nn.Module):
                 top_k=top_k,
                 top_p=top_p,
                 repetition_penalty=repetition_penalty,
+                frequency_penalty=frequency_penalty,
                 no_repeat_ngram_size=no_repeat_ngram_size,
             )
             out = torch.cat([out, next_tok], dim=1)

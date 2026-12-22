@@ -1,301 +1,565 @@
 {
-  "canonical_subjects_total": 49,
-  "canonical_subjects_covered_in_train": 49,
-  "missing_subjects": [],
-  "per_subject": {
-    "mathematics": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 97,
-      "train_tokens_v3": 375942,
-      "share_pct": 1.74
-    },
-    "statistics": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 134,
-      "train_tokens_v3": 440022,
-      "share_pct": 2.037
-    },
-    "physics": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 93,
-      "train_tokens_v3": 423425,
-      "share_pct": 1.96
-    },
-    "chemistry": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 135,
-      "train_tokens_v3": 401194,
-      "share_pct": 1.857
-    },
-    "biology": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 163,
-      "train_tokens_v3": 592448,
-      "share_pct": 2.743
-    },
-    "botany": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 144,
-      "train_tokens_v3": 439672,
-      "share_pct": 2.035
-    },
-    "zoology": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 156,
-      "train_tokens_v3": 507855,
-      "share_pct": 2.351
-    },
-    "astronomy": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 106,
-      "train_tokens_v3": 426157,
-      "share_pct": 1.973
-    },
-    "earth_science": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 94,
-      "train_tokens_v3": 396793,
-      "share_pct": 1.837
-    },
-    "environmental_science": {
-      "pillar": "fundamental_sciences",
-      "train_docs": 130,
-      "train_tokens_v3": 467059,
-      "share_pct": 2.162
-    },
-    "computer_science": {
-      "pillar": "technology_and_engineering",
-      "train_docs": 116,
-      "train_tokens_v3": 375308,
-      "share_pct": 1.737
-    },
-    "programming": {
-      "pillar": "technology_and_engineering",
-      "train_docs": 127,
-      "train_tokens_v3": 403980,
-      "share_pct": 1.87
-    },
-    "software_engineering": {
-      "pillar": "technology_and_engineering",
-      "train_docs": 148,
-      "train_tokens_v3": 401402,
-      "share_pct": 1.858
-    },
-    "artificial_intelligence": {
-      "pillar": "technology_and_engineering",
-      "train_docs": 109,
-      "train_tokens_v3": 443180,
-      "share_pct": 2.052
-    },
-    "machine_learning": {
-      "pillar": "technology_and_engineering",
-      "train_docs": 106,
-      "train_tokens_v3": 365177,
-      "share_pct": 1.691
-    },
-    "robotics": {
-      "pillar": "technology_and_engineering",
-      "train_docs": 134,
-      "train_tokens_v3": 440617,
-      "share_pct": 2.04
-    },
-    "electrical_engineering": {
-      "pillar": "technology_and_engineering",
-      "train_docs": 113,
-      "train_tokens_v3": 408775,
-      "share_pct": 1.892
-    },
-    "mechanical_engineering": {
-      "pillar": "technology_and_engineering",
-      "train_docs": 101,
-      "train_tokens_v3": 418951,
-      "share_pct": 1.939
-    },
-    "civil_engineering": {
-      "pillar": "technology_and_engineering",
-      "train_docs": 139,
-      "train_tokens_v3": 433693,
-      "share_pct": 2.008
-    },
-    "world_history": {
-      "pillar": "humanities_and_social_sciences",
-      "train_docs": 128,
-      "train_tokens_v3": 579180,
-      "share_pct": 2.681
-    },
-    "geography": {
-      "pillar": "humanities_and_social_sciences",
-      "train_docs": 90,
-      "train_tokens_v3": 377303,
-      "share_pct": 1.747
-    },
-    "economics": {
-      "pillar": "humanities_and_social_sciences",
-      "train_docs": 125,
-      "train_tokens_v3": 497592,
-      "share_pct": 2.304
-    },
-    "philosophy": {
-      "pillar": "humanities_and_social_sciences",
-      "train_docs": 190,
-      "train_tokens_v3": 783761,
-      "share_pct": 3.628
-    },
-    "psychology": {
-      "pillar": "humanities_and_social_sciences",
-      "train_docs": 115,
-      "train_tokens_v3": 490625,
-      "share_pct": 2.271
-    },
-    "sociology": {
-      "pillar": "humanities_and_social_sciences",
-      "train_docs": 117,
-      "train_tokens_v3": 480665,
-      "share_pct": 2.225
-    },
-    "political_science": {
-      "pillar": "humanities_and_social_sciences",
-      "train_docs": 126,
-      "train_tokens_v3": 542606,
-      "share_pct": 2.512
-    },
-    "law_civics": {
-      "pillar": "humanities_and_social_sciences",
-      "train_docs": 99,
-      "train_tokens_v3": 406091,
-      "share_pct": 1.88
-    },
-    "business": {
-      "pillar": "practical_and_professional",
-      "train_docs": 91,
-      "train_tokens_v3": 300517,
-      "share_pct": 1.391
-    },
-    "entrepreneurship": {
-      "pillar": "practical_and_professional",
-      "train_docs": 125,
-      "train_tokens_v3": 427692,
-      "share_pct": 1.98
-    },
+  "generated_at_utc": "2026-12-22T11:50:06.352322+00:00",
+  "basis": "verified_on_disk_corpus_v2_20m_v3_shards",
+  "train_subjects_covered": 49,
+  "val_subjects_covered": 46,
+  "test_subjects_covered": 43,
+  "train": {
     "accounting": {
-      "pillar": "practical_and_professional",
-      "train_docs": 79,
-      "train_tokens_v3": 225666,
-      "share_pct": 1.045
-    },
-    "finance": {
-      "pillar": "practical_and_professional",
-      "train_docs": 128,
-      "train_tokens_v3": 388722,
-      "share_pct": 1.8
+      "docs": 77,
+      "tokens_v3": 224574
     },
     "agriculture": {
-      "pillar": "practical_and_professional",
-      "train_docs": 186,
-      "train_tokens_v3": 517487,
-      "share_pct": 2.396
-    },
-    "education": {
-      "pillar": "practical_and_professional",
-      "train_docs": 79,
-      "train_tokens_v3": 384681,
-      "share_pct": 1.781
-    },
-    "communication": {
-      "pillar": "practical_and_professional",
-      "train_docs": 151,
-      "train_tokens_v3": 518538,
-      "share_pct": 2.4
-    },
-    "research_methodology": {
-      "pillar": "practical_and_professional",
-      "train_docs": 129,
-      "train_tokens_v3": 465319,
-      "share_pct": 2.154
-    },
-    "english_language": {
-      "pillar": "language_and_creative",
-      "train_docs": 133,
-      "train_tokens_v3": 490528,
-      "share_pct": 2.271
-    },
-    "grammar": {
-      "pillar": "language_and_creative",
-      "train_docs": 101,
-      "train_tokens_v3": 371011,
-      "share_pct": 1.718
-    },
-    "linguistics": {
-      "pillar": "language_and_creative",
-      "train_docs": 149,
-      "train_tokens_v3": 509164,
-      "share_pct": 2.357
-    },
-    "literature": {
-      "pillar": "language_and_creative",
-      "train_docs": 194,
-      "train_tokens_v3": 839879,
-      "share_pct": 3.888
-    },
-    "writing": {
-      "pillar": "language_and_creative",
-      "train_docs": 91,
-      "train_tokens_v3": 373179,
-      "share_pct": 1.728
+      "docs": 93,
+      "tokens_v3": 228981
     },
     "art": {
-      "pillar": "language_and_creative",
-      "train_docs": 115,
-      "train_tokens_v3": 443939,
-      "share_pct": 2.055
+      "docs": 47,
+      "tokens_v3": 197141
     },
-    "music_theory": {
-      "pillar": "language_and_creative",
-      "train_docs": 96,
-      "train_tokens_v3": 310182,
-      "share_pct": 1.436
+    "artificial_intelligence": {
+      "docs": 28,
+      "tokens_v3": 146465
+    },
+    "astronomy": {
+      "docs": 47,
+      "tokens_v3": 222168
+    },
+    "biology": {
+      "docs": 78,
+      "tokens_v3": 342376
+    },
+    "botany": {
+      "docs": 45,
+      "tokens_v3": 174582
+    },
+    "business": {
+      "docs": 60,
+      "tokens_v3": 213123
+    },
+    "chemistry": {
+      "docs": 64,
+      "tokens_v3": 192486
+    },
+    "civil_engineering": {
+      "docs": 47,
+      "tokens_v3": 149417
+    },
+    "communication": {
+      "docs": 49,
+      "tokens_v3": 223367
+    },
+    "computer_science": {
+      "docs": 50,
+      "tokens_v3": 174852
     },
     "design": {
-      "pillar": "language_and_creative",
-      "train_docs": 102,
-      "train_tokens_v3": 382162,
-      "share_pct": 1.769
-    },
-    "general_knowledge": {
-      "pillar": "everyday_knowledge",
-      "train_docs": 100,
-      "train_tokens_v3": 312340,
-      "share_pct": 1.446
-    },
-    "everyday_science": {
-      "pillar": "everyday_knowledge",
-      "train_docs": 270,
-      "train_tokens_v3": 416160,
-      "share_pct": 1.927
-    },
-    "problem_solving": {
-      "pillar": "everyday_knowledge",
-      "train_docs": 118,
-      "train_tokens_v3": 411865,
-      "share_pct": 1.907
-    },
-    "practical_technology": {
-      "pillar": "everyday_knowledge",
-      "train_docs": 165,
-      "train_tokens_v3": 450135,
-      "share_pct": 2.084
+      "docs": 52,
+      "tokens_v3": 233701
     },
     "digital_literacy": {
-      "pillar": "everyday_knowledge",
-      "train_docs": 115,
-      "train_tokens_v3": 374156,
-      "share_pct": 1.732
+      "docs": 46,
+      "tokens_v3": 149837
+    },
+    "earth_science": {
+      "docs": 32,
+      "tokens_v3": 177063
+    },
+    "economics": {
+      "docs": 76,
+      "tokens_v3": 327141
+    },
+    "education": {
+      "docs": 44,
+      "tokens_v3": 232515
+    },
+    "electrical_engineering": {
+      "docs": 57,
+      "tokens_v3": 215750
+    },
+    "english_language": {
+      "docs": 54,
+      "tokens_v3": 239476
+    },
+    "entrepreneurship": {
+      "docs": 62,
+      "tokens_v3": 217908
+    },
+    "environmental_science": {
+      "docs": 62,
+      "tokens_v3": 218866
     },
     "everyday_mathematics": {
-      "pillar": "everyday_knowledge",
-      "train_docs": 152,
-      "train_tokens_v3": 368539,
-      "share_pct": 1.706
+      "docs": 54,
+      "tokens_v3": 149249
+    },
+    "everyday_science": {
+      "docs": 97,
+      "tokens_v3": 191549
+    },
+    "finance": {
+      "docs": 59,
+      "tokens_v3": 211230
+    },
+    "general_knowledge": {
+      "docs": 32,
+      "tokens_v3": 148826
+    },
+    "geography": {
+      "docs": 50,
+      "tokens_v3": 210832
+    },
+    "grammar": {
+      "docs": 38,
+      "tokens_v3": 147730
+    },
+    "law_civics": {
+      "docs": 64,
+      "tokens_v3": 250618
+    },
+    "linguistics": {
+      "docs": 49,
+      "tokens_v3": 187343
+    },
+    "literature": {
+      "docs": 194,
+      "tokens_v3": 840073
+    },
+    "machine_learning": {
+      "docs": 46,
+      "tokens_v3": 171195
+    },
+    "mathematics": {
+      "docs": 97,
+      "tokens_v3": 376039
+    },
+    "mechanical_engineering": {
+      "docs": 71,
+      "tokens_v3": 284294
+    },
+    "music_theory": {
+      "docs": 66,
+      "tokens_v3": 220094
+    },
+    "philosophy": {
+      "docs": 190,
+      "tokens_v3": 783951
+    },
+    "physics": {
+      "docs": 93,
+      "tokens_v3": 423518
+    },
+    "political_science": {
+      "docs": 126,
+      "tokens_v3": 542732
+    },
+    "practical_technology": {
+      "docs": 80,
+      "tokens_v3": 240864
+    },
+    "problem_solving": {
+      "docs": 65,
+      "tokens_v3": 255003
+    },
+    "programming": {
+      "docs": 66,
+      "tokens_v3": 265781
+    },
+    "psychology": {
+      "docs": 66,
+      "tokens_v3": 282224
+    },
+    "research_methodology": {
+      "docs": 36,
+      "tokens_v3": 159104
+    },
+    "robotics": {
+      "docs": 66,
+      "tokens_v3": 263320
+    },
+    "sociology": {
+      "docs": 49,
+      "tokens_v3": 202633
+    },
+    "software_engineering": {
+      "docs": 69,
+      "tokens_v3": 205726
+    },
+    "statistics": {
+      "docs": 78,
+      "tokens_v3": 280135
+    },
+    "world_history": {
+      "docs": 128,
+      "tokens_v3": 579308
+    },
+    "writing": {
+      "docs": 32,
+      "tokens_v3": 144299
+    },
+    "zoology": {
+      "docs": 56,
+      "tokens_v3": 235842
+    }
+  },
+  "val": {
+    "accounting": {
+      "docs": 3,
+      "tokens_v3": 7419
+    },
+    "agriculture": {
+      "docs": 11,
+      "tokens_v3": 33339
+    },
+    "art": {
+      "docs": 6,
+      "tokens_v3": 42996
+    },
+    "artificial_intelligence": {
+      "docs": 7,
+      "tokens_v3": 37492
+    },
+    "astronomy": {
+      "docs": 1,
+      "tokens_v3": 1573
+    },
+    "biology": {
+      "docs": 3,
+      "tokens_v3": 12950
+    },
+    "botany": {
+      "docs": 2,
+      "tokens_v3": 3916
+    },
+    "business": {
+      "docs": 3,
+      "tokens_v3": 17260
+    },
+    "chemistry": {
+      "docs": 6,
+      "tokens_v3": 21465
+    },
+    "civil_engineering": {
+      "docs": 5,
+      "tokens_v3": 18551
+    },
+    "communication": {
+      "docs": 4,
+      "tokens_v3": 15481
+    },
+    "computer_science": {
+      "docs": 4,
+      "tokens_v3": 6425
+    },
+    "design": {
+      "docs": 2,
+      "tokens_v3": 5542
+    },
+    "digital_literacy": {
+      "docs": 5,
+      "tokens_v3": 11768
+    },
+    "earth_science": {
+      "docs": 2,
+      "tokens_v3": 2114
+    },
+    "economics": {
+      "docs": 2,
+      "tokens_v3": 6866
+    },
+    "education": {
+      "docs": 2,
+      "tokens_v3": 8747
+    },
+    "electrical_engineering": {
+      "docs": 3,
+      "tokens_v3": 10561
+    },
+    "english_language": {
+      "docs": 1,
+      "tokens_v3": 4545
+    },
+    "entrepreneurship": {
+      "docs": 2,
+      "tokens_v3": 3901
+    },
+    "environmental_science": {
+      "docs": 2,
+      "tokens_v3": 10102
+    },
+    "everyday_mathematics": {
+      "docs": 4,
+      "tokens_v3": 11686
+    },
+    "everyday_science": {
+      "docs": 10,
+      "tokens_v3": 42474
+    },
+    "finance": {
+      "docs": 2,
+      "tokens_v3": 15372
+    },
+    "general_knowledge": {
+      "docs": 2,
+      "tokens_v3": 2259
+    },
+    "geography": {
+      "docs": 3,
+      "tokens_v3": 6943
+    },
+    "grammar": {
+      "docs": 4,
+      "tokens_v3": 11001
+    },
+    "law_civics": {
+      "docs": 1,
+      "tokens_v3": 1167
+    },
+    "linguistics": {
+      "docs": 3,
+      "tokens_v3": 7358
+    },
+    "machine_learning": {
+      "docs": 6,
+      "tokens_v3": 22921
+    },
+    "mathematics": {
+      "docs": 3,
+      "tokens_v3": 6727
+    },
+    "mechanical_engineering": {
+      "docs": 1,
+      "tokens_v3": 5424
+    },
+    "music_theory": {
+      "docs": 1,
+      "tokens_v3": 972
+    },
+    "philosophy": {
+      "docs": 10,
+      "tokens_v3": 35248
+    },
+    "physics": {
+      "docs": 1,
+      "tokens_v3": 4640
+    },
+    "practical_technology": {
+      "docs": 3,
+      "tokens_v3": 2135
+    },
+    "problem_solving": {
+      "docs": 1,
+      "tokens_v3": 540
+    },
+    "programming": {
+      "docs": 9,
+      "tokens_v3": 23444
+    },
+    "psychology": {
+      "docs": 2,
+      "tokens_v3": 15197
+    },
+    "research_methodology": {
+      "docs": 2,
+      "tokens_v3": 6300
+    },
+    "robotics": {
+      "docs": 5,
+      "tokens_v3": 35381
+    },
+    "sociology": {
+      "docs": 6,
+      "tokens_v3": 15914
+    },
+    "software_engineering": {
+      "docs": 2,
+      "tokens_v3": 6865
+    },
+    "statistics": {
+      "docs": 3,
+      "tokens_v3": 9542
+    },
+    "writing": {
+      "docs": 1,
+      "tokens_v3": 1261
+    },
+    "zoology": {
+      "docs": 2,
+      "tokens_v3": 5742
+    }
+  },
+  "test": {
+    "accounting": {
+      "docs": 1,
+      "tokens_v3": 3066
+    },
+    "agriculture": {
+      "docs": 6,
+      "tokens_v3": 7559
+    },
+    "art": {
+      "docs": 3,
+      "tokens_v3": 7172
+    },
+    "artificial_intelligence": {
+      "docs": 3,
+      "tokens_v3": 8528
+    },
+    "astronomy": {
+      "docs": 1,
+      "tokens_v3": 4628
+    },
+    "biology": {
+      "docs": 4,
+      "tokens_v3": 12708
+    },
+    "botany": {
+      "docs": 5,
+      "tokens_v3": 12063
+    },
+    "business": {
+      "docs": 4,
+      "tokens_v3": 6659
+    },
+    "chemistry": {
+      "docs": 38,
+      "tokens_v3": 147416
+    },
+    "civil_engineering": {
+      "docs": 4,
+      "tokens_v3": 13204
+    },
+    "communication": {
+      "docs": 4,
+      "tokens_v3": 10944
+    },
+    "computer_science": {
+      "docs": 4,
+      "tokens_v3": 8717
+    },
+    "design": {
+      "docs": 5,
+      "tokens_v3": 5512
+    },
+    "digital_literacy": {
+      "docs": 7,
+      "tokens_v3": 10580
+    },
+    "earth_science": {
+      "docs": 3,
+      "tokens_v3": 2721
+    },
+    "economics": {
+      "docs": 2,
+      "tokens_v3": 7490
+    },
+    "education": {
+      "docs": 2,
+      "tokens_v3": 7450
+    },
+    "electrical_engineering": {
+      "docs": 6,
+      "tokens_v3": 8685
+    },
+    "english_language": {
+      "docs": 3,
+      "tokens_v3": 4647
+    },
+    "entrepreneurship": {
+      "docs": 2,
+      "tokens_v3": 8635
+    },
+    "environmental_science": {
+      "docs": 7,
+      "tokens_v3": 20191
+    },
+    "everyday_mathematics": {
+      "docs": 3,
+      "tokens_v3": 3178
+    },
+    "everyday_science": {
+      "docs": 8,
+      "tokens_v3": 5037
+    },
+    "finance": {
+      "docs": 3,
+      "tokens_v3": 6442
+    },
+    "general_knowledge": {
+      "docs": 1,
+      "tokens_v3": 549
+    },
+    "grammar": {
+      "docs": 1,
+      "tokens_v3": 10917
+    },
+    "linguistics": {
+      "docs": 6,
+      "tokens_v3": 26630
+    },
+    "literature": {
+      "docs": 32,
+      "tokens_v3": 145288
+    },
+    "machine_learning": {
+      "docs": 5,
+      "tokens_v3": 34850
+    },
+    "mathematics": {
+      "docs": 4,
+      "tokens_v3": 10606
+    },
+    "music_theory": {
+      "docs": 4,
+      "tokens_v3": 7160
+    },
+    "practical_technology": {
+      "docs": 5,
+      "tokens_v3": 16155
+    },
+    "problem_solving": {
+      "docs": 4,
+      "tokens_v3": 19663
+    },
+    "programming": {
+      "docs": 5,
+      "tokens_v3": 11215
+    },
+    "psychology": {
+      "docs": 5,
+      "tokens_v3": 16598
+    },
+    "research_methodology": {
+      "docs": 2,
+      "tokens_v3": 8857
+    },
+    "robotics": {
+      "docs": 3,
+      "tokens_v3": 8552
+    },
+    "sociology": {
+      "docs": 2,
+      "tokens_v3": 8490
+    },
+    "software_engineering": {
+      "docs": 6,
+      "tokens_v3": 18695
+    },
+    "statistics": {
+      "docs": 6,
+      "tokens_v3": 18631
+    },
+    "world_history": {
+      "docs": 32,
+      "tokens_v3": 143165
+    },
+    "writing": {
+      "docs": 2,
+      "tokens_v3": 3115
+    },
+    "zoology": {
+      "docs": 4,
+      "tokens_v3": 4080
     }
   }
 }

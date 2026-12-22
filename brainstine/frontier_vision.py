@@ -147,8 +147,10 @@ class FrontierVisionEncoder(nn.Module):
             x = grad_checkpoint(blk, x, use_reentrant=False) if use_ckpt else blk(x)
         x = self.norm(x)
         pooled = self.proj_head(x[:, 0, :])
+        patch_tokens = x[:, 1:, :]
         return {
-            "patch_tokens": x[:, 1:, :],
+            "patch_tokens": patch_tokens,
+            "patch_tokens_normalized": F.normalize(patch_tokens.float(), dim=-1),
             "cls_token": x[:, 0, :],
             "pooled": pooled,
             "pooled_normalized": F.normalize(pooled.float(), dim=-1),
@@ -191,6 +193,7 @@ class FrontierImageDiTConfig:
     text_dim: int = 2_560
     norm_eps: float = 1e-6
     gradient_checkpointing: bool = True
+    use_adaln_zero: bool = False  # False preserves exact v1 registry param count (5,047,633,984)
 
     def __post_init__(self) -> None:
         if self.d_model % self.n_heads != 0:
@@ -212,7 +215,16 @@ class FrontierImageDiTConfig:
         return cls(gradient_checkpointing=gradient_checkpointing)
 
     @classmethod
-    def tiny_debug(cls) -> "FrontierImageDiTConfig":
+    def image_dit_adaln_v2(cls, *, gradient_checkpointing: bool = True) -> "FrontierImageDiTConfig":
+        """Experimental v2 config enabling full adaLN-Zero scale/shift/gate modulation."""
+        return cls(
+            architecture_version="brainstine_frontier_image_dit_adaln_v2",
+            gradient_checkpointing=gradient_checkpointing,
+            use_adaln_zero=True,
+        )
+
+    @classmethod
+    def tiny_debug(cls, *, use_adaln_zero: bool = False) -> "FrontierImageDiTConfig":
         return cls(
             architecture_version="brainstine_frontier_image_dit_tiny_debug",
             image_size=64,
@@ -225,6 +237,7 @@ class FrontierImageDiTConfig:
             d_ff=256,
             text_dim=64,
             gradient_checkpointing=False,
+            use_adaln_zero=use_adaln_zero,
         )
 
 
@@ -248,6 +261,12 @@ class _FrontierDiTBlock(nn.Module):
         self.norm_f = RMSNorm(cfg.d_model, eps=cfg.norm_eps)
         self.fc1 = nn.Linear(cfg.d_model, cfg.d_ff, bias=False)
         self.fc2 = nn.Linear(cfg.d_ff, cfg.d_model, bias=False)
+        self.use_adaln_zero = bool(cfg.use_adaln_zero)
+        if self.use_adaln_zero:
+            # 6 modulation vectors: shift/scale/gate for self-attn and FFN
+            self.adaln_mlp = nn.Sequential(nn.SiLU(), nn.Linear(cfg.d_model, 6 * cfg.d_model, bias=True))
+            nn.init.zeros_(self.adaln_mlp[-1].weight)
+            nn.init.zeros_(self.adaln_mlp[-1].bias)
 
     def _mha(self, q_in: torch.Tensor, kv_in: torch.Tensor, qp: nn.Linear, kp: nn.Linear, vp: nn.Linear, op: nn.Linear) -> torch.Tensor:
         b, tq, d = q_in.shape
@@ -259,6 +278,14 @@ class _FrontierDiTBlock(nn.Module):
         return op(y.transpose(1, 2).contiguous().view(b, tq, d))
 
     def forward(self, x: torch.Tensor, text_ctx: torch.Tensor, t_bias: torch.Tensor) -> torch.Tensor:
+        if self.use_adaln_zero:
+            shift_s, scale_s, gate_s, shift_f, scale_f, gate_f = self.adaln_mlp(t_bias).chunk(6, dim=-1)
+            hs = self.norm_s(x) * (1.0 + scale_s) + shift_s
+            x = x + gate_s * self._mha(hs, hs, self.sq, self.sk, self.sv, self.so)
+            x = x + self._mha(self.norm_c(x), text_ctx, self.cq, self.ck, self.cv, self.co)
+            hf = self.norm_f(x) * (1.0 + scale_f) + shift_f
+            x = x + gate_f * self.fc2(F.gelu(self.fc1(hf)))
+            return x
         hs = self.norm_s(x) + t_bias
         x = x + self._mha(hs, hs, self.sq, self.sk, self.sv, self.so)
         x = x + self._mha(self.norm_c(x), text_ctx, self.cq, self.ck, self.cv, self.co)
@@ -316,13 +343,36 @@ class FrontierImageDiT(nn.Module):
                 x = blk(x, txt, t_bias)
         return self._unpatchify(self.out_proj(self.final_norm(x)), gh, gw)
 
-    def flow_matching_loss(self, clean_latent: torch.Tensor, text_embeddings: torch.Tensor) -> torch.Tensor:
+    def flow_matching_loss(
+        self,
+        clean_latent: torch.Tensor,
+        text_embeddings: torch.Tensor,
+        *,
+        cond_drop_prob: float = 0.0,
+    ) -> torch.Tensor:
+        if cond_drop_prob > 0.0:
+            keep = (torch.rand(clean_latent.shape[0], device=text_embeddings.device) >= cond_drop_prob).to(dtype=text_embeddings.dtype)
+            view_shape = (clean_latent.shape[0],) + (1,) * (text_embeddings.ndim - 1)
+            text_embeddings = text_embeddings * keep.view(view_shape)
         noise = torch.randn_like(clean_latent)
         t = torch.rand(clean_latent.shape[0], device=clean_latent.device, dtype=clean_latent.dtype)
         tv = t.view(-1, 1, 1, 1)
         x_t = (1.0 - tv) * noise + tv * clean_latent
         pred_v = self.forward(x_t, t * 1000.0, text_embeddings)
         return F.mse_loss(pred_v.float(), (clean_latent - noise).float())
+
+    def _guided_velocity(
+        self,
+        x: torch.Tensor,
+        t_vec: torch.Tensor,
+        text_embeddings: torch.Tensor,
+        cfg_scale: float,
+    ) -> torch.Tensor:
+        v_cond = self.forward(x, t_vec, text_embeddings)
+        if cfg_scale <= 1.0:
+            return v_cond
+        v_uncond = self.forward(x, t_vec, torch.zeros_like(text_embeddings))
+        return v_uncond + cfg_scale * (v_cond - v_uncond)
 
     @torch.no_grad()
     def sample_euler(
@@ -331,16 +381,26 @@ class FrontierImageDiT(nn.Module):
         *,
         latent_shape: Tuple[int, int, int, int],
         num_steps: int = 4,
+        cfg_scale: float = 1.0,
+        sampler: str = "euler",  # "euler" | "heun"
         seed: Optional[int] = None,
     ) -> torch.Tensor:
         gen = torch.Generator(device=text_embeddings.device)
         if seed is not None:
             gen.manual_seed(seed)
         x = torch.randn(latent_shape, device=text_embeddings.device, dtype=text_embeddings.dtype, generator=gen)
-        dt = 1.0 / max(1, num_steps)
-        for i in range(num_steps):
-            t_vec = torch.full((latent_shape[0],), i * dt * 1000.0, device=x.device, dtype=x.dtype)
-            x = x + dt * self.forward(x, t_vec, text_embeddings)
+        steps = max(1, int(num_steps))
+        dt = 1.0 / steps
+        for i in range(steps):
+            t_cur = torch.full((latent_shape[0],), i * dt * 1000.0, device=x.device, dtype=x.dtype)
+            v1 = self._guided_velocity(x, t_cur, text_embeddings, cfg_scale)
+            if sampler == "heun" and i < steps - 1:
+                x_pred = x + dt * v1
+                t_next = torch.full((latent_shape[0],), (i + 1) * dt * 1000.0, device=x.device, dtype=x.dtype)
+                v2 = self._guided_velocity(x_pred, t_next, text_embeddings, cfg_scale)
+                x = x + 0.5 * dt * (v1 + v2)
+            else:
+                x = x + dt * v1
         return x
 
     def count_parameters(self) -> int:

@@ -1,26 +1,36 @@
 {
-  "manifest_version": "brainstine_corpus_1b_progress_v3",
-  "generated_at_utc": "2026-12-21T21:57:26.685919+00:00",
+  "manifest_version": "brainstine_corpus_1b_progress_reconciled_v4",
+  "generated_at_utc": "2026-12-22T11:50:06.352322+00:00",
   "target_unique_train_tokens": 1000000000,
-  "previous_verified_train_tokens": 21674599,
-  "c1b_stream_verified_train_tokens": 3333379,
-  "corpus_v2_20m_net_new_train_tokens": 21607538,
-  "newly_acquired_unique_train_tokens": 24940917,
-  "total_verified_unique_train_tokens": 46615516,
-  "remaining_tokens_to_1b": 953384484,
-  "percent_completed": 4.6616,
+  "long_term_ambition_tokens": 50000000000,
+  "verified_on_disk_unique_train_tokens": 12755301,
+  "verified_on_disk_val_tokens": 579526,
+  "verified_on_disk_test_tokens": 846448,
+  "remaining_tokens_to_1b": 987244699,
+  "percent_completed": 1.2755,
   "one_billion_achieved": false,
-  "validation_tokens_total": 2031786,
-  "test_tokens_total": 1889799,
-  "license_audit": {
-    "Public Domain": 1234,
-    "CC0-1.0": 254,
-    "CC-BY-SA-4.0": 5136,
+  "subjects_covered_49": 49,
+  "license_audit_verified_on_disk": {
+    "Public Domain": 1128,
+    "CC0-1.0": 239,
+    "CC-BY-SA-4.0": 1920,
     "disallowed_accepted": 0
   },
-  "subjects_covered_49": 49,
-  "corpus_v2_20m_manifest_path": "/app/applet/data/corpus_v2_20m/corpus_manifest.json",
-  "tokenizer_path": "/app/applet/data/corpus_phase10/tokenizer_v3.json",
+  "corpus_v2_20m_manifest_path": "data/corpus_v2_20m/corpus_manifest.json",
+  "tokenizer_path": "data/corpus_phase10/tokenizer_v3.json",
   "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
-  "reconciliation_note": "Reconciles exact on-disk Phase 19 shards (21,674,599) + on-disk 775-doc C1B baseline (3,333,379) + verified net-new corpus_v2_20m snapshot (21,607,538) with zero double-counting."
+  "historical_unverifiable_claims": {
+    "previous_corpus_v2_20m_manifest": {
+      "claimed_train_docs": 6204,
+      "claimed_train_tokens_v3_doc_sum": 21601334,
+      "claimed_train_tokens_v3_shard_sum": 21607538,
+      "claimed_train_jsonl_sha256": "57dd9d3ca276c2c24161697014ba9fe4d196198cc102bf5493acf91bdd6534e6",
+      "claimed_cumulative_v3_train_tokens": 46615516
+    },
+    "phase19_missing_shards_claim_tokens": 21674599,
+    "c1b_775_doc_missing_stream_claim_tokens": 3333379,
+    "c1b_1038_doc_major_report_claim_tokens": 4700458,
+    "status": "UNVERIFIABLE_MISSING_FROM_DISK_DO_NOT_ADD_TO_VERIFIED_TOTAL"
+  },
+  "reconciliation_note": "Reconciled strictly against physically present files on disk. Prior claimed totals (46,615,516 / 26,375,057 / 25,007,978 / 21,607,538) depended on shards/streams not present in this workspace and are segregated under `historical_unverifiable_claims`."
 }

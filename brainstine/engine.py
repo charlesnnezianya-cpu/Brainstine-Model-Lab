@@ -37,7 +37,6 @@ from .dataset import (
     MANIFEST_FORMAT_VERSION,
     ShardedTokenDataset,
     compute_file_sha256,
-    prepare_causal_lm_batch,
     validate_dataset_dir,
 )
 from .model import BrainstineLM
@@ -48,6 +47,7 @@ from .training import (
     EvalMetrics,
     PreparedBatch,
     TrainingStepMetrics,
+    prepare_causal_lm_batch,
     create_optimizer,
     create_scheduler,
     evaluate_batches,
@@ -554,8 +554,25 @@ def _validate_vocab_and_specials(
             if not manifest.get("synthetic", False):
                 manifest_tok = manifest.get("tokenizer") or {}
                 tok_ver = int(getattr(tokenizer, "format_version", 2 if tokenizer.byte_fallback else 1))
+                tok_sha = getattr(tokenizer, "vocab_sha256", None)
+                man_sha = manifest_tok.get("vocab_sha256")
+                sha_exact_match = bool(tok_sha and man_sha and man_sha == tok_sha)
+                if tok_sha and man_sha != tok_sha:
+                    raise DatasetError(
+                        f"Dataset manifest vocab_sha256 ({man_sha!r}) != tokenizer ({tok_sha!r})."
+                    )
                 man_ver = manifest_tok.get("format_version")
-                if man_ver is None or int(man_ver) != tok_ver:
+                man_type = manifest_tok.get("tokenizer_type")
+                if man_ver is None:
+                    # Reconciled corpus_v2_20m manifests record tokenizer_type='brainstine_bpe_v3'
+                    # and exact vocab_sha256 instead of duplicating format_version/special_tokens.
+                    inferred_v3 = (man_type == "brainstine_bpe_v3" and tok_ver == 3 and sha_exact_match)
+                    if not inferred_v3:
+                        raise DatasetError(
+                            f"Stale or incompatible dataset tokenizer format_version={man_ver!r} "
+                            f"(expected {tok_ver}); re-shard corpus with current tokenizer."
+                        )
+                elif int(man_ver) != tok_ver:
                     raise DatasetError(
                         f"Stale or incompatible dataset tokenizer format_version={man_ver!r} "
                         f"(expected {tok_ver}); re-shard corpus with current tokenizer."
@@ -565,15 +582,9 @@ def _validate_vocab_and_specials(
                     raise DatasetError(
                         f"Dataset manifest special_tokens {man_specials!r} do not match active tokenizer."
                     )
-                if tok_ver >= 3 and man_specials != tokenizer.special_tokens:
+                if tok_ver >= 3 and man_specials is None and not sha_exact_match:
                     raise DatasetError(
                         "Dataset manifest missing v3 conversation special_tokens; re-shard with v3 tokenizer."
-                    )
-                tok_sha = getattr(tokenizer, "vocab_sha256", None)
-                man_sha = manifest_tok.get("vocab_sha256")
-                if tok_sha and man_sha != tok_sha:
-                    raise DatasetError(
-                        f"Dataset manifest vocab_sha256 ({man_sha!r}) != tokenizer ({tok_sha!r})."
                     )
 
 
@@ -794,6 +805,7 @@ def run_training_pipeline(
             final_val_dict = initial_val_dict
 
         final_step = start_step
+        consecutive_skipped_amp = 0
         last_step_metrics: Optional[TrainingStepMetrics] = None
         last_eval_metrics: Optional[Dict[str, Any]] = initial_val_dict
         target_end_step = (
@@ -851,19 +863,33 @@ def run_training_pipeline(
                 amp_dtype=amp.dtype,
                 use_amp=amp.enabled,
             )
-            if not math.isfinite(step_metrics.loss) or not math.isfinite(step_metrics.grad_norm):
+            if not math.isfinite(step_metrics.loss):
                 raise TrainingInstabilityError(
-                    f"Non-finite training state detected at step {step}: "
-                    f"loss={step_metrics.loss!r}, grad_norm={step_metrics.grad_norm!r}."
+                    f"Non-finite training loss detected at step {step}: loss={step_metrics.loss!r}."
                 )
+            if not math.isfinite(step_metrics.grad_norm):
+                if step_metrics.optimizer_stepped or scaler is None:
+                    raise TrainingInstabilityError(
+                        f"Non-finite training state detected at step {step}: "
+                        f"loss={step_metrics.loss!r}, grad_norm={step_metrics.grad_norm!r}."
+                    )
+                consecutive_skipped_amp += 1
+                if consecutive_skipped_amp >= 10:
+                    raise TrainingInstabilityError(
+                        f"GradScaler skipped {consecutive_skipped_amp} consecutive steps due to non-finite gradients at step {step}."
+                    )
+            else:
+                consecutive_skipped_amp = 0
 
-            total_tokens_seen += step_metrics.num_non_pad_tokens
+            if step_metrics.optimizer_stepped:
+                total_tokens_seen += step_metrics.num_non_pad_tokens
             final_step = step
             last_step_metrics = step_metrics
 
             step_record = _step_metrics_to_dict(
                 step, current_epoch, step_metrics, tokens_processed=total_tokens_seen
             )
+            step_record["optimizer_stepped"] = bool(step_metrics.optimizer_stepped)
             train_history.append(step_record)
 
             hit_token_budget = max_tokens_budget is not None and total_tokens_seen >= max_tokens_budget

@@ -1,0 +1,626 @@
+{
+  "schema_version": "brainstine_advancement_baseline_v1",
+  "generated_at_utc": "2026-12-22T12:20:12.305992+00:00",
+  "environment": {
+    "python_version": "3.11.2",
+    "torch_installed": false,
+    "cuda_available": false,
+    "pytest_installed": false,
+    "external_ai_apis_used": false
+  },
+  "ast_verification": {
+    "python_files_checked": 127,
+    "notebook_code_cells_checked": 70,
+    "syntax_errors": [],
+    "ok": true
+  },
+  "v1_param_preservation": {
+    "total_registry_params": 296427883280,
+    "total_calculated_params": 296427883280,
+    "exact_match_all_8": true,
+    "per_model_diff": {
+      "dense_70b": 0,
+      "moe_200b": 0,
+      "vision_2b": 0,
+      "image_dit_5b": 0,
+      "video_understanding_3b": 0,
+      "video_dit_10b": 0,
+      "audio_encoder_1_5b": 0,
+      "audio_generator_3b": 0
+    }
+  },
+  "knowledge_base": {
+    "exists": true,
+    "docs": 510,
+    "chunks": 1982,
+    "fts_rows": 1982,
+    "fts_in_sync": true,
+    "integrity_ok": true,
+    "size_bytes": 9785344
+  },
+  "corpus": {
+    "shard_bin_count": 29,
+    "checkpoint_file_count": 0,
+    "verified_unique_train_tokens_v3": 12755301,
+    "remaining_to_1b_tokens": 987244699,
+    "percent_of_1b_completed": 1.2755,
+    "cross_split_overlap": 0,
+    "train_docs": 3287,
+    "val_docs": 163,
+    "test_docs": 257,
+    "real_corpus_packing_sweep": {
+      "256": {
+        "seq_len": 256,
+        "docs_packed": 3287,
+        "total_tokens_with_eos": 12755301,
+        "packed_chunks": 49826,
+        "packed_capacity": 12755456,
+        "packing_efficiency": 0.999988,
+        "naive_chunks": 51491,
+        "naive_efficiency": 0.967652,
+        "chunk_reduction_pct": 3.23
+      },
+      "512": {
+        "seq_len": 512,
+        "docs_packed": 3287,
+        "total_tokens_with_eos": 12755301,
+        "packed_chunks": 24913,
+        "packed_capacity": 12755456,
+        "packing_efficiency": 0.999988,
+        "naive_chunks": 26566,
+        "naive_efficiency": 0.937766,
+        "chunk_reduction_pct": 6.22
+      },
+      "1024": {
+        "seq_len": 1024,
+        "docs_packed": 3287,
+        "total_tokens_with_eos": 12755301,
+        "packed_chunks": 12457,
+        "packed_capacity": 12755968,
+        "packing_efficiency": 0.999948,
+        "naive_chunks": 14115,
+        "naive_efficiency": 0.88249,
+        "chunk_reduction_pct": 11.75
+      },
+      "2048": {
+        "seq_len": 2048,
+        "docs_packed": 3287,
+        "total_tokens_with_eos": 12755301,
+        "packed_chunks": 6229,
+        "packed_capacity": 12756992,
+        "packing_efficiency": 0.999867,
+        "naive_chunks": 7993,
+        "naive_efficiency": 0.779204,
+        "chunk_reduction_pct": 22.07
+      }
+    }
+  },
+  "reasoning_suite": {
+    "domains": [
+      "arithmetic",
+      "algebra",
+      "geometry",
+      "math_word_problems",
+      "scientific_reasoning",
+      "logical_reasoning",
+      "reading_comprehension",
+      "multi_step_problem_solving",
+      "pattern_recognition",
+      "instruction_execution",
+      "planning",
+      "error_correction",
+      "explanation_generation"
+    ],
+    "domain_count": 13,
+    "split_counts": {
+      "train": 305,
+      "val": 104,
+      "test_ood": 104
+    },
+    "cross_split_overlap": {
+      "train_vs_val": 0,
+      "train_vs_test_ood": 0,
+      "val_vs_test_ood": 0
+    },
+    "grader_sanity_empty_ood_accuracy": 0.0,
+    "grader_sanity_oracle_ood_accuracy": 1.0
+  },
+  "tokenizer_and_packing_on_reasoning_train": {
+    "tokenizer_v3_vs_v4": {
+      "samples_evaluated": 305,
+      "v3_total_tokens": 34005,
+      "v4_total_tokens": 24430,
+      "v4_vs_v3_compression_ratio": 1.3919,
+      "v4_token_reduction_pct": 28.16,
+      "v3_roundtrip_exact": "305/305",
+      "v4_roundtrip_exact": "305/305"
+    },
+    "packing_seq_len_256": {
+      "seq_len": 256,
+      "docs_packed": 305,
+      "total_tokens_with_eos": 34310,
+      "packed_chunks": 135,
+      "packed_capacity": 34560,
+      "packing_efficiency": 0.992766,
+      "naive_chunks": 305,
+      "naive_efficiency": 0.439421,
+      "chunk_reduction_pct": 55.74
+    },
+    "packing_seq_len_512": {
+      "seq_len": 512,
+      "docs_packed": 305,
+      "total_tokens_with_eos": 34310,
+      "packed_chunks": 68,
+      "packed_capacity": 34816,
+      "packing_efficiency": 0.985466,
+      "naive_chunks": 305,
+      "naive_efficiency": 0.219711,
+      "chunk_reduction_pct": 77.7
+    }
+  },
+  "benchmark_specs": {
+    "language": {
+      "modality": "language",
+      "benchmark_id": "brainstine_49subject_55probe_v1",
+      "metrics": [
+        "val_loss",
+        "val_perplexity",
+        "probe_pass_rate",
+        "subject_coverage"
+      ],
+      "data_status_required": "real_text_corpus",
+      "dataset_location": "data/corpus_v2_20m/shards/",
+      "zero_leakage_enforced": true
+    },
+    "reasoning": {
+      "modality": "reasoning",
+      "benchmark_id": "brainstine_reasoning_13domain_ood_v1",
+      "metrics": [
+        "exact_accuracy",
+        "numeric_accuracy",
+        "json_validity_rate",
+        "ood_accuracy"
+      ],
+      "data_status_required": "procedural_disjoint_ood_splits",
+      "dataset_location": "data/reasoning_suite_v1/",
+      "zero_leakage_enforced": true
+    },
+    "vision": {
+      "modality": "vision",
+      "benchmark_id": "brainstine_vision_retrieval_v1",
+      "metrics": [
+        "image_to_text_r1",
+        "image_to_text_r5",
+        "text_to_image_r1",
+        "mean_mrr"
+      ],
+      "data_status_required": "real_licensed_images",
+      "dataset_location": "data/multimodal_datasets_v1/vision/",
+      "zero_leakage_enforced": true
+    },
+    "image_generation": {
+      "modality": "image_generation",
+      "benchmark_id": "brainstine_image_dit_flow_v1",
+      "metrics": [
+        "flow_matching_val_mse",
+        "cfg_text_image_cosine",
+        "heun_vs_euler_delta",
+        "sample_diversity"
+      ],
+      "data_status_required": "real_licensed_highres_images",
+      "dataset_location": "data/multimodal_datasets_v1/image_gen/",
+      "zero_leakage_enforced": true
+    },
+    "audio": {
+      "modality": "audio",
+      "benchmark_id": "brainstine_audio_asr_events_codec_v1",
+      "metrics": [
+        "wer",
+        "cer",
+        "sound_event_map",
+        "mel_l1",
+        "codec_ce_ppl"
+      ],
+      "data_status_required": "real_licensed_audio_16_48khz",
+      "dataset_location": "data/multimodal_datasets_v1/audio/",
+      "zero_leakage_enforced": true
+    },
+    "video": {
+      "modality": "video",
+      "benchmark_id": "brainstine_video_temporal_av_v1",
+      "metrics": [
+        "temporal_order_accuracy",
+        "motion_bce",
+        "av_sync_r1",
+        "vdit_temporal_delta_mse"
+      ],
+      "data_status_required": "real_licensed_video_clips",
+      "dataset_location": "data/multimodal_datasets_v1/video/",
+      "zero_leakage_enforced": true
+    },
+    "cross_modal": {
+      "modality": "cross_modal",
+      "benchmark_id": "brainstine_cross_modal_bridge_v1",
+      "metrics": [
+        "mean_recall_at_1",
+        "mean_recall_at_5",
+        "mean_mrr",
+        "missing_modality_degradation"
+      ],
+      "data_status_required": "real_aligned_multimodal_pairs",
+      "dataset_location": "data/multimodal_datasets_v1/cross_modal/",
+      "zero_leakage_enforced": true
+    }
+  },
+  "stage_a_to_h_gates": {
+    "stage_order": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H"
+    ],
+    "stages": {
+      "A": {
+        "stage_id": "A",
+        "title": "Data Validation and Preprocessing",
+        "modalities": [
+          "language",
+          "reasoning",
+          "vision",
+          "audio",
+          "video"
+        ],
+        "depends_on": [],
+        "primary_objective": "sha256_manifest_dedup_split_isolation_and_license_audit",
+        "requires_gpu": false,
+        "requires_real_media": false,
+        "status": "passed",
+        "missing_artifacts": [],
+        "unmet_dependencies": [],
+        "failed_thresholds": [],
+        "promotion_thresholds": {
+          "cross_split_leakage": 0.0,
+          "min_unique_train_tokens": 10000000.0
+        }
+      },
+      "B": {
+        "stage_id": "B",
+        "title": "Modality-Specific Representation Learning",
+        "modalities": [
+          "language",
+          "vision",
+          "audio",
+          "video"
+        ],
+        "depends_on": [
+          "A"
+        ],
+        "primary_objective": "causal_lm_pretrain_vision_infonce_audio_conformer_temporal_video",
+        "requires_gpu": true,
+        "requires_real_media": true,
+        "status": "blocked",
+        "missing_artifacts": [
+          "lm_checkpoint_present",
+          "real_image_text_pairs",
+          "vision_checkpoint_present",
+          "real_audio_dataset",
+          "audio_encoder_checkpoint_present"
+        ],
+        "unmet_dependencies": [],
+        "failed_thresholds": [
+          "missing_metric:val_ppl_below",
+          "missing_metric:mean_recall_at_1"
+        ],
+        "promotion_thresholds": {
+          "val_ppl_below": 45.0,
+          "mean_recall_at_1": 0.35
+        }
+      },
+      "C": {
+        "stage_id": "C",
+        "title": "Modality-Specific Supervised or Self-Supervised Training",
+        "modalities": [
+          "language",
+          "reasoning",
+          "image_generation",
+          "audio",
+          "video"
+        ],
+        "depends_on": [
+          "B"
+        ],
+        "primary_objective": "sft_13_domain_reasoning_adaln_dit_ctc_codec_temporal_order",
+        "requires_gpu": true,
+        "requires_real_media": true,
+        "status": "blocked",
+        "missing_artifacts": [
+          "lm_checkpoint_present",
+          "real_video_dataset",
+          "video_understanding_checkpoint_present",
+          "generative_checkpoints_present"
+        ],
+        "unmet_dependencies": [
+          "B"
+        ],
+        "failed_thresholds": [
+          "missing_metric:ood_exact_accuracy",
+          "missing_metric:wer_below",
+          "missing_metric:temporal_order_accuracy"
+        ],
+        "promotion_thresholds": {
+          "ood_exact_accuracy": 0.65,
+          "wer_below": 0.25,
+          "temporal_order_accuracy": 0.7
+        }
+      },
+      "D": {
+        "stage_id": "D",
+        "title": "Modality-Specific Held-Out Evaluation",
+        "modalities": [
+          "language",
+          "reasoning",
+          "vision",
+          "image_generation",
+          "audio",
+          "video"
+        ],
+        "depends_on": [
+          "C"
+        ],
+        "primary_objective": "isolated_held_out_ood_modality_benchmarks",
+        "requires_gpu": true,
+        "requires_real_media": true,
+        "status": "blocked",
+        "missing_artifacts": [
+          "all_modality_benchmarks_executed"
+        ],
+        "unmet_dependencies": [
+          "C"
+        ],
+        "failed_thresholds": [
+          "missing_metric:invalid_json_rate_below",
+          "missing_metric:sound_event_map",
+          "missing_metric:action_top1_accuracy"
+        ],
+        "promotion_thresholds": {
+          "invalid_json_rate_below": 0.05,
+          "sound_event_map": 0.35,
+          "action_top1_accuracy": 0.5
+        }
+      },
+      "E": {
+        "stage_id": "E",
+        "title": "Cross-Modal Representation Alignment",
+        "modalities": [
+          "cross_modal",
+          "language",
+          "vision",
+          "audio",
+          "video"
+        ],
+        "depends_on": [
+          "D"
+        ],
+        "primary_objective": "multi_modal_infonce_and_missing_modality_dropout_fusion",
+        "requires_gpu": true,
+        "requires_real_media": true,
+        "status": "blocked",
+        "missing_artifacts": [
+          "bridge_checkpoint_present",
+          "real_image_text_pairs",
+          "real_audio_dataset"
+        ],
+        "unmet_dependencies": [
+          "D"
+        ],
+        "failed_thresholds": [
+          "missing_metric:mean_recall_at_1",
+          "missing_metric:mean_mrr"
+        ],
+        "promotion_thresholds": {
+          "mean_recall_at_1": 0.45,
+          "mean_mrr": 0.55
+        }
+      },
+      "F": {
+        "stage_id": "F",
+        "title": "Joint Multimodal Training (Compute-Feasible)",
+        "modalities": [
+          "cross_modal",
+          "language",
+          "vision",
+          "image_generation",
+          "audio",
+          "video"
+        ],
+        "depends_on": [
+          "E"
+        ],
+        "primary_objective": "coordinated_multimodal_bridge_and_decoder_conditioning",
+        "requires_gpu": true,
+        "requires_real_media": true,
+        "status": "blocked",
+        "missing_artifacts": [
+          "bridge_checkpoint_present",
+          "generative_checkpoints_present"
+        ],
+        "unmet_dependencies": [
+          "E"
+        ],
+        "failed_thresholds": [
+          "missing_metric:image_text_alignment_cosine",
+          "missing_metric:audio_codec_ppl_below"
+        ],
+        "promotion_thresholds": {
+          "image_text_alignment_cosine": 0.28,
+          "audio_codec_ppl_below": 64.0
+        }
+      },
+      "G": {
+        "stage_id": "G",
+        "title": "Independent Capability Evaluation",
+        "modalities": [
+          "language",
+          "reasoning",
+          "vision",
+          "image_generation",
+          "audio",
+          "video",
+          "cross_modal"
+        ],
+        "depends_on": [
+          "F"
+        ],
+        "primary_objective": "cross_modal_retrieval_missing_modality_robustness_and_regression",
+        "requires_gpu": true,
+        "requires_real_media": true,
+        "status": "blocked",
+        "missing_artifacts": [
+          "all_modality_benchmarks_executed"
+        ],
+        "unmet_dependencies": [
+          "F"
+        ],
+        "failed_thresholds": [
+          "missing_metric:missing_modality_drop_below",
+          "missing_metric:cross_split_leakage"
+        ],
+        "promotion_thresholds": {
+          "missing_modality_drop_below": 0.15,
+          "cross_split_leakage": 0.0
+        }
+      },
+      "H": {
+        "stage_id": "H",
+        "title": "Checkpoint Release and Application Integration",
+        "modalities": [
+          "language",
+          "reasoning",
+          "vision",
+          "image_generation",
+          "audio",
+          "video",
+          "cross_modal"
+        ],
+        "depends_on": [
+          "G"
+        ],
+        "primary_objective": "sha256_integrity_verified_promotion_and_truthful_app_routing",
+        "requires_gpu": false,
+        "requires_real_media": false,
+        "status": "blocked",
+        "missing_artifacts": [
+          "checkpoint_release_manifest_verified"
+        ],
+        "unmet_dependencies": [
+          "G"
+        ],
+        "failed_thresholds": [
+          "missing_metric:integrity_pass_rate",
+          "missing_metric:external_ai_apis_used"
+        ],
+        "promotion_thresholds": {
+          "integrity_pass_rate": 1.0,
+          "external_ai_apis_used": 0.0
+        }
+      }
+    },
+    "passed_count": 1,
+    "blocked_count": 7,
+    "next_runnable_stage": "B"
+  },
+  "capability_matrix": {
+    "schema_version": "brainstine_capability_matrix_v1",
+    "external_ai_apis_used": false,
+    "checkpoints_present": false,
+    "kb_docs": 510,
+    "reasoning_suite_counts": {
+      "train": 305,
+      "val": 104,
+      "test_ood": 104
+    },
+    "neural_trained_count": 0,
+    "total_modalities": 7,
+    "modalities": [
+      {
+        "modality": "language",
+        "display_name": "Language Understanding & Generation",
+        "neural_model_id": "dense_70b / moe_200b",
+        "neural_trained": false,
+        "mode": "retrieval_grounded",
+        "status": "hybrid_kb_only",
+        "benchmark_id": "brainstine_49subject_55probe_v1",
+        "honest_note": "Neural LM weights not yet trained (510 verified KB docs serve grounded retrieval answers)."
+      },
+      {
+        "modality": "reasoning",
+        "display_name": "13-Domain Reasoning & Task Solving",
+        "neural_model_id": "dense_70b (post-train Stage B)",
+        "neural_trained": false,
+        "mode": "symbolic_and_suite_ready",
+        "status": "benchmark_ready_neural_untrained",
+        "benchmark_id": "brainstine_reasoning_13domain_ood_v1",
+        "honest_note": "Zero-leakage 13-domain OOD suite generated & strict grader verified; awaiting trained LM weights for Stage B."
+      },
+      {
+        "modality": "vision",
+        "display_name": "Vision Understanding",
+        "neural_model_id": "vision_2b",
+        "neural_trained": false,
+        "mode": "untrained_unavailable",
+        "status": "untrained_unavailable",
+        "benchmark_id": "brainstine_vision_retrieval_v1",
+        "honest_note": "Architecture upgraded (normalized patch tokens); blocked pending real licensed image-text dataset & GPU."
+      },
+      {
+        "modality": "image_generation",
+        "display_name": "Image Generation (DiT)",
+        "neural_model_id": "image_dit_5b",
+        "neural_trained": false,
+        "mode": "untrained_unavailable",
+        "status": "untrained_unavailable",
+        "benchmark_id": "brainstine_image_dit_flow_v1",
+        "honest_note": "Upgraded with adaLN-Zero v2 preset, CFG & Heun/Euler sampler; blocked pending high-res images & GPU."
+      },
+      {
+        "modality": "audio",
+        "display_name": "Audio Understanding & Generation",
+        "neural_model_id": "audio_encoder_1_5b / audio_generator_3b",
+        "neural_trained": false,
+        "mode": "untrained_unavailable",
+        "status": "untrained_unavailable",
+        "benchmark_id": "brainstine_audio_asr_events_codec_v1",
+        "honest_note": "Upgraded with masked pooling, joint CTC+BCE loss & autoregressive mel/codec rollout; blocked pending real audio & GPU."
+      },
+      {
+        "modality": "video",
+        "display_name": "Video Understanding & Generation",
+        "neural_model_id": "video_understanding_3b / video_dit_10b",
+        "neural_trained": false,
+        "mode": "untrained_unavailable",
+        "status": "untrained_unavailable",
+        "benchmark_id": "brainstine_video_temporal_av_v1",
+        "honest_note": "Upgraded with temporal-order contrastive loss, missing video training step & VDiT CFG/Heun sampler; blocked pending real video & GPU."
+      },
+      {
+        "modality": "cross_modal",
+        "display_name": "Cross-Modal Alignment & Fusion",
+        "neural_model_id": "multimodal_bridge",
+        "neural_trained": false,
+        "mode": "untrained_unavailable",
+        "status": "untrained_unavailable",
+        "benchmark_id": "brainstine_cross_modal_bridge_v1",
+        "honest_note": "Upgraded with missing-modality tokens, modality dropout, multi-pair InfoNCE & Recall@K/MRR metrics; awaiting Stage C/D/E checkpoints."
+      }
+    ],
+    "stage_pipeline": {
+      "passed_count": 1,
+      "blocked_count": 7,
+      "next_runnable_stage": "B"
+    }
+  }
+}

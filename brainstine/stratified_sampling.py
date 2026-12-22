@@ -21,9 +21,10 @@ import hashlib
 import json
 from pathlib import Path
 import random
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple, Union
 
-import torch
+if TYPE_CHECKING:
+    import torch
 
 from .domain_registry import (
     ALL_CANONICAL_SUBJECTS,
@@ -315,6 +316,8 @@ def build_windows_from_docs(
     `max_windows_per_doc` lets CPU dev experiments sample evenly across EVERY doc & subject
     instead of letting one huge encyclopedia article dominate memory/time.
     """
+    import torch
+
     windows: List[torch.Tensor] = []
     subjects: List[str] = []
     subj_windows: Counter[str] = Counter()

@@ -556,16 +556,22 @@ def train_accumulation_step(
         else:
             scaled_loss.backward()
 
+    optimizer_stepped = True
     if scaler_enabled and scaler is not None:
+        scale_before = float(scaler.get_scale())
         scaler.unscale_(optimizer)
         grad_norm_tensor = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
         scaler.step(optimizer)
         scaler.update()
+        scale_after = float(scaler.get_scale())
+        # PyTorch GradScaler decreases its scale factor if and only if it skipped
+        # optimizer.step() due to non-finite (inf/NaN) scaled gradients.
+        optimizer_stepped = scale_after >= scale_before
     else:
         grad_norm_tensor = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
         optimizer.step()
 
-    if scheduler is not None:
+    if scheduler is not None and optimizer_stepped:
         scheduler.step()
 
     elapsed = max(time.perf_counter() - t_start, 1e-9)
@@ -579,7 +585,7 @@ def train_accumulation_step(
         num_tokens=total_tokens,
         num_non_pad_tokens=total_non_pad,
         num_micro_batches=len(micro_batches),
-        optimizer_stepped=True,
+        optimizer_stepped=optimizer_stepped,
         step_time_sec=elapsed,
         tokens_per_sec=total_non_pad / elapsed,
         precision=precision_label,

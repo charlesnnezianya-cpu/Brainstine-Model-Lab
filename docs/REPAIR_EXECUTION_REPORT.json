@@ -1,0 +1,105 @@
+{
+  "report_version": "brainstine_repair_execution_report_v1",
+  "executed_at_utc": "2026-12-22T11:54:00Z",
+  "workspace": "/app/applet",
+  "zero_fabrication_policy_enforced": true,
+  "external_llms_or_paid_apis_added": false,
+  "code_repairs": [
+    "brainstine/__init__.py (moved pure-Python exports outside torch try/except)",
+    "brainstine/dataset.py (lazy torch import)",
+    "brainstine/stratified_sampling.py (lazy torch import)",
+    "brainstine/frontier_lm.py (fixed 4 stale param docstrings + FrontierDenseLM.generate context truncation)",
+    "brainstine/frontier_audio.py (fixed stale 1.5B -> 1.94B exact param docstring)",
+    "scripts/reconcile_and_rebuild_corpus.py (rebuilt 29 BSTNSHD1 shards, removed corrupt tmp, reconciled manifests)",
+    "scripts/train_and_compare_tokenizer_v4.py (trained experimental V4 while preserving V3)",
+    "scripts/rebuild_knowledge_db.py (canonical title dedup + 49-subject supplement + Public-Domain normalization)",
+    "notebooks/brainstine_scaling_49subjects_colab.ipynb (fixed reconciled corpus_manifest.json keys)",
+    "notebooks/brainstine_track02_colab.ipynb (pointed to verified corpus_v2_20m/shards)",
+    "server.ts (live KB doc count readiness, corpus_v2_20m model/info, added GET /api/models/registry)",
+    "src/App.tsx (honest Neural Offline + KB Ready badge, live sidebar metrics, Frontier 8-model registry panel)"
+  ],
+  "verified_corpus": {
+    "snapshot_id": "corpus_v2_20m",
+    "shard_validation_valid": true,
+    "train_docs": 3287,
+    "val_docs": 163,
+    "test_docs": 257,
+    "train_tokens_v3_shards": 12755301,
+    "train_tokens_v3_docs": 12752014,
+    "val_tokens_v3_shards": 579526,
+    "test_tokens_v3_shards": 846448,
+    "shards_train": 25,
+    "shards_val": 2,
+    "shards_test": 2,
+    "shards_total": 29,
+    "subjects_covered": 49,
+    "cross_split_overlap": 0,
+    "corrupt_tmp_deleted": "data/corpus_v2_20m/shards/train_0019.bin.tmp"
+  },
+  "tokenizer_comparison": {
+    "production_v3_preserved": true,
+    "v4_path": "data/corpus_v2_20m/tokenizer_v4.json",
+    "v4_promoted_to_production": false,
+    "v4_vocab_sha256": "66a1e8f144d631df56c4c295cc5d9a9bf90169a056338a79ef873e681e2f2b5f",
+    "test_full_257_v3_to_v4_ratio": 1.4932,
+    "test_full_257_token_reduction_pct": 33.03,
+    "test_full_257_space_frac_v3": 0.3435,
+    "test_full_257_space_frac_v4": 0.0021,
+    "roundtrip_exact": "40/40"
+  },
+  "knowledge_db": {
+    "path": "data/brainstine_knowledge.db",
+    "rebuild_errors": 0,
+    "document_count": 615,
+    "chunk_count": 2698,
+    "fts_row_count": 2698,
+    "fts_in_sync": true,
+    "registered_category_count": 50,
+    "total_words": 209953,
+    "entity_count": 3238,
+    "relation_count": 9068,
+    "licenses": {
+      "CC-BY-SA-4.0": 492,
+      "CC0-1.0": 72,
+      "Public-Domain": 51
+    },
+    "db_size_bytes": 12337152,
+    "scale_benchmark": {
+      "docs_ingested": 600,
+      "ingest_seconds": 1.91,
+      "docs_per_sec": 313.8,
+      "avg_query_ms": 2.17,
+      "precision_at_1": 1.0,
+      "mrr": 1.0
+    }
+  },
+  "verification": {
+    "python_files_ast_checked": 122,
+    "python_syntax_errors": 0,
+    "notebooks_checked": 10,
+    "notebook_errors": 0,
+    "knowledge_and_intelligence_unittests_passed": 36,
+    "knowledge_and_intelligence_unittests_total": 36,
+    "phase15_pipeline_passed": 12,
+    "phase15_pipeline_total": 13,
+    "phase13_expansion_passed": 1,
+    "phase13_expansion_total": 2,
+    "compile_applet": "passed",
+    "lint_applet_tsc": "passed",
+    "live_api_endpoints_http_200": [
+      "/api/health",
+      "/api/readiness",
+      "/api/model/info",
+      "/api/models/registry",
+      "/api/knowledge/stats",
+      "POST /api/knowledge/ask"
+    ]
+  },
+  "remaining_blockers": [
+    "System Python 3.11.2 lacks torch, pytest, numpy, PIL, pip3, uv, and CUDA",
+    "No .git directory in /app/applet (historical commits 94ff13d and 70b96a3 unverifiable)",
+    "Missing historical artifacts: data/corpus_phase10/shards/train_0000.bin, Phase 13 latest_checkpoint, Phase 16-19 shards/JSONLs/checkpoints, wikimedia_1b_stream.jsonl, and 2,917 corpus_v2_20m train docs",
+    "0 trained neural .pt checkpoints on disk (0/8 frontier models trained)",
+    "0 real multimodal image/video/audio media samples on disk"
+  ]
+}

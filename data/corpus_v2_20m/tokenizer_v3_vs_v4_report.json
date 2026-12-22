@@ -1,0 +1,141 @@
+{
+  "report_version": "brainstine_tokenizer_v3_vs_v4_pure_python_v1",
+  "generated_at_utc": "2026-12-22T11:48:59.111927+00:00",
+  "production_v3_preserved": true,
+  "v3_promoted_or_replaced": false,
+  "v4_promoted_to_production": false,
+  "promotion_note": "Pure-Python tokenization benchmark only. Neural perplexity/BPB validation on GPU is still required before promoting V4 over V3 in production.",
+  "v3": {
+    "path": "data/corpus_phase10/tokenizer_v3.json",
+    "vocab_size": 4096,
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "file_sha256": "bc1b6d05ea11f2f90e5ebc7fcffd2294221d61e3162eb4c30416cae8067f78d4",
+    "pure_space_token_ids": [
+      264
+    ]
+  },
+  "v4": {
+    "path": "data/corpus_v2_20m/tokenizer_v4.json",
+    "vocab_size": 4096,
+    "vocab_sha256": "66a1e8f144d631df56c4c295cc5d9a9bf90169a056338a79ef873e681e2f2b5f",
+    "file_sha256": "1381359ecc4d8ed499c169d0954e8f95795fd8ae8ed8ae11499eb3ca045254ff",
+    "pure_space_token_ids": [
+      264
+    ],
+    "trained_on_docs": 294
+  },
+  "comparison": {
+    "train_balanced_sample": {
+      "v3": {
+        "docs": 294,
+        "total_tokens": 456836,
+        "total_utf8_bytes": 1019457,
+        "bytes_per_token": 2.2316,
+        "standalone_space_tokens": 154203,
+        "standalone_space_fraction": 0.3375,
+        "bos_exact_count": 294,
+        "eos_exact_count": 294,
+        "roundtrip_exact": "40/40",
+        "roundtrip_all_exact": true
+      },
+      "v4": {
+        "docs": 294,
+        "total_tokens": 305508,
+        "total_utf8_bytes": 1019457,
+        "bytes_per_token": 3.3369,
+        "standalone_space_tokens": 425,
+        "standalone_space_fraction": 0.0014,
+        "bos_exact_count": 294,
+        "eos_exact_count": 294,
+        "roundtrip_exact": "40/40",
+        "roundtrip_all_exact": true
+      },
+      "v3_to_v4_token_ratio": 1.4953,
+      "token_reduction_pct": 33.13
+    },
+    "val_full_163": {
+      "v3": {
+        "docs": 163,
+        "total_tokens": 579526,
+        "total_utf8_bytes": 1347831,
+        "bytes_per_token": 2.3257,
+        "standalone_space_tokens": 200653,
+        "standalone_space_fraction": 0.3462,
+        "bos_exact_count": 163,
+        "eos_exact_count": 163,
+        "roundtrip_exact": "40/40",
+        "roundtrip_all_exact": true
+      },
+      "v4": {
+        "docs": 163,
+        "total_tokens": 389557,
+        "total_utf8_bytes": 1347831,
+        "bytes_per_token": 3.4599,
+        "standalone_space_tokens": 589,
+        "standalone_space_fraction": 0.0015,
+        "bos_exact_count": 163,
+        "eos_exact_count": 163,
+        "roundtrip_exact": "40/40",
+        "roundtrip_all_exact": true
+      },
+      "v3_to_v4_token_ratio": 1.4877,
+      "token_reduction_pct": 32.78
+    },
+    "test_full_257": {
+      "v3": {
+        "docs": 257,
+        "total_tokens": 846448,
+        "total_utf8_bytes": 1855410,
+        "bytes_per_token": 2.192,
+        "standalone_space_tokens": 290778,
+        "standalone_space_fraction": 0.3435,
+        "bos_exact_count": 257,
+        "eos_exact_count": 257,
+        "roundtrip_exact": "40/40",
+        "roundtrip_all_exact": true
+      },
+      "v4": {
+        "docs": 257,
+        "total_tokens": 566884,
+        "total_utf8_bytes": 1855410,
+        "bytes_per_token": 3.273,
+        "standalone_space_tokens": 1189,
+        "standalone_space_fraction": 0.0021,
+        "bos_exact_count": 257,
+        "eos_exact_count": 257,
+        "roundtrip_exact": "40/40",
+        "roundtrip_all_exact": true
+      },
+      "v3_to_v4_token_ratio": 1.4932,
+      "token_reduction_pct": 33.03
+    },
+    "probes_49subjects_55": {
+      "v3": {
+        "docs": 55,
+        "total_tokens": 2272,
+        "total_utf8_bytes": 5053,
+        "bytes_per_token": 2.224,
+        "standalone_space_tokens": 720,
+        "standalone_space_fraction": 0.3169,
+        "bos_exact_count": 55,
+        "eos_exact_count": 55,
+        "roundtrip_exact": "40/40",
+        "roundtrip_all_exact": true
+      },
+      "v4": {
+        "docs": 55,
+        "total_tokens": 1643,
+        "total_utf8_bytes": 5053,
+        "bytes_per_token": 3.0755,
+        "standalone_space_tokens": 0,
+        "standalone_space_fraction": 0.0,
+        "bos_exact_count": 55,
+        "eos_exact_count": 55,
+        "roundtrip_exact": "40/40",
+        "roundtrip_all_exact": true
+      },
+      "v3_to_v4_token_ratio": 1.3828,
+      "token_reduction_pct": 27.68
+    }
+  }
+}
