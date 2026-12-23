@@ -51,8 +51,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--audio-batch-size", type=int, default=8)
     parser.add_argument("--max-vision-train-samples", type=int, default=None)
     parser.add_argument("--max-vision-val-samples", type=int, default=None)
+    parser.add_argument("--max-vision-test-samples", type=int, default=None)
     parser.add_argument("--max-audio-train-samples", type=int, default=None)
     parser.add_argument("--max-audio-val-samples", type=int, default=None)
+    parser.add_argument("--max-audio-test-samples", type=int, default=None)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--gpu-if-available", action="store_true", help="Use CUDA when available instead of forcing CPU.")
     parser.add_argument(
@@ -83,8 +85,10 @@ def main(argv: list[str] | None = None) -> int:
         audio_batch_size=args.audio_batch_size,
         max_vision_train_samples=args.max_vision_train_samples,
         max_vision_val_samples=args.max_vision_val_samples,
+        max_vision_test_samples=args.max_vision_test_samples,
         max_audio_train_samples=args.max_audio_train_samples,
         max_audio_val_samples=args.max_audio_val_samples,
+        max_audio_test_samples=args.max_audio_test_samples,
     )
 
     part1 = prepare_stage8_1_part1(cfg)

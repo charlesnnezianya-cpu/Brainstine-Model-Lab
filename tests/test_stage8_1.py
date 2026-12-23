@@ -244,6 +244,30 @@ class Stage81PurePythonTests(unittest.TestCase):
             self.assertEqual(len(va_spk & te_spk), 0)
             self.assertEqual(extract_speaker_id(Path("a/b/abc123_nohash_2.wav")), "abc123")
 
+    def test_fsdd_layout_and_speaker_separated_splits(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fsdd_root = Path(td) / "fsdd"
+            speakers = ["george", "jackson", "lucas", "nicolas", "theo", "yweweler"]
+            for s_idx, spk in enumerate(speakers):
+                for digit in range(4):
+                    _write_valid_wav(
+                        fsdd_root / "recordings" / f"{digit}_{spk}_{s_idx}.wav",
+                        sample_rate=8_000,
+                        duration_sec=0.2,
+                        freq_hz=250.0 + 90.0 * digit,
+                    )
+            ds = discover_audio_dataset(fsdd_root, seed=42)
+            self.assertEqual(ds["num_classes"], 4)
+            self.assertEqual(sorted(ds["class_to_idx"].keys()), ["0", "1", "2", "3"])
+            splits = ds["splits"]
+            tr_spk = {r.speaker_id for r in splits["train"]}
+            va_spk = {r.speaker_id for r in splits["val"]}
+            te_spk = {r.speaker_id for r in splits["test"]}
+            self.assertEqual(len(tr_spk & va_spk), 0)
+            self.assertEqual(len(tr_spk & te_spk), 0)
+            self.assertEqual(len(va_spk & te_spk), 0)
+            self.assertEqual(len(tr_spk) + len(va_spk) + len(te_spk), 6)
+
     def test_audio_leakage_and_insufficient_speakers_rejected(self) -> None:
         few_records = [
             AudioRecord("c1", "a.wav", "spk1", "yes", 0, 16000, 0.5),

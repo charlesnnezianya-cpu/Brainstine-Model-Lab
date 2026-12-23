@@ -903,17 +903,43 @@ async function startServer() {
     }
   });
 
+  const readCliFlag = (flag: string): string | null => {
+    const idx = process.argv.indexOf(flag);
+    if (idx !== -1 && idx + 1 < process.argv.length) {
+      return process.argv[idx + 1];
+    }
+    const prefix = `${flag}=`;
+    const eqArg = process.argv.find((arg) => arg.startsWith(prefix));
+    return eqArg ? eqArg.slice(prefix.length) : null;
+  };
+
+  const cliPort = Number(readCliFlag("--port") || "");
+  const envPort = Number(process.env.PORT || "");
+  const nginxPort = Number(process.env.NGINX_PORT || "");
+  const defaultAppPort = Number(process.env.DEFAULT_APP_PORT || 3000);
+  const port =
+    Number.isFinite(cliPort) && cliPort > 0
+      ? cliPort
+      : Number.isFinite(envPort) && envPort > 0 && envPort !== nginxPort
+        ? envPort
+        : Number.isFinite(defaultAppPort) && defaultAppPort > 0
+          ? defaultAppPort
+          : 3000;
+  const host = readCliFlag("--host") || process.env.HOST || "0.0.0.0";
+
   // Vite middleware for development frontend
   const vite = await createViteServer({
-    server: { middlewareMode: true },
+    server: {
+      middlewareMode: true,
+      hmr: process.env.DISABLE_HMR === "true" ? false : undefined,
+    },
     appType: "spa",
   });
 
   app.use(vite.middlewares);
 
-  const port = Number(process.env.PORT || 3000);
-  app.listen(port, "0.0.0.0", () => {
-    console.log(`Brainstine Model Lab server running at http://0.0.0.0:${port}`);
+  app.listen(port, host, () => {
+    console.log(`Brainstine Model Lab server running at http://${host}:${port}`);
   });
 }
 
