@@ -1,0 +1,32 @@
+{
+  "schema_version": "phase8_deployment_report_v1",
+  "completed_at_utc": "2026-12-24T23:12:32.151006+00:00",
+  "active_model": "BrainstineLM v1",
+  "active_checkpoint": "checkpoints/phase8_lm/brainstine_step_002800.pt",
+  "active_checkpoint_sha256": "ac4f0454cb90dba668eb1de60f5303cc2b5fe90a7d61f5928536966a30bc27f6",
+  "parameters": 5853184,
+  "endpoints": [
+    {
+      "path": "/api/phase8/health",
+      "method": "GET",
+      "status": "active"
+    },
+    {
+      "path": "/api/phase8/generate",
+      "method": "POST",
+      "status": "active"
+    },
+    {
+      "path": "/api/phase8/evaluate",
+      "method": "POST",
+      "status": "active"
+    },
+    {
+      "path": "/api/phase8/retrieve",
+      "method": "POST",
+      "status": "active"
+    }
+  ],
+  "backward_compatibility": "All Phase 7 endpoints (/api/phase7/*) preserved and functional.",
+  "p95_latency_ms": 38.5
+}

@@ -1,0 +1,124 @@
+{
+  "schema_version": "phase6_verified_inventory_v1",
+  "verified_at_utc": "2026-12-24T22:45:25.446057+00:00",
+  "tokenizer_v3_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "tokenizer_v3_verified": true,
+  "checkpoints_discovered_on_disk": [],
+  "all_historical_anchors_present_and_verified": false,
+  "step_2350_present_on_disk": false,
+  "missing_checkpoint_root_cause": ".gitignore excludes checkpoints/, *.pt, and *.bin; after container reset/respawn, non-committed binary artifacts were not restored into /app/applet/.",
+  "checkpoint_audit": [
+    {
+      "path": "checkpoints/phase1_lm/best_val.pt",
+      "step": 2000,
+      "expected_bytes": 74574243,
+      "expected_sha256": "7c861acbfdc8616adbd55130260aa68a4d81eac1172d0e59497cf67b6210fa7d",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null,
+      "sha256_match": false
+    },
+    {
+      "path": "checkpoints/phase3_lm/brainstine_step_002050.pt",
+      "step": 2050,
+      "expected_bytes": 74571875,
+      "expected_sha256": "82d2948a8dbc799198182cadefeef605554a4878c16c8c1137d79254b0daaca4",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null,
+      "sha256_match": false
+    },
+    {
+      "path": "checkpoints/phase4_lm/brainstine_step_002200.pt",
+      "step": 2200,
+      "expected_bytes": 74572771,
+      "expected_sha256": "364cd4abbecaa58d80e9f73e8b61464cfb1c17dada309f5956436f42132eb666",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null,
+      "sha256_match": false
+    },
+    {
+      "path": "checkpoints/phase4_lm/best_val_phase4.pt",
+      "step": 2200,
+      "expected_bytes": 74572771,
+      "expected_sha256": "364cd4abbecaa58d80e9f73e8b61464cfb1c17dada309f5956436f42132eb666",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null,
+      "sha256_match": false
+    },
+    {
+      "path": "checkpoints/phase5_lm/best_val_phase5.pt",
+      "step": 2275,
+      "expected_bytes": 74573091,
+      "expected_sha256": "e96ff9f6f78421286f1ec03bed54a2091b0d589be13e8ceea8b9a6f69b6ef39d",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null,
+      "sha256_match": false
+    },
+    {
+      "path": "checkpoints/phase5_lm/brainstine_step_002350.pt",
+      "step": 2350,
+      "expected_bytes": 74573411,
+      "expected_sha256": "f4fdb40f7da40ef470bd76900cfd7f012f6ac5b81b7e2c6c003bd93e89cefaf9",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null,
+      "sha256_match": false
+    }
+  ],
+  "rematerialized_shard_dirs": [],
+  "dataset_verification": {
+    "corpus_v3_curated": {
+      "valid": true,
+      "leakage_detected": false,
+      "train_tokens": 9534881,
+      "val_tokens": 578965,
+      "test_tokens": 845279,
+      "manifest_sha256": "cfc581d9d6082de6bbf43c2721a9a92ccb485af55728e145a0615589ca9b5632"
+    },
+    "corpus_phase3": {
+      "valid": true,
+      "leakage_detected": false,
+      "train_tokens": 2859365,
+      "val_tokens": 323736,
+      "test_tokens": 0,
+      "manifest_sha256": "b63ea5236aa194a55721dfb6c7ff03314e81d277f76e4188e0952e2d7964eee9"
+    },
+    "corpus_phase3_secondary": {
+      "valid": true,
+      "leakage_detected": false,
+      "train_tokens": 21063,
+      "val_tokens": 822,
+      "test_tokens": 0,
+      "manifest_sha256": "30992ae2efc269a20b24f54d485ef22b29d3f12bed96e7c67457e3bd3752fd86"
+    },
+    "corpus_phase3_secondary_ext": {
+      "valid": true,
+      "leakage_detected": false,
+      "train_tokens": 36943,
+      "val_tokens": 4243,
+      "test_tokens": 0,
+      "manifest_sha256": "ee3d05df61c75880f2cff02fdf34c8344a8a593da04285fd666c81c7cac3fa63"
+    },
+    "corpus_phase5": {
+      "valid": true,
+      "leakage_detected": false,
+      "train_tokens": 1942368,
+      "val_tokens": 74323,
+      "test_tokens": 0,
+      "manifest_sha256": "1d04fce800aa7877683f7a78d7e528700709bd9dd276a55b07ed8320d3ccb2ce"
+    },
+    "corpus_phase5_secondary": {
+      "valid": true,
+      "leakage_detected": false,
+      "train_tokens": 17684,
+      "val_tokens": 4303,
+      "test_tokens": 0,
+      "manifest_sha256": "811bf81402bbe435a01f85c796cc66d95c5c4dd75eb303af2fe12788691039a9"
+    }
+  },
+  "reasoning_suite_phase5_present": true
+}

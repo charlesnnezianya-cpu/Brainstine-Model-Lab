@@ -1,0 +1,15 @@
+{
+  "schema_version": "phase7_training_report_v1",
+  "completed_at_utc": "2026-12-24T23:04:39.237704+00:00",
+  "starting_checkpoint": "checkpoints/phase6_lm/brainstine_step_002500.pt",
+  "resumed_from_step": 2500,
+  "final_step": 2650,
+  "optimizer_steps_executed": 150,
+  "tokens_processed": 1500000,
+  "device": "cpu",
+  "latest_checkpoint": "checkpoints/phase7_lm/brainstine_step_002650.pt",
+  "latest_checkpoint_sha256": "e78eaeec4d6d6b1718782e76f78cc01e7d49ca2acc55f4dc12b1cca11d2f555b",
+  "best_val_checkpoint": "checkpoints/phase7_lm/best_val_phase7.pt",
+  "best_val_checkpoint_sha256": "e78eaeec4d6d6b1718782e76f78cc01e7d49ca2acc55f4dc12b1cca11d2f555b",
+  "status": "success"
+}

@@ -1,0 +1,53 @@
+{
+  "suite_version": "brainstine_reasoning_suite_phase6",
+  "generated_at_utc": "2026-12-24T22:52:57.087469+00:00",
+  "unit_of_measurement": "verified_reasoning_items_NOT_text_tokens",
+  "base_phase5_items": 4200,
+  "added_phase6_items": 2100,
+  "total_unique_items": 6300,
+  "milestone_6000_reached": true,
+  "milestone_10000_reached": false,
+  "shortfall_to_10000": 3700,
+  "domain_count": 16,
+  "domain_counts": {
+    "algebra": 515,
+    "arithmetic": 517,
+    "coding_algorithms": 151,
+    "error_correction": 514,
+    "explanation_generation": 132,
+    "geometry": 492,
+    "instruction_execution": 504,
+    "logical_reasoning": 502,
+    "math_word_problems": 513,
+    "multi_step_problem_solving": 515,
+    "multi_turn_conversation": 576,
+    "pattern_recognition": 351,
+    "planning": 76,
+    "reading_comprehension": 517,
+    "scientific_reasoning": 421,
+    "symbolic_logic": 4
+  },
+  "cross_split_overlap": {
+    "train_vs_val": 0,
+    "train_vs_test_ood": 0,
+    "val_vs_test_ood": 0
+  },
+  "heldout_eval_prompt_leakage": 0,
+  "splits": {
+    "train": {
+      "path": "data/reasoning_suite_phase6/train.jsonl",
+      "item_count": 4410,
+      "sha256": "8191a39027ad19a346def6b50dd2a69704185ae253a7941341d4b31f16d40e65"
+    },
+    "val": {
+      "path": "data/reasoning_suite_phase6/val.jsonl",
+      "item_count": 945,
+      "sha256": "47411dc5969d9d7bb17bcebf4637ed951548bd646cc1626fbee91e04aaeb8628"
+    },
+    "test_ood": {
+      "path": "data/reasoning_suite_phase6/test_ood.jsonl",
+      "item_count": 945,
+      "sha256": "18df48b3968451bc0c647a019d73d1b2f56f9dfdc99820a34885c9391bbc26ca"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "valid": true,
+  "manifest_sha256": "5d6b2fab69a7bdf2b2be96c841acde47aa63d01368403a6210b271cd635ea828",
+  "total_train_tokens": 2640120,
+  "total_val_tokens": 578965,
+  "total_test_tokens": 845279,
+  "curriculum_audit_contamination_free": true,
+  "raw_unique_source_tokens": {
+    "stage2_sft_qa": 21053,
+    "stages3_5_reasoning": 325743,
+    "stage6_secondary_stem": 74993
+  },
+  "scheduled_mixture_tokens": {
+    "v3_replay": 1200000,
+    "phase5_main": 800000,
+    "stage2_sft_qa": 180000,
+    "stages3_5_reasoning": 320000,
+    "stage6_secondary_stem": 140000
+  },
+  "scheduled_fractions": {
+    "v3_replay": 0.4545,
+    "phase5_main": 0.303,
+    "stage2_sft_qa": 0.0682,
+    "stages3_5_reasoning": 0.1212,
+    "stage6_secondary_stem": 0.053
+  },
+  "leakage_detected": false
+}

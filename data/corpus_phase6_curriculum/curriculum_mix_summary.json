@@ -1,0 +1,47 @@
+{
+  "valid": true,
+  "leakage_detected": false,
+  "contamination_free": true,
+  "manifest_sha256": "c674383ea22a5f7f9d7f87ba308f2d9291572ecc84aac1c42be1876879a10f41",
+  "total_train_tokens": 1230061,
+  "total_val_tokens": 578965,
+  "total_test_tokens": 845279,
+  "scheduled_fractions": {
+    "v3_replay": 0.6504,
+    "phase6_main": 0.0,
+    "phase5_main": 0.2033,
+    "stage2_multiturn_sft": 0.1463,
+    "stages3_5_reasoning_p6": 0.0,
+    "stage6_secondary_stem_p6": 0.0
+  },
+  "audit": {
+    "schema_version": "phase6_curriculum_audit_v1",
+    "capability_count": 11,
+    "capabilities": [
+      "A_language_understanding",
+      "B_reading_comprehension",
+      "C_mathematics",
+      "D_scientific_understanding",
+      "E_general_knowledge",
+      "F_logical_and_multi_step_reasoning",
+      "G_instruction_following",
+      "H_programming_and_code_understanding",
+      "I_educational_tutoring",
+      "J_document_understanding",
+      "K_context_retention_and_consistency"
+    ],
+    "difficulties": [
+      "foundation",
+      "intermediate",
+      "advanced"
+    ],
+    "curriculum_stages": 6,
+    "val_items": 33,
+    "test_items": 33,
+    "val_test_overlap": 0,
+    "total_eval_prompts_checked": 97,
+    "train_files_audited": 6,
+    "leakage_hits": [],
+    "contamination_free": true
+  }
+}

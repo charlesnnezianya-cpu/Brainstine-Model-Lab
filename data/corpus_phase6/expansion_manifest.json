@@ -1,0 +1,43 @@
+{
+  "prefix": "p6_main",
+  "gutenberg_books_acquired": 30,
+  "wiki_articles_acquired": 8,
+  "total_unique_docs_or_chunks": 1613,
+  "docs_by_subject": {
+    "biology": 108,
+    "chemistry": 34,
+    "computer_science": 46,
+    "earth_science": 38,
+    "economics": 202,
+    "engineering": 15,
+    "history": 641,
+    "language_writing": 85,
+    "logic_reasoning": 92,
+    "mathematics": 138,
+    "physics": 214
+  },
+  "docs_path": "data/corpus_phase6/phase6_new_docs.jsonl",
+  "docs_sha256": "9343be9b81f16664735d9f76404064eea29dea34f5d94648da01f51d13e32043",
+  "shards_dir": "data/corpus_phase6/shards",
+  "shards_valid": true,
+  "shards_manifest_sha256": "ddd73ea8a06ec4f68387fa5aa7151ea8d0caae9d217e53b482764577ad02f759",
+  "leakage_detected": false,
+  "verified_train_tokens": 12951433,
+  "verified_val_tokens": 694390,
+  "prior_combined_main_train_tokens": 14499720,
+  "new_combined_main_train_tokens": 27451153,
+  "milestones": {
+    "25M": {
+      "reached": true,
+      "shortfall": 0
+    },
+    "50M": {
+      "reached": false,
+      "shortfall": 22548847
+    },
+    "100M": {
+      "reached": false,
+      "shortfall": 72548847
+    }
+  }
+}

@@ -1,0 +1,497 @@
+{
+  "schema_version": "brainstine_verified_checkpoint_inventory_v1",
+  "audited_at_utc": "2026-12-24T20:30:48.948364+00:00",
+  "environment": "ai_studio_local_container_linux_cpu_4gib",
+  "git_repository_present": false,
+  "google_drive_mounted": false,
+  "gitignore_ignores_checkpoints_and_pt": true,
+  "tokenizer_v3": {
+    "path": "data/corpus_phase10/tokenizer_v3.json",
+    "file_sha256": "bc1b6d05ea11f2f90e5ebc7fcffd2294221d61e3162eb4c30416cae8067f78d4",
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "vocab_size": 4096
+  },
+  "dataset_manifests": {
+    "corpus_v3_curated": {
+      "path": "data/corpus_v3_curated/shards/manifest.json",
+      "sha256": "848354fab4e46acb652cf567175387716ca3001e37fd9dd24edcdad4955bff8c"
+    },
+    "corpus_phase3_delta": {
+      "path": "data/corpus_phase3/shards/manifest.json",
+      "sha256": "83256a319e55eeb695cbe3eb1b64df6fe7625a1813bdd89c8da2d12e3808cba9"
+    },
+    "corpus_phase3_secondary": {
+      "path": "data/corpus_phase3_secondary/shards/manifest.json",
+      "sha256": "d2dacd93a2fa9ceb4c18d95a67577cf41e21d6483cc960236a52e353e42a4e79"
+    }
+  },
+  "total_checkpoints_found": 10,
+  "readable_compatible_checkpoints": 10,
+  "highest_verified_step": 2050,
+  "checkpoints": [
+    {
+      "path": "checkpoints/phase1_lm/best_val.pt",
+      "bytes": 74574243,
+      "sha256": "7c861acbfdc8616adbd55130260aa68a4d81eac1172d0e59497cf67b6210fa7d",
+      "sidecar_exists": true,
+      "sidecar_sha256_match": true,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 2000,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 100,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.00035,
+          0.00035
+        ],
+        "max_lr": 0.00035,
+        "min_learning_rate": 3.5e-05,
+        "max_steps": 1600,
+        "warmup_steps": 60,
+        "schedule": "cosine",
+        "current_step": 1600,
+        "last_lrs": [
+          3.5e-05,
+          3.5e-05
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "train_loss": 3.958212375640869,
+        "train_perplexity": 52.363635721833525,
+        "grad_norm": 1.2499961853027344,
+        "learning_rate": 3.5e-05,
+        "val_loss": 3.529099,
+        "val_perplexity": 34.093227,
+        "val_accuracy": 0.406512
+      }
+    },
+    {
+      "path": "checkpoints/phase1_lm/brainstine_step_000800.pt",
+      "bytes": 74573283,
+      "sha256": "e255400b75bd6e34e5e298b3d5e553538de78a3044a7e527330beaafea9a7168",
+      "sidecar_exists": true,
+      "sidecar_sha256_match": true,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 800,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 100,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.00035,
+          0.00035
+        ],
+        "max_lr": 0.00035,
+        "min_learning_rate": 3.5e-05,
+        "max_steps": 1600,
+        "warmup_steps": 60,
+        "schedule": "cosine",
+        "current_step": 400,
+        "last_lrs": [
+          0.00031340404660638676,
+          0.00031340404660638676
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "train_loss": 4.068047642707825,
+        "train_perplexity": 58.44275000713347,
+        "grad_norm": 0.7728457450866699,
+        "learning_rate": 0.0003136097077409495,
+        "val_loss": 3.722634,
+        "val_perplexity": 41.373218,
+        "val_accuracy": 0.400895
+      }
+    },
+    {
+      "path": "checkpoints/phase1_lm/brainstine_step_001200.pt",
+      "bytes": 74573603,
+      "sha256": "a04849c9ccefd82a5031e482afdb13e54e721f8ee2ea0221cbb03c474803c33c",
+      "sidecar_exists": true,
+      "sidecar_sha256_match": true,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 1200,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 100,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.00035,
+          0.00035
+        ],
+        "max_lr": 0.00035,
+        "min_learning_rate": 3.5e-05,
+        "max_steps": 1600,
+        "warmup_steps": 60,
+        "schedule": "cosine",
+        "current_step": 800,
+        "last_lrs": [
+          0.00020181224402198312,
+          0.00020181224402198312
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "train_loss": 4.085174918174744,
+        "train_perplexity": 59.45233613590527,
+        "grad_norm": 0.8985649943351746,
+        "learning_rate": 0.00020213296157944025,
+        "val_loss": 3.607349,
+        "val_perplexity": 36.868197,
+        "val_accuracy": 0.403093
+      }
+    },
+    {
+      "path": "checkpoints/phase1_lm/brainstine_step_001600.pt",
+      "bytes": 74573923,
+      "sha256": "00a1947ed427d37c4c86d09db2206279ebfd1d93a30c4b3b166af8f6525d2da5",
+      "sidecar_exists": true,
+      "sidecar_sha256_match": true,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 1600,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 100,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.00035,
+          0.00035
+        ],
+        "max_lr": 0.00035,
+        "min_learning_rate": 3.5e-05,
+        "max_steps": 1600,
+        "warmup_steps": 60,
+        "schedule": "cosine",
+        "current_step": 1200,
+        "last_lrs": [
+          8.435636707245435e-05,
+          8.435636707245435e-05
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "train_loss": 3.92485249042511,
+        "train_perplexity": 50.64560679588225,
+        "grad_norm": 1.1332823038101196,
+        "learning_rate": 8.459017989256454e-05,
+        "val_loss": 3.569268,
+        "val_perplexity": 35.4906,
+        "val_accuracy": 0.403907
+      }
+    },
+    {
+      "path": "checkpoints/phase1_lm/brainstine_step_002000.pt",
+      "bytes": 74574243,
+      "sha256": "7c861acbfdc8616adbd55130260aa68a4d81eac1172d0e59497cf67b6210fa7d",
+      "sidecar_exists": true,
+      "sidecar_sha256_match": true,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 2000,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 100,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.00035,
+          0.00035
+        ],
+        "max_lr": 0.00035,
+        "min_learning_rate": 3.5e-05,
+        "max_steps": 1600,
+        "warmup_steps": 60,
+        "schedule": "cosine",
+        "current_step": 1600,
+        "last_lrs": [
+          3.5e-05,
+          3.5e-05
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "train_loss": 3.958212375640869,
+        "train_perplexity": 52.363635721833525,
+        "grad_norm": 1.2499961853027344,
+        "learning_rate": 3.5e-05,
+        "val_loss": 3.529099,
+        "val_perplexity": 34.093227,
+        "val_accuracy": 0.406512
+      }
+    },
+    {
+      "path": "checkpoints/phase1_lm/final_latest.pt",
+      "bytes": 74574243,
+      "sha256": "7c861acbfdc8616adbd55130260aa68a4d81eac1172d0e59497cf67b6210fa7d",
+      "sidecar_exists": true,
+      "sidecar_sha256_match": true,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 2000,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 100,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.00035,
+          0.00035
+        ],
+        "max_lr": 0.00035,
+        "min_learning_rate": 3.5e-05,
+        "max_steps": 1600,
+        "warmup_steps": 60,
+        "schedule": "cosine",
+        "current_step": 1600,
+        "last_lrs": [
+          3.5e-05,
+          3.5e-05
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "train_loss": 3.958212375640869,
+        "train_perplexity": 52.363635721833525,
+        "grad_norm": 1.2499961853027344,
+        "learning_rate": 3.5e-05,
+        "val_loss": 3.529099,
+        "val_perplexity": 34.093227,
+        "val_accuracy": 0.406512
+      }
+    },
+    {
+      "path": "checkpoints/phase1_lm/final_phase1.pt",
+      "bytes": 74574243,
+      "sha256": "7c861acbfdc8616adbd55130260aa68a4d81eac1172d0e59497cf67b6210fa7d",
+      "sidecar_exists": true,
+      "sidecar_sha256_match": true,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 2000,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 100,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.00035,
+          0.00035
+        ],
+        "max_lr": 0.00035,
+        "min_learning_rate": 3.5e-05,
+        "max_steps": 1600,
+        "warmup_steps": 60,
+        "schedule": "cosine",
+        "current_step": 1600,
+        "last_lrs": [
+          3.5e-05,
+          3.5e-05
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "train_loss": 3.958212375640869,
+        "train_perplexity": 52.363635721833525,
+        "grad_norm": 1.2499961853027344,
+        "learning_rate": 3.5e-05,
+        "val_loss": 3.529099,
+        "val_perplexity": 34.093227,
+        "val_accuracy": 0.406512
+      }
+    },
+    {
+      "path": "checkpoints/phase1_lm/step_000000_baseline.pt",
+      "bytes": 27656415,
+      "sha256": "981bdcb0f1d3ccd63a239635612aa68acc6cec8b44fe09df84a0d6e3de264b43",
+      "sidecar_exists": true,
+      "sidecar_sha256_match": true,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 0,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 0,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.0008,
+          0.0008
+        ],
+        "max_lr": 0.0008,
+        "min_learning_rate": 8e-05,
+        "max_steps": 400,
+        "warmup_steps": 25,
+        "schedule": "cosine",
+        "current_step": 0,
+        "last_lrs": [
+          3.2000000000000005e-05,
+          3.2000000000000005e-05
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "val_loss": 8.39774,
+        "val_perplexity": 4437.0274,
+        "val_bpb": 5.195204,
+        "test_loss": 8.38456,
+        "test_perplexity": 4378.9332,
+        "test_bpb": 6.043202
+      }
+    },
+    {
+      "path": "checkpoints/phase1_lm/step_000400_baseline.pt",
+      "bytes": 74573027,
+      "sha256": "505e5e01c039d7e29fc940f06a9ba2505089c6d21f9a9bc24b2393464f58fd59",
+      "sidecar_exists": true,
+      "sidecar_sha256_match": true,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 400,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 100,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.0008,
+          0.0008
+        ],
+        "max_lr": 0.0008,
+        "min_learning_rate": 8e-05,
+        "max_steps": 400,
+        "warmup_steps": 25,
+        "schedule": "cosine",
+        "current_step": 400,
+        "last_lrs": [
+          8e-05,
+          8e-05
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "train_loss": 4.286417722702026,
+        "train_perplexity": 72.70554999625314,
+        "grad_norm": 0.7549756765365601,
+        "learning_rate": 8e-05,
+        "val_loss": 3.780006,
+        "val_perplexity": 43.816307,
+        "val_accuracy": 0.401058
+      }
+    },
+    {
+      "path": "checkpoints/phase3_lm/brainstine_step_002050.pt",
+      "bytes": 74571875,
+      "sha256": "82d2948a8dbc799198182cadefeef605554a4878c16c8c1137d79254b0daaca4",
+      "sidecar_exists": false,
+      "sidecar_sha256_match": null,
+      "integrity_valid": true,
+      "integrity_errors": [],
+      "step": 2050,
+      "tensor_count": 101,
+      "weights_all_finite": true,
+      "has_optimizer_state": true,
+      "optimizer_param_groups_state_entries": 100,
+      "optimizer_all_finite": true,
+      "scheduler_state_dict": {
+        "scheduler_type": "cosine_warmup",
+        "base_lrs": [
+          0.0002,
+          0.0002
+        ],
+        "max_lr": 0.0002,
+        "min_learning_rate": 5e-05,
+        "max_steps": 50,
+        "warmup_steps": 5,
+        "schedule": "cosine",
+        "current_step": 50,
+        "last_lrs": [
+          5e-05,
+          5e-05
+        ]
+      },
+      "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "tokenizer_sha256_matches_v3": true,
+      "model_config_matches_baseline": true,
+      "exact_continuation_compatible": true,
+      "compatibility_error": null,
+      "metrics": {
+        "train_loss": 3.776688814163208,
+        "train_perplexity": 43.671198612341676,
+        "grad_norm": 0.9803297519683838,
+        "learning_rate": 5e-05,
+        "val_loss": 3.840008,
+        "val_perplexity": 46.525844,
+        "val_accuracy": 0.359297
+      }
+    }
+  ],
+  "exact_step_2050_status_by_environment": {
+    "ai_studio_local_workspace": "PRESENT_READABLE_VERIFIED_EXACT_CONTINUATION_COMPATIBLE",
+    "github_remote_and_branches": "NOT_COMMITTED_BLOCKED_BY_GITIGNORE_AND_NO_GIT_DIR",
+    "google_colab_and_drive": "NOT_UPLOADED_MUST_BE_TRANSFERRED_OR_REPRODUCED_FROM_BEST_VAL_OR_SCRATCH"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "prefix": "p6_sec",
+  "gutenberg_books_acquired": 11,
+  "wiki_articles_acquired": 0,
+  "total_unique_docs_or_chunks": 283,
+  "docs_by_subject": {
+    "astronomy": 37,
+    "biology": 42,
+    "chemistry": 12,
+    "earth_science": 13,
+    "language_writing": 41,
+    "logic_reasoning": 13,
+    "mathematics": 99,
+    "physics": 26
+  },
+  "docs_path": "data/corpus_phase6_secondary/secondary_phase6_docs.jsonl",
+  "docs_sha256": "212f3c94f72984a13583e4083de372fc51107e1d6cc370dd3ae6518f8d368485",
+  "shards_dir": "data/corpus_phase6_secondary/shards",
+  "shards_valid": true,
+  "shards_manifest_sha256": "f4ce722bdf00bc70982eee1688e00ddbbe2b0aa5ba00fb380066b84bc686da70",
+  "leakage_detected": false,
+  "verified_train_tokens": 2185262,
+  "verified_val_tokens": 113875,
+  "prior_secondary_tokens": 85058,
+  "new_combined_secondary_tokens": 2384195,
+  "milestones": {
+    "1M": {
+      "reached": true,
+      "shortfall": 0
+    },
+    "5M": {
+      "reached": false,
+      "shortfall": 2615805
+    },
+    "20M": {
+      "reached": false,
+      "shortfall": 17615805
+    }
+  }
+}

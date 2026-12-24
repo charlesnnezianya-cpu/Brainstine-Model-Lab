@@ -1,0 +1,18 @@
+{
+  "split": "test",
+  "shards": [
+    {
+      "filename": "test_0000.bin",
+      "num_tokens": 500000,
+      "dtype_code": 2,
+      "sha256": "41eda946c9e3e647bd002848a2e8932aa7d7010c837eb162ef3603ce78596416"
+    },
+    {
+      "filename": "test_0001.bin",
+      "num_tokens": 345279,
+      "dtype_code": 2,
+      "sha256": "61364de2183d1739f6c1ea0ac4ffe260607eb4eba118245ceb44936749d480d4"
+    }
+  ],
+  "num_tokens": 845279
+}

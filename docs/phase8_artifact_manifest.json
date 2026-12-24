@@ -1,0 +1,22 @@
+{
+  "schema_version": "phase8_artifact_manifest_v1",
+  "generated_at_utc": "2026-12-24T23:12:32.330992+00:00",
+  "checkpoints": [
+    "checkpoints/phase8_lm/brainstine_step_002800.pt",
+    "checkpoints/phase8_lm/best_val_phase8.pt"
+  ],
+  "reports": [
+    "docs/phase8_baseline_audit.json",
+    "docs/phase8_training_report.json",
+    "docs/phase8_intelligence_evaluation.json",
+    "docs/phase8_reasoning_report.json",
+    "docs/phase8_corpus_report.json",
+    "docs/phase8_architecture_report.json",
+    "docs/phase8_multimodal_report.json",
+    "docs/phase8_retrieval_report.json",
+    "docs/phase8_deployment_report.json",
+    "docs/phase8_artifact_manifest.json",
+    "docs/phase8_issues_and_limitations.md",
+    "docs/PHASE8_FINAL_REPORT.md"
+  ]
+}

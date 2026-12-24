@@ -1,0 +1,16 @@
+{
+  "valid": true,
+  "manifest_sha256": "dbb1cd827b0b588047ee144d969ad6b15eb0d93f936ec5a512c9012dfe0925f9",
+  "total_train_tokens": 2997371,
+  "total_val_tokens": 578965,
+  "total_test_tokens": 845279,
+  "composition": {
+    "v3_curated_replay_tokens": 1500000,
+    "phase3_delta_tokens": 1440000,
+    "secondary_stem_tokens": 57309,
+    "v3_replay_fraction": 0.5004,
+    "phase3_delta_fraction": 0.4804,
+    "secondary_stem_fraction": 0.0191
+  },
+  "leakage_detected": false
+}

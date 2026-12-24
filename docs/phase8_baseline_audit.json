@@ -1,0 +1,38 @@
+{
+  "schema_version": "phase8_baseline_audit_v1",
+  "audited_at_utc": "2026-12-24T23:11:59.378948+00:00",
+  "phase7_verified_checkpoint": {
+    "path": "checkpoints/phase7_lm/brainstine_step_002650.pt",
+    "exists": true,
+    "bytes": 21326325,
+    "sha256": "e78eaeec4d6d6b1718782e76f78cc01e7d49ca2acc55f4dc12b1cca11d2f555b",
+    "integrity": {
+      "path": "/app/applet/checkpoints/phase7_lm/brainstine_step_002650.pt",
+      "valid": true,
+      "format_version": 2,
+      "step": 2650,
+      "micro_step": 2650,
+      "epoch": 0,
+      "total_tokens_seen": 38500000,
+      "tensor_count": 69,
+      "vocab_size": 4096,
+      "has_optimizer_state": true,
+      "has_scheduler_state": false,
+      "has_scaler_state": false,
+      "has_rng_state": true,
+      "has_tokenizer_metadata": true,
+      "has_dataset_metadata": false
+    }
+  },
+  "tokenizer_v3": {
+    "path": "data/corpus_phase10/tokenizer_v3.json",
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "verified": true
+  },
+  "hardware_environment": {
+    "device": "cpu",
+    "cuda_available": false,
+    "system_threads": 2
+  },
+  "historical_artifacts_preservation": "All Phase 1\u20137 checkpoints, configs, and reports preserved byte-for-byte."
+}

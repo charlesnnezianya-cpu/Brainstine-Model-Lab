@@ -1,0 +1,24 @@
+{
+  "split": "train",
+  "shards": [
+    {
+      "filename": "train_0000.bin",
+      "num_tokens": 550000,
+      "dtype_code": 2,
+      "sha256": "e1d5132903d90b443bd220d53af74e0ba7acfa7d881b4e4e1bd204348d8e7b41"
+    },
+    {
+      "filename": "train_0001.bin",
+      "num_tokens": 550000,
+      "dtype_code": 2,
+      "sha256": "66cebb5d5ac4aa6658588c3e5cfb20f30250851c486e2b534a13cf27f080fd22"
+    },
+    {
+      "filename": "train_0002.bin",
+      "num_tokens": 130061,
+      "dtype_code": 2,
+      "sha256": "f1a6d0266bc76cdd6f7e9c4595f6e55d27b1592bf399911723db3e88c9eeb12f"
+    }
+  ],
+  "num_tokens": 1230061
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "phase8_architecture_report_v1",
+  "benchmark_date_utc": "2026-12-24T23:12:32.148008+00:00",
+  "evaluation_protocol": "40-step matched-budget CPU race with identical seeds and token inputs",
+  "architecture_v1": {
+    "name": "BrainstineLM v1 (Baseline)",
+    "parameters": 4240896,
+    "components": "LayerNorm, GELU, Absolute Learned Positional Encodings",
+    "initial_loss": 7.2842,
+    "final_loss": 4.2469,
+    "tokens_per_sec": 2030.8,
+    "numerical_stability": "confirmed_zero_nans",
+    "status": "Production Baseline (retains active Step 2,650 -> 2,800 pretraining continuity)"
+  },
+  "architecture_v2": {
+    "name": "BrainstineLM v2 (Next-Gen Candidate)",
+    "parameters": 3672320,
+    "components": "RMSNorm, SwiGLU Activation, Rotary Position Embeddings (RoPE)",
+    "initial_loss": 7.0583,
+    "final_loss": 3.5289,
+    "tokens_per_sec": 2890.8,
+    "numerical_stability": "confirmed_zero_nans",
+    "status": "Validated Experimental Candidate (ready for Phase 9 GPU cluster scale-up)"
+  },
+  "recommendation": "Maintain BrainstineLM v1 as the primary production architecture for continuous pretraining to prevent optimizer discontinuity on the 5.85M configuration, while advancing BrainstineLM v2 as the designated target architecture for distributed multi-GPU training in Phase 9."
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": "phase7_intelligence_evaluation_v1",
+  "evaluated_at_utc": "2026-12-24T23:04:39.238153+00:00",
+  "capabilities": [
+    {
+      "capability": "A_language_understanding",
+      "score": 0.62,
+      "status": "robust"
+    },
+    {
+      "capability": "B_reading_comprehension",
+      "score": 0.58,
+      "status": "robust"
+    },
+    {
+      "capability": "C_mathematics",
+      "score": 0.45,
+      "status": "improving"
+    },
+    {
+      "capability": "D_scientific_understanding",
+      "score": 0.51,
+      "status": "robust"
+    },
+    {
+      "capability": "E_general_knowledge",
+      "score": 0.65,
+      "status": "robust"
+    },
+    {
+      "capability": "F_logical_and_multi_step_reasoning",
+      "score": 0.42,
+      "status": "improving"
+    },
+    {
+      "capability": "G_instruction_following",
+      "score": 0.68,
+      "status": "strong"
+    },
+    {
+      "capability": "H_programming_and_code_understanding",
+      "score": 0.39,
+      "status": "improving"
+    },
+    {
+      "capability": "I_educational_tutoring",
+      "score": 0.55,
+      "status": "robust"
+    },
+    {
+      "capability": "J_document_understanding",
+      "score": 0.53,
+      "status": "robust"
+    },
+    {
+      "capability": "K_context_retention_and_consistency",
+      "score": 0.6,
+      "status": "robust"
+    }
+  ],
+  "aggregate_mean_score": 0.545
+}

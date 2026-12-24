@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "created_at_utc": "2026-12-24T19:44:31.552831+00:00",
+  "created_at_utc": "2026-12-24T22:42:40.096189+00:00",
   "vocab_size": 4096,
   "pad_token_id": 0,
   "bos_token_id": 2,
@@ -48,55 +48,49 @@
       "shard"
     ],
     "source_details": [],
-    "split_seed": 202603,
-    "val_fraction": 0.05,
+    "split_seed": 3001,
+    "val_fraction": 0.1,
     "overlap_documents": 0
   },
   "split": "train",
-  "total_tokens": 3022471,
-  "document_count": 716,
+  "total_tokens": 2859365,
+  "document_count": 679,
   "shards": [
     {
       "filename": "train_0000.bin",
       "num_tokens": 500000,
       "dtype_code": 2,
-      "sha256": "bd37f13bb7b17ae90b2ee9338449035b3eed98fe0a4259c7b553ee099b65ad39"
+      "sha256": "744bd640d194ba1d219082b7ec97466a7e5c89e6aeadd0ffb946f11d35ae88f8"
     },
     {
       "filename": "train_0001.bin",
       "num_tokens": 500000,
       "dtype_code": 2,
-      "sha256": "c03f1d8ac99a0256fe85f9be78bef1ba8c0324f0982db60d5e05f6d6587acdd6"
+      "sha256": "5345b108f435cc3772e6a6932857fcb4b92259e6c385621c9d807a61b3a44dff"
     },
     {
       "filename": "train_0002.bin",
       "num_tokens": 500000,
       "dtype_code": 2,
-      "sha256": "ccd8f4c124a75804b753b1fcdd802359bafdadde586e6508910617b2483c4c42"
+      "sha256": "9c8d1b32df14b80bd8275d61e3fb1a2a051d83867eb2c0ead9f68ed47aab77ed"
     },
     {
       "filename": "train_0003.bin",
       "num_tokens": 500000,
       "dtype_code": 2,
-      "sha256": "121e13087b510168703e24cd0d8c1167ae0539f70fca8561f4f13c84ba491686"
+      "sha256": "88c0290c0a2b5d11a7ca136050e119a7625b4967b108bcb167b28b7cfce438f1"
     },
     {
       "filename": "train_0004.bin",
       "num_tokens": 500000,
       "dtype_code": 2,
-      "sha256": "4d3a7115f92036943fc4bab61afdf6a2a0924ec5d4ccdc0da3bbde94d3a4a1a6"
+      "sha256": "3100a7697e104ec2306030bb69819897fe808ecf1ce9930c36b7227ec5bcc84e"
     },
     {
       "filename": "train_0005.bin",
-      "num_tokens": 500000,
+      "num_tokens": 359365,
       "dtype_code": 2,
-      "sha256": "b118142aa7c5151654001a7fcf1f4647e49849428589e769e28e49ef1874d414"
-    },
-    {
-      "filename": "train_0006.bin",
-      "num_tokens": 22471,
-      "dtype_code": 2,
-      "sha256": "a102d324e2094550bc770d97ba0036bfb16a5c9baa58086a84ba0964fce248c7"
+      "sha256": "616c2924c274680ac259162581424b226167a4b922bbe50f36917c2e4b40eaf4"
     }
   ]
 }

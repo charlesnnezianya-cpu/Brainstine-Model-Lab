@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "created_at_utc": "2026-12-24T19:45:33.714575+00:00",
+  "created_at_utc": "2026-12-24T22:42:43.140145+00:00",
   "vocab_size": 4096,
   "pad_token_id": 0,
   "bos_token_id": 2,
@@ -45,13 +45,13 @@
       "shard"
     ],
     "source_details": [],
-    "split_seed": 202603,
+    "split_seed": 3002,
     "val_fraction": 0.1,
     "overlap_documents": 0
   },
   "streaming_status": "completed",
-  "total_train_tokens": 21293,
-  "total_val_tokens": 592,
+  "total_train_tokens": 21063,
+  "total_val_tokens": 822,
   "train_documents": 8,
   "val_documents": 1,
   "dedup_ledger": ".dedup_ledger.sqlite",
@@ -59,17 +59,17 @@
     "train": [
       {
         "filename": "train_0000.bin",
-        "num_tokens": 21293,
+        "num_tokens": 21063,
         "dtype_code": 2,
-        "sha256": "ce8a1603e9ba38eedec6d24c294ecb3ceadfb1cf50bd6c6e23a512ca41ebbd88"
+        "sha256": "34c6c5147a1f497d8acf26a98c3c140d56f35a485cc49ccdacd9390104d3130d"
       }
     ],
     "val": [
       {
         "filename": "val_0000.bin",
-        "num_tokens": 592,
+        "num_tokens": 822,
         "dtype_code": 2,
-        "sha256": "2a88cd316fd8ad1358d79c3a88dec775ab864761807ac7a42e7fad4360895ddc"
+        "sha256": "132e755c8e1c00fb8042307dc202207e85e62f471bd439f3e4d6650ac97d92eb"
       }
     ]
   }

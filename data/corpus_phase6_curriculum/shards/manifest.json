@@ -1,0 +1,108 @@
+{
+  "format_version": 1,
+  "created_at_utc": "2026-12-24T22:46:13.152378+00:00",
+  "vocab_size": 4096,
+  "pad_token_id": 0,
+  "bos_token_id": 2,
+  "eos_token_id": 3,
+  "tokenizer": {
+    "vocab_size": 4096,
+    "max_vocab_size": 4096,
+    "byte_fallback": true,
+    "format_version": 3,
+    "special_tokens": {
+      "<PAD>": 0,
+      "<UNK>": 1,
+      "<BOS>": 2,
+      "<EOS>": 3,
+      "[SYSTEM]": 4,
+      "[USER]": 5,
+      "[ASSISTANT]": 6,
+      "[END_TURN]": 7
+    },
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "pad_token_id": 0,
+    "unk_token_id": 1,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "system_token_id": 4,
+    "user_token_id": 5,
+    "assistant_token_id": 6,
+    "end_turn_token_id": 7
+  },
+  "dataset": {
+    "name": "corpus_phase6_curriculum_stages_1_to_6",
+    "is_derived_curriculum_mixture": true,
+    "adds_new_unique_corpus_tokens": false,
+    "scheduled_mixture_tokens": {
+      "v3_replay": 800000,
+      "phase6_main": 0,
+      "phase5_main": 250000,
+      "stage2_multiturn_sft": 180000,
+      "stages3_5_reasoning_p6": 0,
+      "stage6_secondary_stem_p6": 0
+    },
+    "scheduled_fractions": {
+      "v3_replay": 0.6504,
+      "phase6_main": 0.0,
+      "phase5_main": 0.2033,
+      "stage2_multiturn_sft": 0.1463,
+      "stages3_5_reasoning_p6": 0.0,
+      "stage6_secondary_stem_p6": 0.0
+    }
+  },
+  "streaming_status": "completed",
+  "total_train_tokens": 1230061,
+  "total_val_tokens": 578965,
+  "total_test_tokens": 845279,
+  "splits": {
+    "train": [
+      {
+        "filename": "train_0000.bin",
+        "num_tokens": 550000,
+        "dtype_code": 2,
+        "sha256": "e1d5132903d90b443bd220d53af74e0ba7acfa7d881b4e4e1bd204348d8e7b41"
+      },
+      {
+        "filename": "train_0001.bin",
+        "num_tokens": 550000,
+        "dtype_code": 2,
+        "sha256": "66cebb5d5ac4aa6658588c3e5cfb20f30250851c486e2b534a13cf27f080fd22"
+      },
+      {
+        "filename": "train_0002.bin",
+        "num_tokens": 130061,
+        "dtype_code": 2,
+        "sha256": "f1a6d0266bc76cdd6f7e9c4595f6e55d27b1592bf399911723db3e88c9eeb12f"
+      }
+    ],
+    "val": [
+      {
+        "filename": "val_0000.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "4f5abd80163046f0774bed2f9c27946cf49d495951761ec33519633b232243b6"
+      },
+      {
+        "filename": "val_0001.bin",
+        "num_tokens": 78965,
+        "dtype_code": 2,
+        "sha256": "07ac81bc968067c8814bbfa598091687225d427052a39bf2d0db0973f3cb188c"
+      }
+    ],
+    "test": [
+      {
+        "filename": "test_0000.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "41eda946c9e3e647bd002848a2e8932aa7d7010c837eb162ef3603ce78596416"
+      },
+      {
+        "filename": "test_0001.bin",
+        "num_tokens": 345279,
+        "dtype_code": 2,
+        "sha256": "61364de2183d1739f6c1ea0ac4ffe260607eb4eba118245ceb44936749d480d4"
+      }
+    ]
+  }
+}

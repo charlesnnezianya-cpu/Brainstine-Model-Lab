@@ -1,0 +1,96 @@
+{
+  "format_version": 1,
+  "created_at_utc": "2026-12-24T22:42:43.840410+00:00",
+  "vocab_size": 4096,
+  "pad_token_id": 0,
+  "bos_token_id": 2,
+  "eos_token_id": 3,
+  "tokenizer": {
+    "vocab_size": 4096,
+    "max_vocab_size": 4096,
+    "byte_fallback": true,
+    "format_version": 3,
+    "special_tokens": {
+      "<PAD>": 0,
+      "<UNK>": 1,
+      "<BOS>": 2,
+      "<EOS>": 3,
+      "[SYSTEM]": 4,
+      "[USER]": 5,
+      "[ASSISTANT]": 6,
+      "[END_TURN]": 7
+    },
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "pad_token_id": 0,
+    "unk_token_id": 1,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "system_token_id": 4,
+    "user_token_id": 5,
+    "assistant_token_id": 6,
+    "end_turn_token_id": 7
+  },
+  "dataset": {
+    "sources": [
+      "project_gutenberg_pd_phase5",
+      "wikipedia_en_phase5"
+    ],
+    "licenses": [
+      "CC-BY-SA-4.0",
+      "Public-Domain"
+    ],
+    "retrieval_dates": [],
+    "provenance_breakdown": {
+      "verified_external": 34
+    },
+    "processing_history": [
+      "shard"
+    ],
+    "source_details": [],
+    "split_seed": 5001,
+    "val_fraction": 0.1,
+    "overlap_documents": 0
+  },
+  "streaming_status": "completed",
+  "total_train_tokens": 1942368,
+  "total_val_tokens": 74323,
+  "train_documents": 31,
+  "val_documents": 3,
+  "dedup_ledger": ".dedup_ledger.sqlite",
+  "splits": {
+    "train": [
+      {
+        "filename": "train_0000.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "d8e205e86bebe957119113cf37b513a9f2aa1d5e5db1cef335be2e491acd00ad"
+      },
+      {
+        "filename": "train_0001.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "a0443b4313c9586f184cef4d5999fb70d4e6b3efe5e7c306d2ed892492442b12"
+      },
+      {
+        "filename": "train_0002.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "3351f0826a67ad64fb770bcde1ba7043fc56ee3ca5902821c38b4d0b17970b13"
+      },
+      {
+        "filename": "train_0003.bin",
+        "num_tokens": 442368,
+        "dtype_code": 2,
+        "sha256": "e4a5404c0e51c9cb07e5134e14e38984cee321051bc22b0fa32e823ec6df12f3"
+      }
+    ],
+    "val": [
+      {
+        "filename": "val_0000.bin",
+        "num_tokens": 74323,
+        "dtype_code": 2,
+        "sha256": "8bb0df61d22435ed266962957b14529c5c898cca9d72a0b35b2ba56edcac834d"
+      }
+    ]
+  }
+}

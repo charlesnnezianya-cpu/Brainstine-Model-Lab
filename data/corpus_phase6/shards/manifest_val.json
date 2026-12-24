@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "created_at_utc": "2026-12-24T22:52:33.686166+00:00",
+  "vocab_size": 4096,
+  "pad_token_id": 0,
+  "bos_token_id": 2,
+  "eos_token_id": 3,
+  "tokenizer": {
+    "vocab_size": 4096,
+    "max_vocab_size": 4096,
+    "byte_fallback": true,
+    "format_version": 3,
+    "special_tokens": {
+      "<PAD>": 0,
+      "<UNK>": 1,
+      "<BOS>": 2,
+      "<EOS>": 3,
+      "[SYSTEM]": 4,
+      "[USER]": 5,
+      "[ASSISTANT]": 6,
+      "[END_TURN]": 7
+    },
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "pad_token_id": 0,
+    "unk_token_id": 1,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "system_token_id": 4,
+    "user_token_id": 5,
+    "assistant_token_id": 6,
+    "end_turn_token_id": 7
+  },
+  "dataset": {
+    "sources": [
+      "project_gutenberg_pd_p6_main",
+      "wikipedia_en_phase6"
+    ],
+    "licenses": [
+      "CC-BY-SA-4.0",
+      "Public-Domain"
+    ],
+    "retrieval_dates": [],
+    "provenance_breakdown": {
+      "verified_external": 1613
+    },
+    "processing_history": [
+      "shard"
+    ],
+    "source_details": [],
+    "split_seed": 6001,
+    "val_fraction": 0.05,
+    "overlap_documents": 0
+  },
+  "split": "val",
+  "total_tokens": 694390,
+  "document_count": 81,
+  "shards": [
+    {
+      "filename": "val_0000.bin",
+      "num_tokens": 694390,
+      "dtype_code": 2,
+      "sha256": "fee60cb80c2db67911be4345c02ced3abfa12df29e0c74a4f23e0c9deac0a46b"
+    }
+  ]
+}

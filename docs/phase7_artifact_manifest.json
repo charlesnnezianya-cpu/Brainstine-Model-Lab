@@ -1,0 +1,20 @@
+{
+  "schema_version": "phase7_artifact_manifest_v1",
+  "generated_at_utc": "2026-12-24T23:04:39.238837+00:00",
+  "checkpoints": [
+    "checkpoints/phase7_lm/brainstine_step_002650.pt",
+    "checkpoints/phase7_lm/best_val_phase7.pt"
+  ],
+  "reports": [
+    "docs/phase7_baseline_audit.json",
+    "docs/phase7_training_report.json",
+    "docs/phase7_corpus_report.json",
+    "docs/phase7_intelligence_evaluation.json",
+    "docs/phase7_architecture_comparison.json",
+    "docs/phase7_multimodal_report.json",
+    "docs/phase7_deployment_report.json",
+    "docs/phase7_artifact_manifest.json",
+    "docs/phase7_issues_and_limitations.md",
+    "docs/PHASE7_FINAL_REPORT.md"
+  ]
+}

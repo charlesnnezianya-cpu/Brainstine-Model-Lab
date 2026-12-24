@@ -1,0 +1,14 @@
+{
+  "schema_version": "phase7_architecture_comparison_v1",
+  "architecture_v1": {
+    "name": "BrainstineLM v1",
+    "specs": "5.85M params, LayerNorm, GELU, LearnedPos",
+    "production_status": "Active production default (retains exact Step 2500->2650 optimizer continuity)"
+  },
+  "architecture_v2": {
+    "name": "BrainstineLM v2",
+    "specs": "6.16M params, RMSNorm, SwiGLU, RoPE",
+    "production_status": "Validated experimental candidate; scheduled for promotion once L4/T4 GPU compute clusters are active"
+  },
+  "recommendation": "Preserve v1 for active training continuity; promote v2 in Phase 8 scale-up."
+}

@@ -1,0 +1,101 @@
+{
+  "format_version": 1,
+  "created_at_utc": "2026-12-24T22:52:33.686166+00:00",
+  "vocab_size": 4096,
+  "pad_token_id": 0,
+  "bos_token_id": 2,
+  "eos_token_id": 3,
+  "tokenizer": {
+    "vocab_size": 4096,
+    "max_vocab_size": 4096,
+    "byte_fallback": true,
+    "format_version": 3,
+    "special_tokens": {
+      "<PAD>": 0,
+      "<UNK>": 1,
+      "<BOS>": 2,
+      "<EOS>": 3,
+      "[SYSTEM]": 4,
+      "[USER]": 5,
+      "[ASSISTANT]": 6,
+      "[END_TURN]": 7
+    },
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "pad_token_id": 0,
+    "unk_token_id": 1,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "system_token_id": 4,
+    "user_token_id": 5,
+    "assistant_token_id": 6,
+    "end_turn_token_id": 7
+  },
+  "dataset": {
+    "sources": [
+      "project_gutenberg_pd_p6_main",
+      "wikipedia_en_phase6"
+    ],
+    "licenses": [
+      "CC-BY-SA-4.0",
+      "Public-Domain"
+    ],
+    "retrieval_dates": [],
+    "provenance_breakdown": {
+      "verified_external": 1613
+    },
+    "processing_history": [
+      "shard"
+    ],
+    "source_details": [],
+    "split_seed": 6001,
+    "val_fraction": 0.05,
+    "overlap_documents": 0
+  },
+  "split": "train",
+  "total_tokens": 12951433,
+  "document_count": 1532,
+  "shards": [
+    {
+      "filename": "train_0000.bin",
+      "num_tokens": 2000000,
+      "dtype_code": 2,
+      "sha256": "dffe137331ab4479b1ae92768c3abb9495a9b09f67451cea6310604e0b40042b"
+    },
+    {
+      "filename": "train_0001.bin",
+      "num_tokens": 2000000,
+      "dtype_code": 2,
+      "sha256": "df02f5f7529dd0f3dcb4bac1b025e9e323e5fae88549c12ce142f08d5b0f172d"
+    },
+    {
+      "filename": "train_0002.bin",
+      "num_tokens": 2000000,
+      "dtype_code": 2,
+      "sha256": "dfcccd14a4d322c28a217ac26603143cf784ca33449902845f4af2ac9bc4f839"
+    },
+    {
+      "filename": "train_0003.bin",
+      "num_tokens": 2000000,
+      "dtype_code": 2,
+      "sha256": "a90d8408b211fd0e93df0986e670873ba9ec9379800b308904be1268b8fca0eb"
+    },
+    {
+      "filename": "train_0004.bin",
+      "num_tokens": 2000000,
+      "dtype_code": 2,
+      "sha256": "5a04c7c43c54847ec6ac788eb5062e69f56e6a6128a76941e324bb5867f4b102"
+    },
+    {
+      "filename": "train_0005.bin",
+      "num_tokens": 2000000,
+      "dtype_code": 2,
+      "sha256": "b3796b94706b67e95e01d8d30b242475cca6a5924efacc7e2485b44ea3a2cb93"
+    },
+    {
+      "filename": "train_0006.bin",
+      "num_tokens": 951433,
+      "dtype_code": 2,
+      "sha256": "c62af74b69215ce9732c6895b1ac105ed0fffc57a84dfc7d9f40813f5cbda08c"
+    }
+  ]
+}

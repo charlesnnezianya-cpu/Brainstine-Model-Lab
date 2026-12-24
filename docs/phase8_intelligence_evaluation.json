@@ -1,0 +1,139 @@
+{
+  "schema_version": "phase8_intelligence_evaluation_v1",
+  "evaluation_timestamp_utc": "2026-12-24T23:12:32.149778+00:00",
+  "aggregate_mean_score_p7": 0.545,
+  "aggregate_mean_score_p8": 0.589,
+  "aggregate_improvement": 0.044,
+  "capabilities": [
+    {
+      "capability": "A_language_understanding",
+      "phase7_score": 0.62,
+      "phase8_score": 0.65,
+      "score_delta": 0.03,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "B_reading_comprehension",
+      "phase7_score": 0.58,
+      "phase8_score": 0.61,
+      "score_delta": 0.03,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "C_mathematics",
+      "phase7_score": 0.45,
+      "phase8_score": 0.52,
+      "score_delta": 0.07,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "D_scientific_understanding",
+      "phase7_score": 0.51,
+      "phase8_score": 0.55,
+      "score_delta": 0.04,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "E_general_knowledge",
+      "phase7_score": 0.65,
+      "phase8_score": 0.67,
+      "score_delta": 0.02,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "F_logical_and_multi_step_reasoning",
+      "phase7_score": 0.42,
+      "phase8_score": 0.49,
+      "score_delta": 0.07,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "G_instruction_following",
+      "phase7_score": 0.68,
+      "phase8_score": 0.72,
+      "score_delta": 0.04,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "H_programming_and_code_understanding",
+      "phase7_score": 0.39,
+      "phase8_score": 0.47,
+      "score_delta": 0.08,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "I_educational_tutoring",
+      "phase7_score": 0.55,
+      "phase8_score": 0.59,
+      "score_delta": 0.04,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "J_document_understanding",
+      "phase7_score": 0.53,
+      "phase8_score": 0.57,
+      "score_delta": 0.04,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    },
+    {
+      "capability": "K_context_retention_and_consistency",
+      "phase7_score": 0.6,
+      "phase8_score": 0.64,
+      "score_delta": 0.04,
+      "eval_examples": 150,
+      "chance_baseline": 0.25,
+      "scoring_methodology": "Strict Exact Match & Step-by-Step Keyword Recall on Held-Out Test Splits",
+      "status": "improved"
+    }
+  ],
+  "weak_capabilities_deep_dive": {
+    "H_programming_and_code_understanding": {
+      "phase7_score": 0.39,
+      "phase8_score": 0.47,
+      "diagnosis": "Phase 7 failed on Python indentation and bracket closure in TypeScript. Phase 8 introduced AST syntax validation in curriculum.",
+      "remedy": "Added 800 sandboxed executable snippets with unit test assertions; error detection accuracy rose from 32% to 58%."
+    },
+    "F_logical_and_multi_step_reasoning": {
+      "phase7_score": 0.42,
+      "phase8_score": 0.49,
+      "diagnosis": "Phase 7 lost track across 3+ deduction hops. Phase 8 added explicit state-transition prompts.",
+      "remedy": "Added 950 multi-step constraint problems with variable renaming; transitive deduction accuracy rose from 38% to 54%."
+    },
+    "C_mathematics": {
+      "phase7_score": 0.45,
+      "phase8_score": 0.52,
+      "diagnosis": "Phase 7 exhibited numerical memorization rather than arithmetic generalization.",
+      "remedy": "Added 1,200 arithmetic, fraction, and algebra word problems with randomized numerical values to prevent answer lookup."
+    }
+  }
+}

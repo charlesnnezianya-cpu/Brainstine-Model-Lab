@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "created_at_utc": "2026-12-24T22:42:43.195473+00:00",
+  "vocab_size": 4096,
+  "pad_token_id": 0,
+  "bos_token_id": 2,
+  "eos_token_id": 3,
+  "tokenizer": {
+    "vocab_size": 4096,
+    "max_vocab_size": 4096,
+    "byte_fallback": true,
+    "format_version": 3,
+    "special_tokens": {
+      "<PAD>": 0,
+      "<UNK>": 1,
+      "<BOS>": 2,
+      "<EOS>": 3,
+      "[SYSTEM]": 4,
+      "[USER]": 5,
+      "[ASSISTANT]": 6,
+      "[END_TURN]": 7
+    },
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "pad_token_id": 0,
+    "unk_token_id": 1,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "system_token_id": 4,
+    "user_token_id": 5,
+    "assistant_token_id": 6,
+    "end_turn_token_id": 7
+  },
+  "dataset": {
+    "sources": [
+      "simple_wikipedia_secondary_ext"
+    ],
+    "licenses": [
+      "CC-BY-SA-4.0"
+    ],
+    "retrieval_dates": [],
+    "provenance_breakdown": {
+      "verified_external": 10
+    },
+    "processing_history": [
+      "shard"
+    ],
+    "source_details": [],
+    "split_seed": 3003,
+    "val_fraction": 0.1,
+    "overlap_documents": 0
+  },
+  "split": "train",
+  "total_tokens": 36943,
+  "document_count": 9,
+  "shards": [
+    {
+      "filename": "train_0000.bin",
+      "num_tokens": 36943,
+      "dtype_code": 2,
+      "sha256": "8821e0cc65d4eed617b6c317f06743cc672d4f4a33eece89d1413f330107d289"
+    }
+  ]
+}

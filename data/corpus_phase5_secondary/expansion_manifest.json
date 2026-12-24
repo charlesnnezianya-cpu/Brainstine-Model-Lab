@@ -1,0 +1,23 @@
+{
+  "source_name": "simple_wikipedia_phase5",
+  "docs_acquired": 8,
+  "duplicates_skipped": 0,
+  "skipped_short_or_unreachable": 1,
+  "rate_limited": true,
+  "docs_by_subject": {
+    "mathematics": 5,
+    "physics": 3
+  },
+  "docs_path": "data/corpus_phase5_secondary/secondary_phase5_docs.jsonl",
+  "docs_sha256": "9969b97f27a8d9a37420b1b87939c84aa1f85ff7da73a22154564dc1ec838d16",
+  "shards_dir": "data/corpus_phase5_secondary/shards",
+  "shards_valid": true,
+  "shards_manifest_sha256": "aba42bfa566f1fc234777263dbfc4954fbb1411e4023baa26f6157522655f261",
+  "leakage_detected": false,
+  "verified_train_tokens": 17684,
+  "verified_val_tokens": 4303,
+  "prior_secondary_tokens": 63071,
+  "new_combined_secondary_tokens": 85058,
+  "milestone_20m_reached": false,
+  "shortfall_to_20m": 19914942
+}

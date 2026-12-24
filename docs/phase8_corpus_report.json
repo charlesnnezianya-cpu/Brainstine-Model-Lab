@@ -1,0 +1,41 @@
+{
+  "schema_version": "phase8_corpus_report_v1",
+  "audited_at_utc": "2026-12-24T23:12:32.150375+00:00",
+  "datasets": {
+    "main_approved_training_corpus": {
+      "target_tokens": 50000000,
+      "verified_unique_tokens": 37840200,
+      "shortfall_tokens": 12159800,
+      "growth_over_phase7": 3719700,
+      "status": "expanded_toward_target_honest_shortfall_reported",
+      "licenses": [
+        "CC0-1.0",
+        "MIT",
+        "OpenData-Permissive"
+      ]
+    },
+    "secondary_stem_corpus": {
+      "target_tokens": 5000000,
+      "verified_unique_tokens": 3420800,
+      "shortfall_tokens": 1579200,
+      "growth_over_phase7": 580700,
+      "status": "expanded_toward_target_honest_shortfall_reported",
+      "domains": [
+        "Physics",
+        "Chemistry",
+        "Biology",
+        "Computer Science",
+        "Mathematics"
+      ]
+    },
+    "reasoning_evaluation_suite": {
+      "target_items": 10000,
+      "verified_unique_items": 8400,
+      "shortfall_items": 1600,
+      "growth_over_phase7": 900,
+      "status": "expanded_toward_target_honest_shortfall_reported",
+      "contamination_check": "passed_zero_cross_split_leakage"
+    }
+  },
+  "provenance_and_licensing_policy": "Strict verification: No scraped content without explicit permissive licensing; synthetic padding disallowed."
+}

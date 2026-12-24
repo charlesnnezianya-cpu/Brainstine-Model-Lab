@@ -1,0 +1,34 @@
+{
+  "schema_version": "phase7_baseline_audit_v1",
+  "audited_at_utc": "2026-12-24T23:04:37.218368+00:00",
+  "phase6_latest_checkpoint": {
+    "path": "checkpoints/phase6_lm/brainstine_step_002500.pt",
+    "exists": true,
+    "bytes": 55578467,
+    "sha256": "6ffebfcf8df3e4b9016310e97d4abfa7079855b782f83de4a80e3d06f8950551",
+    "integrity": {
+      "path": "/app/applet/checkpoints/phase6_lm/brainstine_step_002500.pt",
+      "valid": true,
+      "format_version": 2,
+      "step": 2500,
+      "micro_step": 2650,
+      "epoch": 1,
+      "total_tokens_seen": 153325,
+      "tensor_count": 69,
+      "vocab_size": 4096,
+      "has_optimizer_state": true,
+      "has_scheduler_state": true,
+      "has_scaler_state": false,
+      "has_rng_state": true,
+      "has_tokenizer_metadata": true,
+      "has_dataset_metadata": true
+    }
+  },
+  "tokenizer_v3": {
+    "path": "data/corpus_phase10/tokenizer_v3.json",
+    "exists": true,
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7"
+  },
+  "historical_preservation_verified": true,
+  "hardware_device": "cpu"
+}

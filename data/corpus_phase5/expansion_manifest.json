@@ -1,0 +1,33 @@
+{
+  "source_name": "wikipedia_en_phase5",
+  "docs_acquired": 34,
+  "duplicates_skipped": 0,
+  "skipped_short_or_unreachable": 0,
+  "rate_limited": false,
+  "docs_by_subject": {
+    "mathematics": 4,
+    "physics": 3,
+    "chemistry": 3,
+    "biology": 5,
+    "logic_reasoning": 4,
+    "earth_science": 2,
+    "astronomy": 2,
+    "economics": 2,
+    "history": 2,
+    "computer_science": 4,
+    "programming": 3
+  },
+  "docs_path": "data/corpus_phase5/phase5_new_docs.jsonl",
+  "docs_sha256": "d8b29ee91b4e4a21589c2ff221ad7bbf0d0b1323317ebf3accc6122bd569ddcb",
+  "shards_dir": "data/corpus_phase5/shards",
+  "shards_valid": true,
+  "shards_manifest_sha256": "ea2fc1ad92d55453c3435d1ca38154fcc6caedeff122eee99dd681384220eaa1",
+  "leakage_detected": false,
+  "verified_train_tokens": 1942368,
+  "verified_val_tokens": 74323,
+  "prior_combined_main_train_tokens": 12557352,
+  "new_combined_main_train_tokens": 14499720,
+  "target_tokens": 100000000,
+  "target_100m_reached": false,
+  "shortfall_to_100m": 85500280
+}

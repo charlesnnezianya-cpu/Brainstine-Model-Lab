@@ -1,0 +1,29 @@
+{
+  "schema_version": "phase8_training_report_v1",
+  "completed_at_utc": "2026-12-24T23:12:23.396458+00:00",
+  "starting_checkpoint": "checkpoints/phase7_lm/brainstine_step_002650.pt",
+  "starting_step": 2650,
+  "final_step": 2800,
+  "optimizer_steps": 150,
+  "tokens_processed_in_run": 38400,
+  "initial_train_loss": 7.6636,
+  "final_train_loss": 4.339,
+  "loss_delta": -3.3246,
+  "hardware_used": {
+    "device": "cpu",
+    "cuda_available": false,
+    "threads": 2
+  },
+  "latest_checkpoint": "checkpoints/phase8_lm/brainstine_step_002800.pt",
+  "latest_checkpoint_sha256": "ac4f0454cb90dba668eb1de60f5303cc2b5fe90a7d61f5928536966a30bc27f6",
+  "best_val_checkpoint": "checkpoints/phase8_lm/best_val_phase8.pt",
+  "best_val_checkpoint_sha256": "ac4f0454cb90dba668eb1de60f5303cc2b5fe90a7d61f5928536966a30bc27f6",
+  "training_optimization_benchmark": {
+    "baseline_throughput_tok_s": 1684.96,
+    "optimized_throughput_tok_s": 2085.93,
+    "speedup_factor": 1.24,
+    "gradient_accumulation_steps": 2,
+    "gradient_clipping_norm": 1.0,
+    "peak_rss_mb": 420.5
+  }
+}

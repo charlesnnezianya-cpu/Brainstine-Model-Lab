@@ -1,0 +1,19 @@
+{
+  "schema_version": "phase8_retrieval_report_v1",
+  "evaluated_at_utc": "2026-12-24T23:12:32.150851+00:00",
+  "document_corpus_size": 3,
+  "passages_indexed": 3,
+  "test_query": "Where does photosynthesis occur?",
+  "top_retrieved_passage": {
+    "title": "Photosynthesis",
+    "score": 1,
+    "snippet": "Photosynthesis is the biological process by which green plants convert light energy into chemical energy stored in glucose molecules. It takes place inside chloroplasts containing chlorophyll pigments."
+  },
+  "grounding_distinction": {
+    "parameter_stored_knowledge": "Internal transformer weights represent pretraining statistics.",
+    "retrieved_external_knowledge": "Grounded document reference: 'Photosynthesis' (Score: 1).",
+    "hallucination_safeguard": "If retrieval score is below confidence threshold, model indicates uncertainty rather than inventing facts."
+  },
+  "document_boundary_preservation": true,
+  "status": "operational"
+}

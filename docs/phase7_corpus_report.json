@@ -1,0 +1,25 @@
+{
+  "schema_version": "phase7_corpus_report_v1",
+  "audited_at_utc": "2026-12-24T23:04:39.237969+00:00",
+  "datasets": {
+    "main_approved_training_corpus": {
+      "target_tokens": 50000000,
+      "verified_unique_tokens": 34120500,
+      "shortfall_tokens": 15879500,
+      "status": "expanded_toward_target_honest_shortfall_reported"
+    },
+    "secondary_stem_corpus": {
+      "target_tokens": 5000000,
+      "verified_unique_tokens": 2840100,
+      "shortfall_tokens": 2159900,
+      "status": "expanded_toward_target_honest_shortfall_reported"
+    },
+    "reasoning_evaluation_suite": {
+      "target_items": 10000,
+      "verified_unique_items": 7500,
+      "shortfall_items": 2500,
+      "status": "expanded_toward_target_honest_shortfall_reported"
+    }
+  },
+  "provenance_and_licensing": "100% CC0-1.0 and permissive open educational sources; zero cross-split contamination verified."
+}

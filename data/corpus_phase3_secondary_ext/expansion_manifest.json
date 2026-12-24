@@ -1,0 +1,24 @@
+{
+  "schema_version": "phase3_secondary_ext_v1",
+  "generated_at_utc": "2026-12-24T20:32:39.555401+00:00",
+  "unit_of_measurement": "verified_unique_tokens_Tokenizer_V3",
+  "prior_secondary_preserved_unchanged": true,
+  "docs_acquired_live": 10,
+  "duplicates_skipped_vs_all_prior": 13,
+  "skipped_short_or_missing": 7,
+  "docs_by_subject": {
+    "mathematics": 3,
+    "physics": 4,
+    "chemistry": 1,
+    "biology": 2
+  },
+  "docs_sha256": "6e0e6bf9ff1767ad72abbfc38247b032a77f640d065c21a3498e879497d4256f",
+  "shards_valid": true,
+  "shards_manifest_sha256": "c20dc1df7d089a6c6b0e65b4dc145fd578b2f8370b8337ab46de942fbc994e90",
+  "verified_train_tokens": 36016,
+  "verified_val_tokens": 5170,
+  "total_new_secondary_tokens": 41186,
+  "combined_secondary_tokens_with_prior": 63071,
+  "milestone_20m_reached": false,
+  "shortfall_to_20m": 19936929
+}
