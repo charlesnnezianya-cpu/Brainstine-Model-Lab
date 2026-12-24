@@ -1,0 +1,187 @@
+{
+  "measured_at_utc": "2026-12-24T19:30:40Z",
+  "environment": {
+    "python_version": "3.11.2",
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.36",
+    "torch_version": "2.16.0+cpu",
+    "cpu_count": 2,
+    "cuda_available": false,
+    "meminfo_mib": {
+      "MemTotal": 4096.0,
+      "MemAvailable": 1366.9,
+      "SwapTotal": 0.0,
+      "Shmem": 2018.2
+    }
+  },
+  "benchmarks": {
+    "lm_tiny_debug_cpu": {
+      "params": 331264,
+      "batch_size": 4,
+      "seq_len": 32,
+      "iters": 3,
+      "elapsed_sec": 0.0472,
+      "tokens_per_sec": 8134.3,
+      "est_adamw_fp32_static_gib": 0.0049,
+      "est_adamw_bf16_mixed_gib": 0.0049,
+      "est_inference_fp16_gib": 0.0006
+    },
+    "lm_colab_starter_cpu": {
+      "params": 5853184,
+      "batch_size": 4,
+      "seq_len": 128,
+      "iters": 3,
+      "elapsed_sec": 1.348,
+      "tokens_per_sec": 1139.5,
+      "est_adamw_fp32_static_gib": 0.0872,
+      "est_adamw_bf16_mixed_gib": 0.0872,
+      "est_inference_fp16_gib": 0.0109
+    },
+    "stage82_vision_smoke_cpu": {
+      "params": 166853,
+      "batch": 2,
+      "res": "64x64",
+      "fwd_bwd_sec": 0.0362
+    },
+    "stage82_audio_smoke_cpu": {
+      "params": 259659,
+      "batch": 2,
+      "mel": "64x64",
+      "fwd_bwd_sec": 0.0271
+    }
+  },
+  "memory_matrix": {
+    "lm_colab_starter": {
+      "params": 5853184,
+      "inference_fp32_gib": 0.022,
+      "inference_fp16_bf16_gib": 0.011,
+      "inference_int8_gib": 0.005,
+      "train_adamw_fp32_static_gib": 0.087,
+      "train_adamw_bf16_static_gib": 0.065
+    },
+    "lm_colab_medium": {
+      "params": 15965952,
+      "inference_fp32_gib": 0.059,
+      "inference_fp16_bf16_gib": 0.03,
+      "inference_int8_gib": 0.015,
+      "train_adamw_fp32_static_gib": 0.238,
+      "train_adamw_bf16_static_gib": 0.178
+    },
+    "lm_dense_70b": {
+      "params": 70599843840,
+      "inference_fp32_gib": 263.005,
+      "inference_fp16_bf16_gib": 131.502,
+      "inference_int8_gib": 65.751,
+      "train_adamw_fp32_static_gib": 1052.02,
+      "train_adamw_bf16_static_gib": 789.015
+    },
+    "lm_moe_200b_total": {
+      "params": 200207372288,
+      "inference_fp32_gib": 745.831,
+      "inference_fp16_bf16_gib": 372.915,
+      "inference_int8_gib": 186.458,
+      "train_adamw_fp32_static_gib": 2983.322,
+      "train_adamw_bf16_static_gib": 2237.492
+    },
+    "vision_vit_630m": {
+      "params": 633304320,
+      "inference_fp32_gib": 2.359,
+      "inference_fp16_bf16_gib": 1.18,
+      "inference_int8_gib": 0.59,
+      "train_adamw_fp32_static_gib": 9.437,
+      "train_adamw_bf16_static_gib": 7.078
+    },
+    "vision_frontier_2b": {
+      "params": 2029750272,
+      "inference_fp32_gib": 7.561,
+      "inference_fp16_bf16_gib": 3.781,
+      "inference_int8_gib": 1.89,
+      "train_adamw_fp32_static_gib": 30.246,
+      "train_adamw_bf16_static_gib": 22.684
+    },
+    "image_dit_1b": {
+      "params": 1227588160,
+      "inference_fp32_gib": 4.573,
+      "inference_fp16_bf16_gib": 2.287,
+      "inference_int8_gib": 1.143,
+      "train_adamw_fp32_static_gib": 18.292,
+      "train_adamw_bf16_static_gib": 13.719
+    },
+    "image_dit_frontier_5b": {
+      "params": 5047633984,
+      "inference_fp32_gib": 18.804,
+      "inference_fp16_bf16_gib": 9.402,
+      "inference_int8_gib": 4.701,
+      "train_adamw_fp32_static_gib": 75.216,
+      "train_adamw_bf16_static_gib": 56.412
+    },
+    "audio_enc_300m": {
+      "params": 310944000,
+      "inference_fp32_gib": 1.158,
+      "inference_fp16_bf16_gib": 0.579,
+      "inference_int8_gib": 0.29,
+      "train_adamw_fp32_static_gib": 4.633,
+      "train_adamw_bf16_static_gib": 3.475
+    },
+    "audio_enc_frontier_1_5b": {
+      "params": 1940496911,
+      "inference_fp32_gib": 7.229,
+      "inference_fp16_bf16_gib": 3.614,
+      "inference_int8_gib": 1.807,
+      "train_adamw_fp32_static_gib": 28.916,
+      "train_adamw_bf16_static_gib": 21.687
+    },
+    "audio_gen_1b": {
+      "params": 908683856,
+      "inference_fp32_gib": 3.385,
+      "inference_fp16_bf16_gib": 1.693,
+      "inference_int8_gib": 0.846,
+      "train_adamw_fp32_static_gib": 13.54,
+      "train_adamw_bf16_static_gib": 10.155
+    },
+    "audio_gen_frontier_3b": {
+      "params": 3362506880,
+      "inference_fp32_gib": 12.526,
+      "inference_fp16_bf16_gib": 6.263,
+      "inference_int8_gib": 3.132,
+      "train_adamw_fp32_static_gib": 50.105,
+      "train_adamw_bf16_static_gib": 37.579
+    },
+    "video_und_full_combined": {
+      "params": 941966656,
+      "inference_fp32_gib": 3.509,
+      "inference_fp16_bf16_gib": 1.755,
+      "inference_int8_gib": 0.877,
+      "train_adamw_fp32_static_gib": 14.036,
+      "train_adamw_bf16_static_gib": 10.527
+    },
+    "video_und_frontier_3b_temporal_only": {
+      "params": 3027464193,
+      "inference_fp32_gib": 11.278,
+      "inference_fp16_bf16_gib": 5.639,
+      "inference_int8_gib": 2.82,
+      "train_adamw_fp32_static_gib": 45.113,
+      "train_adamw_bf16_static_gib": 33.835
+    },
+    "video_dit_2b": {
+      "params": 2693818432,
+      "inference_fp32_gib": 10.035,
+      "inference_fp16_bf16_gib": 5.018,
+      "inference_int8_gib": 2.509,
+      "train_adamw_fp32_static_gib": 40.141,
+      "train_adamw_bf16_static_gib": 30.106
+    },
+    "video_dit_frontier_10b": {
+      "params": 10212814912,
+      "inference_fp32_gib": 38.046,
+      "inference_fp16_bf16_gib": 19.023,
+      "inference_int8_gib": 9.511,
+      "train_adamw_fp32_static_gib": 152.183,
+      "train_adamw_bf16_static_gib": 114.137
+    }
+  },
+  "feasibility_verdict": {
+    "local_cpu_4gib": "Feasible for colab_starter (5.85M), tiny_debug multimodal smoke tests, and evaluation. Infeasible for multi-epoch 10M+ token scaling or >100M param training.",
+    "free_colab_t4_15gib": "Feasible for colab_starter (5.85M), colab_medium (17.5M), small ViT/Audio/DiT dev models (<300M params with bf16/fp16/grad-checkpointing). Infeasible for full 1.5B-200B production models.",
+    "production_targets_1_5b_to_200b": "Infeasible on single free-tier GPU; requires multi-GPU distributed training (FSDP/ZeRO-3/tensor+expert parallelism)."
+  }
+}

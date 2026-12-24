@@ -1,6 +1,6 @@
 # Brainstine Curated Corpus V3 Quality & Rebalancing Report
 
-- **Generated (UTC):** `2026-12-22T14:51:58.235785+00:00`
+- **Generated (UTC):** `2026-12-24T04:57:47.778560+00:00`
 - **Source (read-only):** `/app/applet/data/corpus_v2_20m/splits`
 - **Curated Output:** `/app/applet/data/corpus_v3_curated`
 - **Tokenizer V3 SHA-256:** `4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7`

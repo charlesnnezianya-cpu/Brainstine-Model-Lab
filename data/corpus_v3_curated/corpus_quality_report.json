@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-22T14:51:58.235785+00:00",
+  "generated_at_utc": "2026-12-24T04:57:47.778560+00:00",
   "source_splits_dir": "/app/applet/data/corpus_v2_20m/splits",
   "output_dir": "/app/applet/data/corpus_v3_curated",
   "tokenizer_path": "/app/applet/data/corpus_phase10/tokenizer_v3.json",
@@ -7,7 +7,7 @@
   "curation_config": {
     "max_gutenberg_token_share": 0.18,
     "seed": 42,
-    "build_shards": false,
+    "build_shards": true,
     "tokens_per_shard": 500000
   },
   "cleaning_stats": {
@@ -331,5 +331,5 @@
       }
     }
   },
-  "shards_manifest_path": null
+  "shards_manifest_path": "/app/applet/data/corpus_v3_curated/shards/manifest.json"
 }

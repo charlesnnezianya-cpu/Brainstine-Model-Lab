@@ -1,0 +1,45 @@
+{
+  "schema_version": "phase3_corpus_expansion_v1",
+  "mode": "main",
+  "generated_at_utc": "2026-12-24T19:45:11.066338+00:00",
+  "tokenizer_path": "data/corpus_phase10/tokenizer_v3.json",
+  "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "base_v3_verified_train_tokens": 9534881,
+  "base_v3_train_docs": 2534,
+  "v2_unmerged_docs_added": 754,
+  "live_api_docs_added": 0,
+  "total_new_unique_docs": 754,
+  "docs_by_source": {
+    "project_gutenberg_pd": 746,
+    "wikibooks_en": 1,
+    "wikipedia_en": 7
+  },
+  "docs_by_license": {
+    "CC-BY-SA-4.0": 8,
+    "Public-Domain": 746
+  },
+  "new_docs_path": "data/corpus_phase3/phase3_new_docs.jsonl",
+  "new_docs_sha256": "ac8e0a6af23ca7b987d3a7b1e550366bb21674832499ef656251ebe580f5696a",
+  "shards": {
+    "shard_dir": "data/corpus_phase3/shards",
+    "manifest_sha256": "83256a319e55eeb695cbe3eb1b64df6fe7625a1813bdd89c8da2d12e3808cba9",
+    "valid": true,
+    "splits": {
+      "train": {
+        "num_shards": 7,
+        "num_tokens": 3022471
+      },
+      "val": {
+        "num_shards": 1,
+        "num_tokens": 160630
+      }
+    }
+  },
+  "verified_new_train_tokens_only": 3022471,
+  "verified_new_val_tokens_only": 160630,
+  "combined_verified_unique_train_tokens": 12557352,
+  "target_tokens": 100000000,
+  "target_reached": false,
+  "shortfall_tokens": 87442648,
+  "combined_total_unique_train_docs": 3288
+}

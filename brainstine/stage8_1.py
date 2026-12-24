@@ -89,8 +89,11 @@ class Stage81DatasetError(ValueError):
     """Raised when vision or audio datasets are missing, empty, corrupt, or leaky."""
 
 
-class CheckpointCompatibilityError(ValueError):
-    """Raised when checkpoint weights cannot be loaded cleanly under strict=True."""
+try:
+    from .checkpoint import CheckpointCompatibilityError
+except ImportError:  # pragma: no cover - pure-Python container without torch
+    class CheckpointCompatibilityError(ValueError):  # type: ignore[no-redef]
+        """Raised when checkpoint weights cannot be loaded cleanly under strict=True."""
 
 
 def _require_torch() -> Any:

@@ -1,0 +1,54 @@
+{
+  "schema_version": "phase3_real_media_vision_smoke_v1",
+  "executed_at_utc": "2026-12-24T19:48:16.006818+00:00",
+  "model": "Stage82VisionClassifier",
+  "params": 153314,
+  "real_images_decoded": [
+    {
+      "file": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_00.png",
+      "original_wh": [
+        330,
+        330
+      ],
+      "color_type": 0,
+      "mean_rgb": [
+        0.2129,
+        0.2129,
+        0.2129
+      ]
+    },
+    {
+      "file": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_01.png",
+      "original_wh": [
+        330,
+        238
+      ],
+      "color_type": 6,
+      "mean_rgb": [
+        0.0477,
+        0.0487,
+        0.0458
+      ]
+    }
+  ],
+  "tensor_shape": [
+    2,
+    3,
+    96,
+    96
+  ],
+  "steps": 6,
+  "loss_history": [
+    0.692971,
+    0.677504,
+    0.62975,
+    0.564521,
+    0.509251,
+    0.444766
+  ],
+  "initial_loss": 0.692971,
+  "final_loss": 0.444766,
+  "loss_decreased": true,
+  "weight_l2_delta": 3.224856,
+  "scope_note": "Tiny CPU real-media pipeline smoke test on 2 real CC-licensed Wikimedia Commons PNG files; NOT a production vision benchmark."
+}

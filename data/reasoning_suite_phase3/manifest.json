@@ -1,0 +1,71 @@
+{
+  "suite_version": "brainstine_reasoning_suite_phase3",
+  "generated_at_utc": "2026-12-24T19:43:26.198199+00:00",
+  "seed": 20260303,
+  "base_v1_total_items": 513,
+  "total_unique_items": 3200,
+  "initial_milestone_3000_reached": true,
+  "stretch_milestone_4000_reached": false,
+  "domain_count": 13,
+  "domains": [
+    "arithmetic",
+    "algebra",
+    "geometry",
+    "math_word_problems",
+    "scientific_reasoning",
+    "logical_reasoning",
+    "reading_comprehension",
+    "multi_step_problem_solving",
+    "pattern_recognition",
+    "instruction_execution",
+    "planning",
+    "error_correction",
+    "explanation_generation"
+  ],
+  "domain_counts": {
+    "algebra": 281,
+    "arithmetic": 282,
+    "error_correction": 279,
+    "explanation_generation": 125,
+    "geometry": 275,
+    "instruction_execution": 274,
+    "logical_reasoning": 276,
+    "math_word_problems": 280,
+    "multi_step_problem_solving": 280,
+    "pattern_recognition": 231,
+    "planning": 76,
+    "reading_comprehension": 281,
+    "scientific_reasoning": 260
+  },
+  "cross_split_overlap": {
+    "train_vs_val": 0,
+    "train_vs_test_ood": 0,
+    "val_vs_test_ood": 0
+  },
+  "phase2_eval_prompt_leakage": 0,
+  "unit_of_measurement": "verified_reasoning_items_NOT_text_tokens",
+  "origin_transparency": {
+    "preserved_v1_items": 513,
+    "programmatic_parametric_verified_items": 2687
+  },
+  "splits": {
+    "train": {
+      "path": "data/reasoning_suite_phase3/train.jsonl",
+      "item_count": 2240,
+      "added_over_v1": 1935,
+      "sha256": "e7bf4e5452d9ac8ee94fb43a70a70d8b8f13dcaaee33026fd95a36e8c67c3711"
+    },
+    "val": {
+      "path": "data/reasoning_suite_phase3/val.jsonl",
+      "item_count": 480,
+      "added_over_v1": 376,
+      "sha256": "3f7e0bdd186e2420b7429228157df6ef2f99eda920f1c2cf8e6b601f7e9a985b"
+    },
+    "test_ood": {
+      "path": "data/reasoning_suite_phase3/test_ood.jsonl",
+      "item_count": 480,
+      "added_over_v1": 376,
+      "sha256": "87660bf01940b1a85e8d4012caabb15a56b91e55402a6bf25af94a75b28a5ee0"
+    }
+  }
+}

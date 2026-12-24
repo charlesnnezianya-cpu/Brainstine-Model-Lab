@@ -1,0 +1,29 @@
+{
+  "schema_version": "phase3_secondary_corpus_v1",
+  "generated_at_utc": "2026-12-24T19:45:33.817462+00:00",
+  "unit_of_measurement": "verified_unique_tokens_Tokenizer_V3",
+  "docs_acquired_live": 9,
+  "duplicates_skipped_vs_main": 0,
+  "docs_by_source": {
+    "simple_wikipedia_secondary": 9
+  },
+  "docs_by_subject_top": [
+    [
+      "mathematics",
+      7
+    ],
+    [
+      "physics",
+      2
+    ]
+  ],
+  "docs_sha256": "4860cf6a659d5fd03ba780c6cf419edadfcca56af4d74f932af99bba1684689b",
+  "shards_valid": true,
+  "shards_manifest_sha256": "d2dacd93a2fa9ceb4c18d95a67577cf41e21d6483cc960236a52e353e42a4e79",
+  "verified_train_tokens": 21293,
+  "verified_val_tokens": 592,
+  "total_tokens": 21885,
+  "milestone_20m_reached": false,
+  "milestone_50m_reached": false,
+  "shortfall_to_20m": 19978115
+}

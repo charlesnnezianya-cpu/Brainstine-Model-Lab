@@ -1,0 +1,136 @@
+{
+  "schema_version": "phase3_curriculum_v1",
+  "generated_at_utc": "2026-12-24T19:46:31.516036+00:00",
+  "capabilities_covered": [
+    "A_language_understanding",
+    "B_reading_comprehension",
+    "C_mathematics",
+    "D_scientific_understanding",
+    "E_general_knowledge",
+    "F_logical_and_multi_step_reasoning",
+    "G_instruction_following",
+    "H_programming_and_code_understanding",
+    "I_educational_tutoring",
+    "J_document_understanding",
+    "K_context_retention_and_consistency"
+  ],
+  "stages": [
+    {
+      "stage_index": 1,
+      "stage_id": "foundational_language",
+      "title": "Foundational Language & Broad Knowledge",
+      "capabilities": [
+        "A_language_understanding",
+        "E_general_knowledge",
+        "J_document_understanding",
+        "K_context_retention_and_consistency"
+      ],
+      "primary_sources": [
+        "data/corpus_v3_curated/shards",
+        "data/corpus_phase3/shards"
+      ],
+      "recommended_lr_multiplier": 1.0,
+      "recommended_epoch_mix_weight": 0.4,
+      "objective": "Causal next-token cross-entropy with EOS document isolation."
+    },
+    {
+      "stage_index": 2,
+      "stage_id": "instruction_qa",
+      "title": "Instruction Following & Question-Answer Learning",
+      "capabilities": [
+        "G_instruction_following",
+        "B_reading_comprehension"
+      ],
+      "primary_sources": [
+        "data/instruction/brainstine_sft_train_v2_cc0.jsonl",
+        "data/intelligence/brainstine_instruction_cc0.jsonl"
+      ],
+      "recommended_lr_multiplier": 0.5,
+      "recommended_epoch_mix_weight": 0.1,
+      "objective": "Assistant-masked causal LM loss using atomic [SYSTEM]/[USER]/[ASSISTANT]/[END_TURN] tokens."
+    },
+    {
+      "stage_index": 3,
+      "stage_id": "math_science",
+      "title": "Mathematical & Scientific Problem Solving",
+      "capabilities": [
+        "C_mathematics",
+        "D_scientific_understanding"
+      ],
+      "primary_sources": [
+        "data/reasoning_suite_phase3/train.jsonl (arithmetic/algebra/geometry/math_word_problems/scientific_reasoning)"
+      ],
+      "recommended_lr_multiplier": 0.45,
+      "recommended_epoch_mix_weight": 0.15,
+      "objective": "Step-by-step rationale + final answer exact-match supervision."
+    },
+    {
+      "stage_index": 4,
+      "stage_id": "logical_reasoning",
+      "title": "Logical, Multi-Step & Reading Reasoning",
+      "capabilities": [
+        "F_logical_and_multi_step_reasoning",
+        "B_reading_comprehension",
+        "K_context_retention_and_consistency"
+      ],
+      "primary_sources": [
+        "data/reasoning_suite_phase3/train.jsonl (logical_reasoning/multi_step_problem_solving/pattern_recognition/planning/error_correction/reading_comprehension)"
+      ],
+      "recommended_lr_multiplier": 0.4,
+      "recommended_epoch_mix_weight": 0.15,
+      "objective": "Rationale-conditioned answer prediction with anti-repetition evaluation."
+    },
+    {
+      "stage_index": 5,
+      "stage_id": "programming_structured",
+      "title": "Programming & Structured Problem Solving",
+      "capabilities": [
+        "H_programming_and_code_understanding",
+        "G_instruction_following"
+      ],
+      "primary_sources": [
+        "data/corpus_v3_curated/splits/train_docs.jsonl (programming/algorithms)",
+        "data/reasoning_suite_phase3/train.jsonl (instruction_execution)"
+      ],
+      "recommended_lr_multiplier": 0.35,
+      "recommended_epoch_mix_weight": 0.1,
+      "objective": "Causal LM on code/CS explanations plus structured sorting/execution tasks."
+    },
+    {
+      "stage_index": 6,
+      "stage_id": "educational_tutoring",
+      "title": "Educational Explanation & Tutoring",
+      "capabilities": [
+        "I_educational_tutoring",
+        "A_language_understanding"
+      ],
+      "primary_sources": [
+        "data/corpus_phase3_secondary/shards",
+        "data/reasoning_suite_phase3/train.jsonl (explanation_generation)"
+      ],
+      "recommended_lr_multiplier": 0.25,
+      "recommended_epoch_mix_weight": 0.1,
+      "objective": "Low-LR annealing on accessible explanations with replay from Stage 1."
+    }
+  ],
+  "reasoning_suite_phase3_train_domain_counts": {
+    "algebra": 194,
+    "arithmetic": 195,
+    "error_correction": 194,
+    "explanation_generation": 101,
+    "geometry": 191,
+    "instruction_execution": 190,
+    "logical_reasoning": 191,
+    "math_word_problems": 193,
+    "multi_step_problem_solving": 194,
+    "pattern_recognition": 162,
+    "planning": 60,
+    "reading_comprehension": 194,
+    "scientific_reasoning": 181
+  },
+  "reasoning_suite_phase3_train_total": 2240,
+  "sft_v2_train_conversations": 87,
+  "heldout_eval_leakage_hits": [],
+  "contamination_free": true,
+  "status": "DESIGNED_AND_DATA_MAPPED_TRAIN_RUN_PENDING_GPU_FOR_FULL_CURRICULUM"
+}

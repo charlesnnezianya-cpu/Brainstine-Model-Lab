@@ -1,0 +1,144 @@
+{
+  "workspace_media_scan": {
+    "scanned_root": "/app/applet",
+    "scanned_at_utc": "2026-12-24T19:29:42.629139+00:00",
+    "counts": {
+      "images": 0,
+      "audio": 0,
+      "video": 0
+    },
+    "total_bytes": {
+      "images": 0,
+      "audio": 0,
+      "video": 0
+    },
+    "total_media_files": 0,
+    "sample_paths": {
+      "images": [],
+      "audio": [],
+      "video": []
+    }
+  },
+  "existing_manifest_total_samples": 0,
+  "existing_manifest_storage_bytes": 0,
+  "existing_manifest_sha256": "f606584e571c22dd3beb02c30f5d18cc6d2e7085adde29cb96cd6b3d6764d94c",
+  "empty_manifest_validator_check": {
+    "schema_version": "phase2_modality_validation_v1",
+    "validated_at_utc": "2026-12-24T19:29:42.629717+00:00",
+    "valid": true,
+    "input_records": 0,
+    "accepted_unique_records": 0,
+    "duplicates_skipped": 0,
+    "files_verified_on_disk": 0,
+    "error_count": 0,
+    "errors": [],
+    "warnings": [],
+    "text_token_accounting_isolated": true,
+    "registry_summary": {
+      "manifest_version": "brainstine_multimodal_data_v1",
+      "generated_at_utc": "2026-12-24T19:29:42.629693+00:00",
+      "text_token_accounting_isolated": true,
+      "total_unique_media_samples": 0,
+      "total_media_storage_bytes": 0,
+      "modalities": {
+        "images": {
+          "unique_samples": 0,
+          "splits": {
+            "train": 0,
+            "val": 0,
+            "test": 0
+          },
+          "licenses": {},
+          "storage_bytes": 0,
+          "total_duration_seconds": 0.0,
+          "counted_as_text_tokens": false
+        },
+        "image_text_pairs": {
+          "unique_samples": 0,
+          "splits": {
+            "train": 0,
+            "val": 0,
+            "test": 0
+          },
+          "licenses": {},
+          "storage_bytes": 0,
+          "total_duration_seconds": 0.0,
+          "counted_as_text_tokens": false
+        },
+        "video": {
+          "unique_samples": 0,
+          "splits": {
+            "train": 0,
+            "val": 0,
+            "test": 0
+          },
+          "licenses": {},
+          "storage_bytes": 0,
+          "total_duration_seconds": 0.0,
+          "counted_as_text_tokens": false
+        },
+        "video_captions": {
+          "unique_samples": 0,
+          "splits": {
+            "train": 0,
+            "val": 0,
+            "test": 0
+          },
+          "licenses": {},
+          "storage_bytes": 0,
+          "total_duration_seconds": 0.0,
+          "counted_as_text_tokens": false
+        },
+        "audio": {
+          "unique_samples": 0,
+          "splits": {
+            "train": 0,
+            "val": 0,
+            "test": 0
+          },
+          "licenses": {},
+          "storage_bytes": 0,
+          "total_duration_seconds": 0.0,
+          "counted_as_text_tokens": false
+        },
+        "speech_transcripts": {
+          "unique_samples": 0,
+          "splits": {
+            "train": 0,
+            "val": 0,
+            "test": 0
+          },
+          "licenses": {},
+          "storage_bytes": 0,
+          "total_duration_seconds": 0.0,
+          "counted_as_text_tokens": false
+        },
+        "music": {
+          "unique_samples": 0,
+          "splits": {
+            "train": 0,
+            "val": 0,
+            "test": 0
+          },
+          "licenses": {},
+          "storage_bytes": 0,
+          "total_duration_seconds": 0.0,
+          "counted_as_text_tokens": false
+        },
+        "audio_video_pairs": {
+          "unique_samples": 0,
+          "splits": {
+            "train": 0,
+            "val": 0,
+            "test": 0
+          },
+          "licenses": {},
+          "storage_bytes": 0,
+          "total_duration_seconds": 0.0,
+          "counted_as_text_tokens": false
+        }
+      }
+    }
+  },
+  "status": "TOOLS_READY_ZERO_REAL_MEDIA_INGESTED"
+}

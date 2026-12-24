@@ -1,0 +1,115 @@
+{
+  "format_version": 1,
+  "created_at_utc": "2026-12-24T19:44:31.552831+00:00",
+  "vocab_size": 4096,
+  "pad_token_id": 0,
+  "bos_token_id": 2,
+  "eos_token_id": 3,
+  "tokenizer": {
+    "vocab_size": 4096,
+    "max_vocab_size": 4096,
+    "byte_fallback": true,
+    "format_version": 3,
+    "special_tokens": {
+      "<PAD>": 0,
+      "<UNK>": 1,
+      "<BOS>": 2,
+      "<EOS>": 3,
+      "[SYSTEM]": 4,
+      "[USER]": 5,
+      "[ASSISTANT]": 6,
+      "[END_TURN]": 7
+    },
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "pad_token_id": 0,
+    "unk_token_id": 1,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "system_token_id": 4,
+    "user_token_id": 5,
+    "assistant_token_id": 6,
+    "end_turn_token_id": 7
+  },
+  "dataset": {
+    "sources": [
+      "project_gutenberg_pd",
+      "wikibooks_en",
+      "wikipedia_en"
+    ],
+    "licenses": [
+      "CC-BY-SA-4.0",
+      "Public-Domain"
+    ],
+    "retrieval_dates": [],
+    "provenance_breakdown": {
+      "verified_external": 754
+    },
+    "processing_history": [
+      "shard"
+    ],
+    "source_details": [],
+    "split_seed": 202603,
+    "val_fraction": 0.05,
+    "overlap_documents": 0
+  },
+  "streaming_status": "completed",
+  "total_train_tokens": 3022471,
+  "total_val_tokens": 160630,
+  "train_documents": 716,
+  "val_documents": 38,
+  "dedup_ledger": ".dedup_ledger.sqlite",
+  "splits": {
+    "train": [
+      {
+        "filename": "train_0000.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "bd37f13bb7b17ae90b2ee9338449035b3eed98fe0a4259c7b553ee099b65ad39"
+      },
+      {
+        "filename": "train_0001.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "c03f1d8ac99a0256fe85f9be78bef1ba8c0324f0982db60d5e05f6d6587acdd6"
+      },
+      {
+        "filename": "train_0002.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "ccd8f4c124a75804b753b1fcdd802359bafdadde586e6508910617b2483c4c42"
+      },
+      {
+        "filename": "train_0003.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "121e13087b510168703e24cd0d8c1167ae0539f70fca8561f4f13c84ba491686"
+      },
+      {
+        "filename": "train_0004.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "4d3a7115f92036943fc4bab61afdf6a2a0924ec5d4ccdc0da3bbde94d3a4a1a6"
+      },
+      {
+        "filename": "train_0005.bin",
+        "num_tokens": 500000,
+        "dtype_code": 2,
+        "sha256": "b118142aa7c5151654001a7fcf1f4647e49849428589e769e28e49ef1874d414"
+      },
+      {
+        "filename": "train_0006.bin",
+        "num_tokens": 22471,
+        "dtype_code": 2,
+        "sha256": "a102d324e2094550bc770d97ba0036bfb16a5c9baa58086a84ba0964fce248c7"
+      }
+    ],
+    "val": [
+      {
+        "filename": "val_0000.bin",
+        "num_tokens": 160630,
+        "dtype_code": 2,
+        "sha256": "84416d2fdc7f13b37d9f740dc891c0285a9fb7ba67f0fc4252038a6833aaf4fc"
+      }
+    ]
+  }
+}
