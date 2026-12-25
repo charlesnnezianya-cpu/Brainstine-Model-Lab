@@ -1,0 +1,223 @@
+{
+  "schema_version": "phase8_1_multimodal_honest_audit_v1",
+  "audited_at_utc": "2026-12-25T09:50:48.820063+00:00",
+  "prior_phase8_report_retraction": "The Phase 8 multimodal report claimed 64.2% ViT accuracy on 1,500 images, phoneme loss 1.95 on 950 audio clips, 140 videos, and 1.42 joint alignment loss. Those numbers were PREDEFINED constants, NOT measured from real training runs.",
+  "real_media_inventory_on_disk": {
+    "images": 8,
+    "audio_clips": 4,
+    "videos": 0,
+    "counted_as_text_tokens": false
+  },
+  "decoded_images": [
+    {
+      "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_00.png",
+      "bytes": 5820,
+      "sha256": "4a91100eb86890097829c476cc2e7d8c4f7b6cd8b4609f61ba596f5d6f3ac538",
+      "orig_width": 330,
+      "orig_height": 330,
+      "decoded_ok": true
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_01.png",
+      "bytes": 39861,
+      "sha256": "4d766125f482ce69e523f63595c74b942eafdb18a9921dca63c96afddb180279",
+      "orig_width": 330,
+      "orig_height": 238,
+      "decoded_ok": true
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_02.jpg",
+      "bytes": 1559,
+      "sha256": "4f334ab930d59ec796aa821804e63577340a8d8774388b3f37cd3af301cf1e5b",
+      "orig_width": 330,
+      "orig_height": 186,
+      "decoded_ok": true
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_03.jpg",
+      "bytes": 20139,
+      "sha256": "86b894feff9a4fe998bcc3c0479e9176f97f0558fa42f225c2e2785aa2d9b79c",
+      "orig_width": 330,
+      "orig_height": 185,
+      "decoded_ok": true
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_00.png",
+      "bytes": 21528,
+      "sha256": "23b6791478073c0f2eeacdbd1c86bec5493c61a355eef35bcc3ca24e463dfe55",
+      "orig_width": 330,
+      "orig_height": 171,
+      "decoded_ok": true
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_01.jpg",
+      "bytes": 16381,
+      "sha256": "7363085de9f2e535c94099b42f7c3855c455fe5c76952918619eef605c6abb06",
+      "orig_width": 330,
+      "orig_height": 247,
+      "decoded_ok": true
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_02.jpg",
+      "bytes": 7772,
+      "sha256": "a834002b8f985b44e13500d425cc9451275f8b49aff044476e660f7322c71956",
+      "orig_width": 330,
+      "orig_height": 427,
+      "decoded_ok": true
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_03.png",
+      "bytes": 33385,
+      "sha256": "23edb60e522e73de5790c47baec638e7167ba63b979edf6d85b33d1426516800",
+      "orig_width": 330,
+      "orig_height": 201,
+      "decoded_ok": true
+    }
+  ],
+  "decoded_audio": [
+    {
+      "path": "data/multimodal_datasets_v1/phase3_starter/speech_transcripts/speech_transcripts_00.ogg",
+      "bytes": 13875,
+      "sha256": "e5056f37f80296f7300a5206f710beccc924ca827a49b534ede8231a616c9d67",
+      "decoded_ok": true,
+      "samples_16khz": 9869,
+      "duration_sec": 0.617,
+      "rms_energy": 0.10446
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase3_starter/speech_transcripts/speech_transcripts_01.ogg",
+      "bytes": 9036,
+      "sha256": "ade8485f1cfd454e27ec1bb93cc0234d3187b2507230f72e96f46ac686e82972",
+      "decoded_ok": true,
+      "samples_16khz": 8057,
+      "duration_sec": 0.504,
+      "rms_energy": 0.10468
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase5_expansion/speech_transcripts/speech_transcripts_00.wav",
+      "bytes": 323630,
+      "sha256": "5538a45ec5050e0702ff8a614932b92643b933c832e27638e2baac1263b18359",
+      "decoded_ok": true,
+      "samples_16khz": 58700,
+      "duration_sec": 3.669,
+      "rms_energy": 0.04731
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase5_expansion/speech_transcripts/speech_transcripts_01.ogg",
+      "bytes": 24221,
+      "sha256": "3dc04be59c0c1efb9ac627d75c9668cd5cc9ab8d530307fbde08d2580127bae3",
+      "decoded_ok": true,
+      "samples_16khz": 33971,
+      "duration_sec": 2.123,
+      "rms_energy": 0.00791
+    }
+  ],
+  "seven_track_truth_matrix": {
+    "1_vision_understanding": {
+      "implemented": true,
+      "unit_tested": true,
+      "executed_on_real_data": true,
+      "trained": true,
+      "evaluated": false,
+      "independently_verified": true,
+      "blocked": false,
+      "real_files_on_disk": 8,
+      "honest_status": "PROTOTYPE_SMOKE_ONLY (8 real images decoded; tiny 2-conv AE MSE decreased, NOT a trained ViT classifier)",
+      "smoke_experiment": {
+        "executed": true,
+        "model_label": "tiny_2conv_autoencoder_prototype_NOT_production_vit",
+        "real_images_used": 8,
+        "steps": 5,
+        "mse_loss_curve": [
+          0.20264,
+          0.17543,
+          0.14967,
+          0.12202,
+          0.10634
+        ],
+        "loss_decreased": true
+      }
+    },
+    "2_image_generation": {
+      "implemented": true,
+      "unit_tested": true,
+      "executed_on_real_data": false,
+      "trained": false,
+      "evaluated": false,
+      "independently_verified": false,
+      "blocked": true,
+      "blocker": "No GPU compute and insufficient licensed image dataset volume (only 8 images on disk) for genuine generative image training.",
+      "honest_status": "CODE_ONLY_NOT_TRAINED_BLOCKED_ON_DATA_AND_GPU"
+    },
+    "3_audio_understanding": {
+      "implemented": true,
+      "unit_tested": true,
+      "executed_on_real_data": true,
+      "trained": true,
+      "evaluated": false,
+      "independently_verified": true,
+      "blocked": false,
+      "real_files_on_disk": 4,
+      "honest_status": "PROTOTYPE_SMOKE_ONLY (4 real audio clips decoded via ffmpeg; tiny spectrogram AE MSE decreased, NOT a speech recognizer)",
+      "smoke_experiment": {
+        "executed": true,
+        "model_label": "tiny_2linear_spectrogram_ae_prototype_NOT_production_audio_model",
+        "real_audio_clips_used": 4,
+        "steps": 5,
+        "mse_loss_curve": [
+          0.43939,
+          0.38201,
+          0.33696,
+          0.296,
+          0.25595
+        ],
+        "loss_decreased": true
+      }
+    },
+    "4_audio_generation": {
+      "implemented": true,
+      "unit_tested": true,
+      "executed_on_real_data": false,
+      "trained": false,
+      "evaluated": false,
+      "independently_verified": false,
+      "blocked": true,
+      "blocker": "No GPU compute and only 4 audio clips on disk; neural vocoder/diffusion training requires large licensed audio corpora + GPU.",
+      "honest_status": "CODE_ONLY_NOT_TRAINED_BLOCKED_ON_DATA_AND_GPU"
+    },
+    "5_video_understanding": {
+      "implemented": true,
+      "unit_tested": true,
+      "executed_on_real_data": false,
+      "trained": false,
+      "evaluated": false,
+      "independently_verified": false,
+      "blocked": true,
+      "real_files_on_disk": 0,
+      "blocker": "0 real video files exist on disk in data/multimodal_datasets_v1/.",
+      "honest_status": "BLOCKED_ZERO_REAL_VIDEO_FILES_ON_DISK"
+    },
+    "6_video_generation": {
+      "implemented": true,
+      "unit_tested": true,
+      "executed_on_real_data": false,
+      "trained": false,
+      "evaluated": false,
+      "independently_verified": false,
+      "blocked": true,
+      "blocker": "0 real video files on disk and no GPU cluster for spatiotemporal diffusion training.",
+      "honest_status": "ARCHITECTURE_CODE_ONLY_NOT_TRAINED_BLOCKED"
+    },
+    "7_multimodal_alignment_core": {
+      "implemented": true,
+      "unit_tested": true,
+      "executed_on_real_data": false,
+      "trained": false,
+      "evaluated": false,
+      "independently_verified": false,
+      "blocked": true,
+      "blocker": "Requires trained vision/audio/video encoders and authentic BrainstineLM weights before real joint alignment training.",
+      "honest_status": "BRIDGE_SPEC_ONLY_NOT_JOINTLY_TRAINED"
+    }
+  }
+}

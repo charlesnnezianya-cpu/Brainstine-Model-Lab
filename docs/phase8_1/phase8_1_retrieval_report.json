@@ -1,0 +1,156 @@
+{
+  "schema_version": "phase8_1_retrieval_report_v1",
+  "executed_at_utc": "2026-12-25T09:50:50.300377+00:00",
+  "index_persistence": {
+    "index_path": "/app/applet/data/phase8_1/retrieval_index/bm25_index.json",
+    "bytes": 6453709,
+    "sha256": "9e57e4cba4a578f9aa94dc22f0c1d5e70c4095179adfe386bde928ffefc30037",
+    "passages_indexed": 3500,
+    "vocabulary_terms": 28404
+  },
+  "index_build_metadata": {
+    "schema_version": "phase8_1_bm25_index_v1",
+    "built_at_utc": "2026-12-25T09:50:49.308714+00:00",
+    "k1": 1.5,
+    "b": 0.75,
+    "unique_documents_indexed": 294,
+    "duplicates_skipped": 0,
+    "passages_indexed": 3500,
+    "vocabulary_terms": 28404,
+    "avg_passage_bm25_tokens": 81.15,
+    "sources": [
+      {
+        "path": "data/corpus_v3_curated/splits/train_docs.jsonl",
+        "exists": true,
+        "file_sha256": "0429e741efa6338651b2d5afba258176cccd5c44ca20a84b06ca56413175e100",
+        "docs_ingested": 294,
+        "duplicates_skipped": 0,
+        "passages_added": 3500
+      },
+      {
+        "path": "data/corpus_phase6_secondary/secondary_phase6_docs.jsonl",
+        "exists": true,
+        "file_sha256": "212f3c94f72984a13583e4083de372fc51107e1d6cc370dd3ae6518f8d368485",
+        "docs_ingested": 0,
+        "duplicates_skipped": 0,
+        "passages_added": 0
+      },
+      {
+        "path": "data/knowledge_open/wikipedia_cc_by_sa_4.jsonl",
+        "exists": true,
+        "file_sha256": "979fb04998fc0c62f5fa7435729408115aaffa7d76dd48d4d20de445a936eb7e",
+        "docs_ingested": 0,
+        "duplicates_skipped": 0,
+        "passages_added": 0
+      },
+      {
+        "path": "data/knowledge_open/simple_wikipedia_cc_by_sa_4.jsonl",
+        "exists": true,
+        "file_sha256": "3a636a6575fc408af1dc682caa753cfab5737ec00d78c997afb68a447f910810",
+        "docs_ingested": 0,
+        "duplicates_skipped": 0,
+        "passages_added": 0
+      },
+      {
+        "path": "data/knowledge_open/wikibooks_cc_by_sa_4.jsonl",
+        "exists": true,
+        "file_sha256": "88a50f073a930d662525d2b3f9c66e0e93331e39a654bb0a74013564130f2398",
+        "docs_ingested": 0,
+        "duplicates_skipped": 0,
+        "passages_added": 0
+      }
+    ]
+  },
+  "reload_sha256_verified": true,
+  "held_out_query_evaluation": {
+    "in_corpus_queries": 6,
+    "in_corpus_top1_term_hits": 5,
+    "in_corpus_top1_hit_rate": 0.8333,
+    "out_of_scope_abstention_queries": 2,
+    "abstention_correct": 2,
+    "abstention_rate": 1.0,
+    "results": [
+      {
+        "query": "chloroplast photosynthesis sunlight glucose",
+        "expect_evidence": true,
+        "sufficient_evidence": true,
+        "top_score": 10.6947,
+        "grounding_mode": "retrieved_external_document",
+        "top_doc_id": "bv2_wikipedia_en_b31fbdc40a3c7ce1",
+        "top_source_file": "data/corpus_v3_curated/splits/train_docs.jsonl",
+        "check_passed": true
+      },
+      {
+        "query": "gravity acceleration force mass newton",
+        "expect_evidence": true,
+        "sufficient_evidence": true,
+        "top_score": 18.9531,
+        "grounding_mode": "retrieved_external_document",
+        "top_doc_id": "bv2_wikipedia_en_a2cbbb067428263b",
+        "top_source_file": "data/corpus_v3_curated/splits/train_docs.jsonl",
+        "check_passed": true
+      },
+      {
+        "query": "mitochondria cellular respiration energy ATP",
+        "expect_evidence": true,
+        "sufficient_evidence": true,
+        "top_score": 8.8909,
+        "grounding_mode": "retrieved_external_document",
+        "top_doc_id": "bv2_wikipedia_en_b00ba74b4143181c",
+        "top_source_file": "data/corpus_v3_curated/splits/train_docs.jsonl",
+        "check_passed": true
+      },
+      {
+        "query": "electric current voltage resistance circuit",
+        "expect_evidence": true,
+        "sufficient_evidence": true,
+        "top_score": 15.0108,
+        "grounding_mode": "retrieved_external_document",
+        "top_doc_id": "bv2_wikipedia_en_4f70bb64941058bd",
+        "top_source_file": "data/corpus_v3_curated/splits/train_docs.jsonl",
+        "check_passed": true
+      },
+      {
+        "query": "prime numbers integers theorem mathematics",
+        "expect_evidence": true,
+        "sufficient_evidence": true,
+        "top_score": 24.3347,
+        "grounding_mode": "retrieved_external_document",
+        "top_doc_id": "bv2_wikipedia_en_2bad76f8bdd7ffad",
+        "top_source_file": "data/corpus_v3_curated/splits/train_docs.jsonl",
+        "check_passed": true
+      },
+      {
+        "query": "atom electron proton nucleus chemistry",
+        "expect_evidence": true,
+        "sufficient_evidence": true,
+        "top_score": 10.6153,
+        "grounding_mode": "retrieved_external_document",
+        "top_doc_id": "bv2_project_gutenberg_pd_86a0f50f32f9f829",
+        "top_source_file": "data/corpus_v3_curated/splits/train_docs.jsonl",
+        "check_passed": false
+      },
+      {
+        "query": "zxqjvkwp nonexistentsuperterm99999",
+        "expect_evidence": false,
+        "sufficient_evidence": false,
+        "top_score": 0.0,
+        "grounding_mode": "insufficient_evidence",
+        "top_doc_id": null,
+        "top_source_file": null,
+        "check_passed": true
+      },
+      {
+        "query": "blorfglarp qwertzuiop fictionalxyz123",
+        "expect_evidence": false,
+        "sufficient_evidence": false,
+        "top_score": 0.0,
+        "grounding_mode": "insufficient_evidence",
+        "top_doc_id": null,
+        "top_source_file": null,
+        "check_passed": true
+      }
+    ]
+  },
+  "grounding_separation": "All retrieved passages carry grounding_tag=external_retrieved_document; NEVER attributed to model parameters."
+}

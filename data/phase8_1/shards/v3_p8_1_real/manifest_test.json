@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "created_at_utc": "2026-12-25T09:47:51.462161+00:00",
+  "vocab_size": 4096,
+  "pad_token_id": 0,
+  "bos_token_id": 2,
+  "eos_token_id": 3,
+  "tokenizer": {
+    "vocab_size": 4096,
+    "max_vocab_size": 4096,
+    "byte_fallback": true,
+    "format_version": 3,
+    "special_tokens": {
+      "<PAD>": 0,
+      "<UNK>": 1,
+      "<BOS>": 2,
+      "<EOS>": 3,
+      "[SYSTEM]": 4,
+      "[USER]": 5,
+      "[ASSISTANT]": 6,
+      "[END_TURN]": 7
+    },
+    "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "pad_token_id": 0,
+    "unk_token_id": 1,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "system_token_id": 4,
+    "user_token_id": 5,
+    "assistant_token_id": 6,
+    "end_turn_token_id": 7
+  },
+  "dataset": {
+    "name": "phase8_1_rematerialized_real_subset",
+    "sources": [
+      "data/corpus_v3_curated/splits/train_docs.jsonl (first 900 docs)",
+      "data/corpus_phase6/phase6_new_docs.jsonl (first 200 docs)",
+      "data/corpus_phase6_secondary/secondary_phase6_docs.jsonl (first 100 docs)",
+      "data/corpus_v3_curated/splits/val_docs.jsonl (first 120 docs)",
+      "data/corpus_v3_curated/splits/test_docs.jsonl (first 120 docs)"
+    ],
+    "note": "Real approved corpus documents rematerialized into .bin shards strictly under data/phase8_1/."
+  },
+  "split": "test",
+  "total_tokens": 484608,
+  "document_count": 120,
+  "shards": [
+    {
+      "filename": "test_0000.bin",
+      "num_tokens": 250000,
+      "dtype_code": 2,
+      "sha256": "c1bd0b678833352c4f6a23249774546a62c9359fe909285d73333a7e0632f15f"
+    },
+    {
+      "filename": "test_0001.bin",
+      "num_tokens": 234608,
+      "dtype_code": 2,
+      "sha256": "0b140653105acdf3f52662d079b164f3188d2b159ad875c2c25c9c358959f848"
+    }
+  ]
+}

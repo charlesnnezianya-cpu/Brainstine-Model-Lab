@@ -1,0 +1,90 @@
+{
+  "schema_version": "phase8_1_checkpoint_recovery_audit_v1",
+  "audited_at_utc": "2026-12-25T09:47:49.358331+00:00",
+  "recovery_outcome": "BLOCKED_NO_AUTHENTIC_PT_ON_DISK",
+  "authentic_checkpoints_present": 0,
+  "historical_checkpoint_audit": [
+    {
+      "phase": "phase1_lm",
+      "path": "checkpoints/phase1_lm/best_val.pt",
+      "step": 2000,
+      "expected_bytes": 74574243,
+      "expected_sha256": "7c861acbfdc8616adbd55130260aa68a4d81eac1172d0e59497cf67b6210fa7d",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null
+    },
+    {
+      "phase": "phase3_lm",
+      "path": "checkpoints/phase3_lm/brainstine_step_002050.pt",
+      "step": 2050,
+      "expected_bytes": 74571875,
+      "expected_sha256": "82d2948a8dbc799198182cadefeef605554a4878c16c8c1137d79254b0daaca4",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null
+    },
+    {
+      "phase": "phase4_lm",
+      "path": "checkpoints/phase4_lm/brainstine_step_002200.pt",
+      "step": 2200,
+      "expected_bytes": 74572771,
+      "expected_sha256": "364cd4abbecaa58d80e9f73e8b61464cfb1c17dada309f5956436f42132eb666",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null
+    },
+    {
+      "phase": "phase5_lm",
+      "path": "checkpoints/phase5_lm/best_val_phase5.pt",
+      "step": 2275,
+      "expected_bytes": 74573091,
+      "expected_sha256": "e96ff9f6f78421286f1ec03bed54a2091b0d589be13e8ceea8b9a6f69b6ef39d",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null
+    },
+    {
+      "phase": "phase5_lm",
+      "path": "checkpoints/phase5_lm/brainstine_step_002350.pt",
+      "step": 2350,
+      "expected_bytes": 74573411,
+      "expected_sha256": "f4fdb40f7da40ef470bd76900cfd7f012f6ac5b81b7e2c6c003bd93e89cefaf9",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null
+    },
+    {
+      "phase": "phase6_lm",
+      "path": "checkpoints/phase6_lm/brainstine_step_002500.pt",
+      "step": 2500,
+      "expected_bytes": null,
+      "expected_sha256": "6ffebfcf8df3e4b9016310e97d4abfa7079855b782f83de4a80e3d06f8950551",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null
+    },
+    {
+      "phase": "phase7_lm",
+      "path": "checkpoints/phase7_lm/brainstine_step_002650.pt",
+      "step": 2650,
+      "expected_bytes": 21326325,
+      "expected_sha256": "e78eaeec4d6d6b1718782e7d49ca2acc55f4dc12b1cca11d2f555b",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null
+    },
+    {
+      "phase": "phase8_lm",
+      "path": "checkpoints/phase8_lm/brainstine_step_002800.pt",
+      "step": 2800,
+      "expected_bytes": null,
+      "expected_sha256": "ac4f0454cb90dba668eb1de60f5303cc2b5fe90a7d61f5928536966a30bc27f6",
+      "exists_on_disk": false,
+      "actual_bytes": 0,
+      "actual_sha256": null
+    }
+  ],
+  "policy_enforced": "No random weights were saved or disguised as Step 2650 or Step 2800.",
+  "remediation_action": "Executed a clearly labeled FROM-SCRATCH experimental remediation run (step 0 -> 120, run_mode=fresh_from_scratch_remediation_experiment_NOT_step2650_continuation) under checkpoints/phase8_1_lm/ using the exact 6-layer 5,853,184-param V1 architecture and real Tokenizer V3 corpus shards."
+}

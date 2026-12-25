@@ -1,0 +1,12 @@
+{
+  "schema_version": "phase8_1_behavioral_test_report_v1",
+  "executed_at_utc": "2026-12-25T09:53:44.045836+00:00",
+  "command": "PYTHONPATH=. /tmp/ml_venv/bin/pytest -v tests/test_phase8_1_remediation.py tests/test_phase8_deployment.py tests/test_phase6_instruction.py",
+  "passed": 30,
+  "failed": 0,
+  "skipped": 2,
+  "skipped_reason": "CUDA GPU not available in this CPU-only container",
+  "phase8_1_new_behavioral_tests": 8,
+  "all_8_phase8_1_tests_passed": true,
+  "duration_seconds": 30.45
+}

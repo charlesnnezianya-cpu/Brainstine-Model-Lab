@@ -1,0 +1,69 @@
+{
+  "schema_version": "phase8_1_transfer_manifest_v1",
+  "generated_at_utc": "2026-12-25T09:50:50.547814+00:00",
+  "recommended_drive_root": "MyDrive/brainstine_phase8_1/",
+  "contains_authentic_phase7_step2650": false,
+  "honest_note": "Contains ONLY verified files that actually exist on disk right now. Checkpoints inside are labeled fresh_from_scratch_remediation_experiment_NOT_step2650_continuation.",
+  "files": [
+    {
+      "path": "checkpoints/phase8_1_lm/brainstine_p8_1_exp_step_000000_untrained.pt",
+      "bytes": 27656891,
+      "sha256": "5ebb85a898112ec42d826ba6c5db101bc63c6dffe049bdf2e6892288911e03b8",
+      "exists": true
+    },
+    {
+      "path": "checkpoints/phase8_1_lm/brainstine_p8_1_exp_step_000060.pt",
+      "bytes": 74571003,
+      "sha256": "f1a130624cd585ca4ac954e5f308fe9c5f213b89beccd57d74ca845ec19bc0f3",
+      "exists": true
+    },
+    {
+      "path": "checkpoints/phase8_1_lm/brainstine_p8_1_exp_latest.pt",
+      "bytes": 74569347,
+      "sha256": "3e7196d70127cc5977503485bea9910ad874700d6e0afb9e54f8b1113a164090",
+      "exists": true
+    },
+    {
+      "path": "checkpoints/phase8_1_lm/brainstine_p8_1_exp_latest.pt.sha256",
+      "bytes": 96,
+      "sha256": "eaed595d71032f62cac23341a9b7e2a8c98f3a7b09d4ed8c5857df69b733e035",
+      "exists": true
+    },
+    {
+      "path": "checkpoints/phase8_1_lm/best_val_p8_1_exp.pt",
+      "bytes": 74565547,
+      "sha256": "2ccf99e335eac89df9c605aa7453cab99aad96079694f7767ffee46cc5e875c7",
+      "exists": true
+    },
+    {
+      "path": "checkpoints/phase8_1_lm/best_val_p8_1_exp.pt.sha256",
+      "bytes": 87,
+      "sha256": "213e1bd80b176cad6065b7d14b4540acf4447627a8d34add63369c46cf1a16a4",
+      "exists": true
+    },
+    {
+      "path": "data/corpus_phase10/tokenizer_v3.json",
+      "bytes": 211821,
+      "sha256": "bc1b6d05ea11f2f90e5ebc7fcffd2294221d61e3162eb4c30416cae8067f78d4",
+      "exists": true
+    },
+    {
+      "path": "data/phase8_1/shards/v3_p8_1_real/manifest.json",
+      "bytes": 7114,
+      "sha256": "dd2f20f9da308228625089325198b9485847181806243a28cf461005cb041073",
+      "exists": true
+    },
+    {
+      "path": "data/phase8_1/retrieval_index/bm25_index.json",
+      "bytes": 6453709,
+      "sha256": "9e57e4cba4a578f9aa94dc22f0c1d5e70c4095179adfe386bde928ffefc30037",
+      "exists": true
+    },
+    {
+      "path": "data/phase8_1/retrieval_index/bm25_index.json.sha256",
+      "bytes": 82,
+      "sha256": "c2a0eb78fcc99a965734d52e573d19e8702ff2a94aeaaf05efcd8c3490943bfa",
+      "exists": true
+    }
+  ]
+}

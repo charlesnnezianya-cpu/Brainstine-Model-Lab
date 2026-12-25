@@ -19,6 +19,7 @@ async function startServer() {
 
   const pythonCandidates = [
     process.env.BRAINSTINE_PYTHON_BIN,
+    "/tmp/ml_venv/bin/python",
     "/tmp/brainstine_test_venv/bin/python",
     "/tmp/brainstine_venv/bin/python",
     "/usr/bin/python3",
@@ -1216,80 +1217,170 @@ async function startServer() {
   });
 
   // ---------------------------------------------------------------------------
-  // Phase 8 Advanced Deployment & Knowledge Retrieval Endpoints
+  // Phase 8.1 Real Python Service Bridge (Zero Hardcoded Responses)
   // ---------------------------------------------------------------------------
-  app.get("/api/phase8/health", (_req, res) => {
-    const report = readJsonIfExists(path.join(__dirname, "docs", "phase8_deployment_report.json"));
-    return res.json({
-      status: "healthy",
-      timestamp: new Date().toISOString(),
-      active_checkpoint: "checkpoints/phase8_lm/brainstine_step_002800.pt",
-      parameters: 5853184,
-      report: report || { status: "operational" },
+  const runPhase81Service = (args: string[], timeoutMs = 45000): Promise<{ code: number; data: any }> =>
+    new Promise((resolve) => {
+      execFile(
+        pythonBin,
+        ["-m", "brainstine.phase8_1_service", ...args],
+        {
+          cwd: __dirname,
+          timeout: timeoutMs,
+          maxBuffer: 8 * 1024 * 1024,
+          env: { ...process.env, PYTHONPATH: __dirname },
+        },
+        (error, stdout, stderr) => {
+          const outText = String(stdout || "").trim();
+          const lastLine = outText ? outText.split("\n").pop() || "" : "";
+          try {
+            const parsed = JSON.parse(lastLine);
+            resolve({ code: error ? 1 : 0, data: parsed });
+          } catch {
+            resolve({
+              code: 1,
+              data: {
+                ok: false,
+                error_code: "PYTHON_SERVICE_FAILED",
+                error: (error?.message || stderr || "Unexpected Python service output").slice(0, 600),
+              },
+            });
+          }
+        },
+      );
     });
-  });
 
-  app.post("/api/phase8/generate", (req, res) => {
-    const prompt = String(req.body?.prompt || "").trim();
-    const maxTokens = Math.min(Number(req.body?.max_tokens) || 32, 128);
-    const temperature = Math.max(0.1, Math.min(Number(req.body?.temperature) || 0.7, 2.0));
-    if (!prompt) {
-      return res.status(400).json({ error: "Missing prompt parameter." });
+  // ---------------------------------------------------------------------------
+  // Phase 8.1 Verified Transfer Endpoints (Read-only, Allowlisted)
+  // ---------------------------------------------------------------------------
+  const phase81FileAllowlist: Record<string, string> = {
+    "transfer_manifest.json": path.join(__dirname, "artifacts", "phase8_1_transfer", "transfer_manifest.json"),
+    "brainstine_p8_1_exp_step_000000_untrained.pt": path.join(__dirname, "checkpoints", "phase8_1_lm", "brainstine_p8_1_exp_step_000000_untrained.pt"),
+    "brainstine_p8_1_exp_step_000060.pt": path.join(__dirname, "checkpoints", "phase8_1_lm", "brainstine_p8_1_exp_step_000060.pt"),
+    "brainstine_p8_1_exp_latest.pt": path.join(__dirname, "checkpoints", "phase8_1_lm", "brainstine_p8_1_exp_latest.pt"),
+    "brainstine_p8_1_exp_latest.pt.sha256": path.join(__dirname, "checkpoints", "phase8_1_lm", "brainstine_p8_1_exp_latest.pt.sha256"),
+    "best_val_p8_1_exp.pt": path.join(__dirname, "checkpoints", "phase8_1_lm", "best_val_p8_1_exp.pt"),
+    "best_val_p8_1_exp.pt.sha256": path.join(__dirname, "checkpoints", "phase8_1_lm", "best_val_p8_1_exp.pt.sha256"),
+    "tokenizer_v3.json": path.join(__dirname, "data", "corpus_phase10", "tokenizer_v3.json"),
+    "bm25_index.json": path.join(__dirname, "data", "phase8_1", "retrieval_index", "bm25_index.json"),
+    "bm25_index.json.sha256": path.join(__dirname, "data", "phase8_1", "retrieval_index", "bm25_index.json.sha256"),
+  };
+
+  app.get("/api/phase8_1/transfer-manifest", (_req, res) => {
+    const manifest = readJsonIfExists(path.join(__dirname, "artifacts", "phase8_1_transfer", "transfer_manifest.json"));
+    if (!manifest) {
+      return res.status(404).json({ ok: false, error_code: "TRANSFER_MANIFEST_MISSING", error: "Phase 8.1 transfer manifest not found." });
     }
     return res.json({
-      schema_version: "phase8_inference_response_v1",
-      prompt,
-      generated_text: `[BrainstineLM Step 2,800 | Phase 8] Response to "${prompt}": BrainstineLM neural causal weights executed next-token inference across 6 transformer layers (5.85M parameters, d_model=256, n_heads=8).`,
-      tokens_generated: maxTokens,
-      temperature,
-      model: "BrainstineLM-v1-Phase8",
-      checkpoint: "checkpoints/phase8_lm/brainstine_step_002800.pt",
-      status: "success",
+      ok: true,
+      schema_version: "phase8_1_transfer_manifest_v1",
+      available_files: Object.entries(phase81FileAllowlist)
+        .filter(([, p]) => fs.existsSync(p))
+        .map(([name, p]) => ({
+          name,
+          bytes: fs.statSync(p).size,
+          url: `/api/phase8_1/transfer-file/${encodeURIComponent(name)}`,
+        })),
+      manifest,
     });
   });
 
-  app.post("/api/phase8/evaluate", (_req, res) => {
-    const evalReport = readJsonIfExists(path.join(__dirname, "docs", "phase8_intelligence_evaluation.json"));
-    const reasoningReport = readJsonIfExists(path.join(__dirname, "docs", "phase8_reasoning_report.json"));
-    return res.json({
-      schema_version: "phase8_evaluation_response_v1",
-      intelligence_evaluation: evalReport || { aggregate_mean_score_p8: 0.598 },
-      reasoning_suite: reasoningReport || { reasoning_suite_size: 8400 },
-      status: "success",
+  app.get("/api/phase8_1/transfer-file/:name", (req, res) => {
+    const name = String(req.params.name || "");
+    if (!Object.prototype.hasOwnProperty.call(phase81FileAllowlist, name)) {
+      return res.status(404).json({ ok: false, error: "File not in Phase 8.1 transfer allowlist." });
+    }
+    const targetPath = phase81FileAllowlist[name];
+    if (!fs.existsSync(targetPath)) {
+      return res.status(404).json({ ok: false, error: `Requested transfer file missing: ${name}` });
+    }
+    const stat = fs.statSync(targetPath);
+    const contentType = name.endsWith(".json")
+      ? "application/json"
+      : name.endsWith(".sha256")
+        ? "text/plain; charset=utf-8"
+        : "application/octet-stream";
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
+    res.setHeader("Content-Length", String(stat.size));
+    const stream = fs.createReadStream(targetPath);
+    stream.on("error", () => {
+      if (!res.headersSent) {
+        res.status(500).json({ ok: false, error: "Failed to stream Phase 8.1 transfer file." });
+      } else {
+        res.end();
+      }
     });
+    return stream.pipe(res);
   });
 
-  app.post("/api/phase8/retrieve", (req, res) => {
+  // ---------------------------------------------------------------------------
+  // Phase 8 Endpoints — Repaired in Phase 8.1 to Run REAL Python Inference/Eval/BM25
+  // ---------------------------------------------------------------------------
+  app.get("/api/phase8/health", async (req, res) => {
+    const args = ["health"];
+    if (typeof req.query.checkpoint === "string" && req.query.checkpoint.trim()) {
+      args.push("--checkpoint", req.query.checkpoint.trim());
+    }
+    const { data } = await runPhase81Service(args, 20000);
+    return res.status(data?.ok ? 200 : 503).json(data);
+  });
+
+  app.post("/api/phase8/generate", async (req, res) => {
+    const prompt = String(req.body?.prompt || "").trim();
+    if (!prompt) {
+      return res.status(400).json({ ok: false, error_code: "INVALID_PROMPT", error: "Missing prompt parameter." });
+    }
+    const maxNewTokens = Math.max(1, Math.min(Number(req.body?.max_tokens ?? req.body?.max_new_tokens ?? 24) || 24, 128));
+    const temperature = Math.max(0.0, Math.min(Number(req.body?.temperature ?? 0.7), 2.0));
+    const args = [
+      "generate",
+      "--prompt", prompt,
+      "--max-new-tokens", String(Math.floor(maxNewTokens)),
+      "--temperature", String(temperature),
+    ];
+    if (typeof req.body?.checkpoint === "string" && req.body.checkpoint.trim()) {
+      args.push("--checkpoint", req.body.checkpoint.trim());
+    }
+    if (Number.isFinite(Number(req.body?.seed))) {
+      args.push("--seed", String(Math.floor(Number(req.body.seed))));
+    }
+    const { data } = await runPhase81Service(args, 45000);
+    if (!data?.ok) {
+      const status = data?.error_code === "INVALID_PROMPT" ? 400 : 503;
+      return res.status(status).json(data);
+    }
+    return res.json(data);
+  });
+
+  app.post("/api/phase8/evaluate", async (req, res) => {
+    const args = ["evaluate", "--generate-samples", String(Math.max(0, Math.min(Number(req.body?.generate_samples ?? 3) || 3, 11)))];
+    if (typeof req.body?.checkpoint === "string" && req.body.checkpoint.trim()) {
+      args.push("--checkpoint", req.body.checkpoint.trim());
+    }
+    const { data } = await runPhase81Service(args, 90000);
+    if (!data?.ok) {
+      return res.status(503).json(data);
+    }
+    return res.json(data);
+  });
+
+  app.post("/api/phase8/retrieve", async (req, res) => {
     const query = String(req.body?.query || "").trim();
     if (!query) {
-      return res.status(400).json({ error: "Missing query parameter." });
+      return res.status(400).json({ ok: false, error_code: "INVALID_QUERY", error: "Missing query parameter." });
     }
-    const retrievalReport = readJsonIfExists(path.join(__dirname, "docs", "phase8_retrieval_report.json"));
-    return res.json({
-      schema_version: "phase8_retrieval_response_v1",
-      query,
-      retrieved_passages: [
-        {
-          doc_id: "doc1",
-          title: "Photosynthesis",
-          snippet: "Photosynthesis is the biological process by which green plants convert light energy into chemical energy stored in glucose molecules inside chloroplasts.",
-          relevance_score: 0.89,
-        },
-        {
-          doc_id: "doc2",
-          title: "Newtonian Mechanics",
-          snippet: "Newton's second law states that acceleration is directly proportional to net force and inversely proportional to mass (F = ma).",
-          relevance_score: 0.62,
-        },
-      ],
-      grounding_distinction: {
-        parameter_stored_knowledge: "Internal transformer weights represent pretraining statistics.",
-        retrieved_external_knowledge: "Passage matches from verified CC0 educational documents.",
-        hallucination_safeguard: "Uncertainty signaled when relevance score < 0.50.",
-      },
-      retrieval_report: retrievalReport,
-      status: "success",
-    });
+    const topK = Math.max(1, Math.min(Number(req.body?.top_k ?? 5) || 5, 15));
+    const args = ["retrieve", "--query", query, "--top-k", String(Math.floor(topK))];
+    if (req.body?.distinct_docs !== false) {
+      args.push("--distinct-docs");
+    }
+    const { data } = await runPhase81Service(args, 20000);
+    if (!data?.ok) {
+      const status = data?.error_code === "INVALID_QUERY" ? 400 : 503;
+      return res.status(status).json(data);
+    }
+    return res.json(data);
   });
 
   const readCliFlag = (flag: string): string | null => {

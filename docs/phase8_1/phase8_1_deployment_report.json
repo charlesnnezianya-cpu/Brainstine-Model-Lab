@@ -1,0 +1,175 @@
+{
+  "schema_version": "phase8_1_deployment_report_v1",
+  "verified_at_utc": "2026-12-25T09:53:44.045200+00:00",
+  "server_ts_routes_repaired": [
+    "GET /api/phase8/health -> brainstine.phase8_1_service health (returns 503 if model unavailable)",
+    "POST /api/phase8/generate -> brainstine.phase8_1_service generate (real PyTorch forward)",
+    "POST /api/phase8/evaluate -> brainstine.phase8_1_service evaluate (real 11-cap eval)",
+    "POST /api/phase8/retrieve -> brainstine.phase8_1_service retrieve (persistent BM25 index)",
+    "GET /api/phase8_1/transfer-manifest & /api/phase8_1/transfer-file/:name (allowlisted real files)"
+  ],
+  "external_llm_api_used": false,
+  "hardcoded_fallback_responses": false,
+  "live_service_probes": {
+    "health": {
+      "returncode": 0,
+      "response": {
+        "ok": true,
+        "status": "healthy_real_model_loaded",
+        "timestamp_utc": "2026-12-25T09:53:36.119245+00:00",
+        "torch_version": "2.16.0+cpu",
+        "model": {
+          "checkpoint_path": "checkpoints/phase8_1_lm/brainstine_p8_1_exp_latest.pt",
+          "checkpoint_bytes": 74569347,
+          "checkpoint_sha256": "3e7196d70127cc5977503485bea9910ad874700d6e0afb9e54f8b1113a164090",
+          "step": 120,
+          "parameter_count": 5853184,
+          "tensor_count": 101,
+          "model_config": {
+            "vocab_size": 4096,
+            "context_length": 256,
+            "d_model": 256,
+            "n_layers": 6,
+            "n_heads": 8,
+            "d_ff": 1024,
+            "dropout": 0.1,
+            "bias": true,
+            "tie_weights": true,
+            "norm_eps": 1e-05,
+            "pos_encoding": "learned",
+            "pad_token_id": 0,
+            "bos_token_id": 2,
+            "eos_token_id": 3,
+            "init_std": 0.02
+          },
+          "tokenizer_path": "data/corpus_phase10/tokenizer_v3.json",
+          "tokenizer_vocab_size": 4096,
+          "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+          "has_optimizer_state": true,
+          "has_scheduler_state": true,
+          "run_mode": "fresh_from_scratch_remediation_experiment_NOT_step2650_continuation",
+          "is_authentic_phase7_continuation": false,
+          "device": "cpu",
+          "cuda_available": false,
+          "external_llm_api_used": false
+        },
+        "historical_phase7_present": false,
+        "historical_phase6_present": false,
+        "retrieval": {
+          "index_exists": true,
+          "path": "/app/applet/data/phase8_1/retrieval_index/bm25_index.json",
+          "index_valid": true,
+          "passages_indexed": 3500,
+          "vocabulary_terms": 28404,
+          "unique_documents_indexed": 294,
+          "sha256": "9e57e4cba4a578f9aa94dc22f0c1d5e70c4095179adfe386bde928ffefc30037"
+        }
+      }
+    },
+    "generate_real_model": {
+      "returncode": 0,
+      "response": {
+        "ok": true,
+        "schema_version": "phase8_1_real_inference_v1",
+        "prompt": "Water boils at",
+        "generated_continuation": " the the the the the",
+        "generated_text": "Water boils at the the the the the",
+        "prompt_tokens": 8,
+        "tokens_generated": 10,
+        "max_new_tokens": 10,
+        "temperature": 0.0,
+        "latency_ms": 90.23,
+        "inference_source": "real_pytorch_brainstine_lm_forward",
+        "external_llm_api_used": false,
+        "knowledge_source": "model_parameter_generation_only",
+        "model": {
+          "checkpoint_path": "checkpoints/phase8_1_lm/brainstine_p8_1_exp_latest.pt",
+          "checkpoint_bytes": 74569347,
+          "checkpoint_sha256": "3e7196d70127cc5977503485bea9910ad874700d6e0afb9e54f8b1113a164090",
+          "step": 120,
+          "parameter_count": 5853184,
+          "tensor_count": 101,
+          "model_config": {
+            "vocab_size": 4096,
+            "context_length": 256,
+            "d_model": 256,
+            "n_layers": 6,
+            "n_heads": 8,
+            "d_ff": 1024,
+            "dropout": 0.1,
+            "bias": true,
+            "tie_weights": true,
+            "norm_eps": 1e-05,
+            "pos_encoding": "learned",
+            "pad_token_id": 0,
+            "bos_token_id": 2,
+            "eos_token_id": 3,
+            "init_std": 0.02
+          },
+          "tokenizer_path": "data/corpus_phase10/tokenizer_v3.json",
+          "tokenizer_vocab_size": 4096,
+          "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+          "has_optimizer_state": true,
+          "has_scheduler_state": true,
+          "run_mode": "fresh_from_scratch_remediation_experiment_NOT_step2650_continuation",
+          "is_authentic_phase7_continuation": false,
+          "device": "cpu",
+          "cuda_available": false,
+          "external_llm_api_used": false
+        }
+      }
+    },
+    "generate_missing_checkpoint_honest_failure": {
+      "returncode": 1,
+      "response": {
+        "ok": false,
+        "error_code": "CHECKPOINT_NOT_FOUND",
+        "error": "Requested checkpoint not found: /app/applet/checkpoints/does_not_exist.pt"
+      }
+    },
+    "retrieve_persistent_bm25": {
+      "returncode": 0,
+      "response": {
+        "ok": true,
+        "schema_version": "phase8_1_real_retrieval_v1",
+        "index_path": "data/phase8_1/retrieval_index/bm25_index.json",
+        "index_sha256": "9e57e4cba4a578f9aa94dc22f0c1d5e70c4095179adfe386bde928ffefc30037",
+        "index_metadata": {
+          "unique_documents_indexed": 294,
+          "passages_indexed": 3500,
+          "vocabulary_terms": 28404
+        },
+        "query": "photosynthesis chloroplast",
+        "query_terms": [
+          "photosynthesis",
+          "chloroplast"
+        ],
+        "total_passages_searched": 3500,
+        "hits": [
+          {
+            "rank": 1,
+            "score": 10.6947,
+            "matched_terms": [
+              "photosynthesis"
+            ],
+            "passage_id": "bv2_wikipedia_en_b31fbdc40a3c7ce1::p002",
+            "doc_id": "bv2_wikipedia_en_b31fbdc40a3c7ce1",
+            "chunk_index": 2,
+            "title": "Biomass allocation",
+            "source": "wikipedia_en",
+            "license": "CC-BY-SA-4.0",
+            "source_file": "data/corpus_v3_curated/splits/train_docs.jsonl",
+            "doc_sha256": "b31fbdc40a3c7ce1c787303d912e31c560c66e39dca60fa972137b74906e2d87",
+            "snippet": "allocated to different organs after having been fixed by the leaves in the process of photosynthesis (sugar allocation). Conceptually this is simple to envisage, but to quantify the flow of sugars is challenging and requires sophisticated machinery. For plants growing under steady state conditions, it is feasible to determine sugar-allocation by constructing a C-budget. This requires determination of the C-uptake by the whole plant during photosynthesis, and the C-losses of s",
+            "grounding_tag": "external_retrieved_document"
+          }
+        ],
+        "top_score": 10.6947,
+        "sufficient_evidence": true,
+        "grounding_mode": "retrieved_external_document",
+        "knowledge_source": "external_retrieval_index_bm25",
+        "note": "Retrieved passages come from external indexed CC0/open-license documents, NOT from neural model parameters."
+      }
+    }
+  }
+}

@@ -1,0 +1,1947 @@
+{
+  "schema_version": "phase8_1_real_intelligence_eval_v1",
+  "evaluated_at_utc": "2026-12-25T09:50:47.969597+00:00",
+  "honest_disclosure": "All scores below are computed DIRECTLY from live PyTorch logits and greedy text generation on the isolated held-out 11-capability splits (val=33, test=33). Because this is a tiny 120-step from-scratch CPU run (authentic Step 2650 absent), MCQ accuracy near the 0.25 chance baseline is expected and reported honestly.",
+  "eval_splits": {
+    "val_path": "data/corpus_phase6_curriculum/eval_splits/val_by_capability.jsonl",
+    "val_sha256": "2b10f5f0b3e045db66a6b4a45d1f039b36a0cfa839b689638b2a8d009c04d746",
+    "test_path": "data/corpus_phase6_curriculum/eval_splits/test_by_capability.jsonl",
+    "test_sha256": "c2949b60a44b5278367005a1ebe50a69a18484715c0cd338be4c888f160e7388"
+  },
+  "recomputed_aggregate_checks": {
+    "capability_count": 11,
+    "mean_of_11_cap_mcq_mean_nll_acc": 0.1818,
+    "direct_overall_mcq_mean_nll_acc": 0.1818,
+    "mean_of_11_cap_mcq_pmi_acc": 0.3333,
+    "direct_overall_mcq_pmi_acc": 0.3333,
+    "mean_answer_nll_step0": 8.36823,
+    "mean_answer_nll_step120": 6.58581,
+    "mean_answer_nll_delta": -1.78242
+  },
+  "per_capability_test_comparison": [
+    {
+      "capability": "A_language_understanding",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.3968,
+      "step120_answer_nll": 5.594,
+      "nll_delta": -2.8028,
+      "step0_mcq_mean_nll_acc": 0.0,
+      "step120_mcq_mean_nll_acc": 0.3333,
+      "step0_mcq_pmi_acc": 0.0,
+      "step120_mcq_pmi_acc": 1.0
+    },
+    {
+      "capability": "B_reading_comprehension",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.286,
+      "step120_answer_nll": 6.7734,
+      "nll_delta": -1.5126,
+      "step0_mcq_mean_nll_acc": 0.0,
+      "step120_mcq_mean_nll_acc": 0.0,
+      "step0_mcq_pmi_acc": 0.0,
+      "step120_mcq_pmi_acc": 0.3333
+    },
+    {
+      "capability": "C_mathematics",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.1599,
+      "step120_answer_nll": 7.615,
+      "nll_delta": -0.5449,
+      "step0_mcq_mean_nll_acc": 0.0,
+      "step120_mcq_mean_nll_acc": 0.3333,
+      "step0_mcq_pmi_acc": 0.0,
+      "step120_mcq_pmi_acc": 0.0
+    },
+    {
+      "capability": "D_scientific_understanding",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.352,
+      "step120_answer_nll": 6.4582,
+      "nll_delta": -1.8938,
+      "step0_mcq_mean_nll_acc": 0.3333,
+      "step120_mcq_mean_nll_acc": 0.3333,
+      "step0_mcq_pmi_acc": 0.3333,
+      "step120_mcq_pmi_acc": 0.3333
+    },
+    {
+      "capability": "E_general_knowledge",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.4922,
+      "step120_answer_nll": 7.3744,
+      "nll_delta": -1.1178,
+      "step0_mcq_mean_nll_acc": 0.0,
+      "step120_mcq_mean_nll_acc": 0.0,
+      "step0_mcq_pmi_acc": 0.6667,
+      "step120_mcq_pmi_acc": 0.0
+    },
+    {
+      "capability": "F_logical_and_multi_step_reasoning",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.4257,
+      "step120_answer_nll": 7.4781,
+      "nll_delta": -0.9476,
+      "step0_mcq_mean_nll_acc": 0.0,
+      "step120_mcq_mean_nll_acc": 0.0,
+      "step0_mcq_pmi_acc": 0.0,
+      "step120_mcq_pmi_acc": 0.6667
+    },
+    {
+      "capability": "G_instruction_following",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.4059,
+      "step120_answer_nll": 6.6763,
+      "nll_delta": -1.7296,
+      "step0_mcq_mean_nll_acc": 0.0,
+      "step120_mcq_mean_nll_acc": 0.0,
+      "step0_mcq_pmi_acc": 0.0,
+      "step120_mcq_pmi_acc": 0.3333
+    },
+    {
+      "capability": "H_programming_and_code_understanding",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.4153,
+      "step120_answer_nll": 6.3769,
+      "nll_delta": -2.0384,
+      "step0_mcq_mean_nll_acc": 0.0,
+      "step120_mcq_mean_nll_acc": 0.3333,
+      "step0_mcq_pmi_acc": 0.3333,
+      "step120_mcq_pmi_acc": 0.6667
+    },
+    {
+      "capability": "I_educational_tutoring",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.3898,
+      "step120_answer_nll": 5.3773,
+      "nll_delta": -3.0125,
+      "step0_mcq_mean_nll_acc": 0.3333,
+      "step120_mcq_mean_nll_acc": 0.0,
+      "step0_mcq_pmi_acc": 0.0,
+      "step120_mcq_pmi_acc": 0.3333
+    },
+    {
+      "capability": "J_document_understanding",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.3536,
+      "step120_answer_nll": 5.1681,
+      "nll_delta": -3.1855,
+      "step0_mcq_mean_nll_acc": 0.0,
+      "step120_mcq_mean_nll_acc": 0.6667,
+      "step0_mcq_pmi_acc": 0.0,
+      "step120_mcq_pmi_acc": 0.0
+    },
+    {
+      "capability": "K_context_retention_and_consistency",
+      "count": 3,
+      "chance_baseline_4choice_mcq": 0.25,
+      "step0_answer_nll": 8.3735,
+      "step120_answer_nll": 7.5524,
+      "nll_delta": -0.8211,
+      "step0_mcq_mean_nll_acc": 0.3333,
+      "step120_mcq_mean_nll_acc": 0.0,
+      "step0_mcq_pmi_acc": 0.0,
+      "step120_mcq_pmi_acc": 0.0
+    }
+  ],
+  "step0_untrained": {
+    "step": 0,
+    "sha256": "5ebb85a898112ec42d826ba6c5db101bc63c6dffe049bdf2e6892288911e03b8",
+    "val": {
+      "label": "step0_untrained_val",
+      "summary": {
+        "total_cases": 33,
+        "mean_answer_nll": 8.38426,
+        "mean_answer_perplexity": 4377.635,
+        "mcq_mean_nll_acc": 0.2424,
+        "mcq_sum_nll_acc": 0.1212,
+        "mcq_pmi_nll_acc": 0.2121,
+        "mcq_mean_correct": 8,
+        "mcq_pmi_correct": 7
+      },
+      "by_capability": {
+        "A_language_understanding": {
+          "count": 3,
+          "mean_answer_nll": 8.3887,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "B_reading_comprehension": {
+          "count": 3,
+          "mean_answer_nll": 8.4282,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "C_mathematics": {
+          "count": 3,
+          "mean_answer_nll": 8.3115,
+          "mcq_mean_nll_acc": 0.6667,
+          "mcq_pmi_nll_acc": 0.6667
+        },
+        "D_scientific_understanding": {
+          "count": 3,
+          "mean_answer_nll": 8.3038,
+          "mcq_mean_nll_acc": 0.6667,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "E_general_knowledge": {
+          "count": 3,
+          "mean_answer_nll": 8.3538,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "F_logical_and_multi_step_reasoning": {
+          "count": 3,
+          "mean_answer_nll": 8.3902,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "G_instruction_following": {
+          "count": 3,
+          "mean_answer_nll": 8.5434,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "H_programming_and_code_understanding": {
+          "count": 3,
+          "mean_answer_nll": 8.4541,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "I_educational_tutoring": {
+          "count": 3,
+          "mean_answer_nll": 8.3445,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.6667
+        },
+        "J_document_understanding": {
+          "count": 3,
+          "mean_answer_nll": 8.4138,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "K_context_retention_and_consistency": {
+          "count": 3,
+          "mean_answer_nll": 8.295,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.3333
+        }
+      },
+      "by_difficulty": {
+        "advanced": {
+          "count": 11,
+          "mean_answer_nll": 8.3398,
+          "mcq_mean_nll_acc": 0.0909,
+          "mcq_pmi_nll_acc": 0.1818
+        },
+        "foundation": {
+          "count": 11,
+          "mean_answer_nll": 8.4263,
+          "mcq_mean_nll_acc": 0.4545,
+          "mcq_pmi_nll_acc": 0.2727
+        },
+        "intermediate": {
+          "count": 11,
+          "mean_answer_nll": 8.3867,
+          "mcq_mean_nll_acc": 0.1818,
+          "mcq_pmi_nll_acc": 0.1818
+        }
+      },
+      "failure_taxonomy": {
+        "frequency_bias_fixed_by_pmi": 3,
+        "high_reference_uncertainty_nll_gt_5": 33,
+        "shorter_distractor_favored": 12,
+        "wrong_option_lower_mean_nll": 25
+      },
+      "cases": [
+        {
+          "case_id": "p6_val_A_language_understanding_foundation",
+          "capability": "A_language_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.4101,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_A_language_understanding_intermediate",
+          "capability": "A_language_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.421,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_A_language_understanding_advanced",
+          "capability": "A_language_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3351,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_B_reading_comprehension_foundation",
+          "capability": "B_reading_comprehension",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.4116,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_B_reading_comprehension_intermediate",
+          "capability": "B_reading_comprehension",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.4866,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_B_reading_comprehension_advanced",
+          "capability": "B_reading_comprehension",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3864,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_C_mathematics_foundation",
+          "capability": "C_mathematics",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.5174,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_C_mathematics_intermediate",
+          "capability": "C_mathematics",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.0385,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_C_mathematics_advanced",
+          "capability": "C_mathematics",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3786,
+          "ok_mean": true,
+          "ok_sum": true,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_D_scientific_understanding_foundation",
+          "capability": "D_scientific_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.2964,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_D_scientific_understanding_intermediate",
+          "capability": "D_scientific_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.2578,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_D_scientific_understanding_advanced",
+          "capability": "D_scientific_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3571,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_E_general_knowledge_foundation",
+          "capability": "E_general_knowledge",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.4457,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_E_general_knowledge_intermediate",
+          "capability": "E_general_knowledge",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.2962,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_E_general_knowledge_advanced",
+          "capability": "E_general_knowledge",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3194,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_F_logical_and_multi_step_reasoning_foundation",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.5,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_F_logical_and_multi_step_reasoning_intermediate",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.3905,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_F_logical_and_multi_step_reasoning_advanced",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.2801,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_G_instruction_following_foundation",
+          "capability": "G_instruction_following",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.8287,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_G_instruction_following_intermediate",
+          "capability": "G_instruction_following",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.3608,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_G_instruction_following_advanced",
+          "capability": "G_instruction_following",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.4408,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_H_programming_and_code_understanding_foundation",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.2663,
+          "ok_mean": true,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_H_programming_and_code_understanding_intermediate",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.7405,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_H_programming_and_code_understanding_advanced",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3556,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_I_educational_tutoring_foundation",
+          "capability": "I_educational_tutoring",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.3881,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_I_educational_tutoring_intermediate",
+          "capability": "I_educational_tutoring",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.3654,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_I_educational_tutoring_advanced",
+          "capability": "I_educational_tutoring",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.2799,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_J_document_understanding_foundation",
+          "capability": "J_document_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.274,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_J_document_understanding_intermediate",
+          "capability": "J_document_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.533,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_J_document_understanding_advanced",
+          "capability": "J_document_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.4344,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_K_context_retention_and_consistency_foundation",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.3509,
+          "ok_mean": true,
+          "ok_sum": true,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_K_context_retention_and_consistency_intermediate",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.3634,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_K_context_retention_and_consistency_advanced",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.1707,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        }
+      ]
+    },
+    "test": {
+      "label": "step0_untrained_test",
+      "summary": {
+        "total_cases": 33,
+        "mean_answer_nll": 8.36823,
+        "mean_answer_perplexity": 4308.02,
+        "mcq_mean_nll_acc": 0.0909,
+        "mcq_sum_nll_acc": 0.2121,
+        "mcq_pmi_nll_acc": 0.1212,
+        "mcq_mean_correct": 3,
+        "mcq_pmi_correct": 4
+      },
+      "by_capability": {
+        "A_language_understanding": {
+          "count": 3,
+          "mean_answer_nll": 8.3968,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "B_reading_comprehension": {
+          "count": 3,
+          "mean_answer_nll": 8.286,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "C_mathematics": {
+          "count": 3,
+          "mean_answer_nll": 8.1599,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "D_scientific_understanding": {
+          "count": 3,
+          "mean_answer_nll": 8.352,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "E_general_knowledge": {
+          "count": 3,
+          "mean_answer_nll": 8.4922,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.6667
+        },
+        "F_logical_and_multi_step_reasoning": {
+          "count": 3,
+          "mean_answer_nll": 8.4257,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "G_instruction_following": {
+          "count": 3,
+          "mean_answer_nll": 8.4059,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "H_programming_and_code_understanding": {
+          "count": 3,
+          "mean_answer_nll": 8.4153,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "I_educational_tutoring": {
+          "count": 3,
+          "mean_answer_nll": 8.3898,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "J_document_understanding": {
+          "count": 3,
+          "mean_answer_nll": 8.3536,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "K_context_retention_and_consistency": {
+          "count": 3,
+          "mean_answer_nll": 8.3735,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.0
+        }
+      },
+      "by_difficulty": {
+        "advanced": {
+          "count": 11,
+          "mean_answer_nll": 8.4094,
+          "mcq_mean_nll_acc": 0.0909,
+          "mcq_pmi_nll_acc": 0.0909
+        },
+        "foundation": {
+          "count": 11,
+          "mean_answer_nll": 8.3317,
+          "mcq_mean_nll_acc": 0.0909,
+          "mcq_pmi_nll_acc": 0.0909
+        },
+        "intermediate": {
+          "count": 11,
+          "mean_answer_nll": 8.3636,
+          "mcq_mean_nll_acc": 0.0909,
+          "mcq_pmi_nll_acc": 0.1818
+        }
+      },
+      "failure_taxonomy": {
+        "frequency_bias_fixed_by_pmi": 3,
+        "high_reference_uncertainty_nll_gt_5": 33,
+        "shorter_distractor_favored": 13,
+        "wrong_option_lower_mean_nll": 30
+      },
+      "cases": [
+        {
+          "case_id": "p6_test_A_language_understanding_foundation",
+          "capability": "A_language_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.3446,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_A_language_understanding_intermediate",
+          "capability": "A_language_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.4524,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_A_language_understanding_advanced",
+          "capability": "A_language_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3934,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_B_reading_comprehension_foundation",
+          "capability": "B_reading_comprehension",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.2944,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_B_reading_comprehension_intermediate",
+          "capability": "B_reading_comprehension",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.2334,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_B_reading_comprehension_advanced",
+          "capability": "B_reading_comprehension",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3301,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_C_mathematics_foundation",
+          "capability": "C_mathematics",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.1456,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_C_mathematics_intermediate",
+          "capability": "C_mathematics",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.1425,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_C_mathematics_advanced",
+          "capability": "C_mathematics",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.1916,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_D_scientific_understanding_foundation",
+          "capability": "D_scientific_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.3187,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_D_scientific_understanding_intermediate",
+          "capability": "D_scientific_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.3401,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_D_scientific_understanding_advanced",
+          "capability": "D_scientific_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3973,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_E_general_knowledge_foundation",
+          "capability": "E_general_knowledge",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.4631,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_E_general_knowledge_intermediate",
+          "capability": "E_general_knowledge",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.2659,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_E_general_knowledge_advanced",
+          "capability": "E_general_knowledge",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.7475,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_F_logical_and_multi_step_reasoning_foundation",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.3481,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_F_logical_and_multi_step_reasoning_intermediate",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.6473,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_F_logical_and_multi_step_reasoning_advanced",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.2816,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_G_instruction_following_foundation",
+          "capability": "G_instruction_following",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.3239,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_G_instruction_following_intermediate",
+          "capability": "G_instruction_following",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.2335,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_G_instruction_following_advanced",
+          "capability": "G_instruction_following",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.6603,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_H_programming_and_code_understanding_foundation",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.3402,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_H_programming_and_code_understanding_intermediate",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.5408,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_H_programming_and_code_understanding_advanced",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3648,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_I_educational_tutoring_foundation",
+          "capability": "I_educational_tutoring",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.4497,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_I_educational_tutoring_intermediate",
+          "capability": "I_educational_tutoring",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.3809,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_I_educational_tutoring_advanced",
+          "capability": "I_educational_tutoring",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3388,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_J_document_understanding_foundation",
+          "capability": "J_document_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.2363,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_J_document_understanding_intermediate",
+          "capability": "J_document_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.4688,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_J_document_understanding_advanced",
+          "capability": "J_document_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3557,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_K_context_retention_and_consistency_foundation",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.3839,
+          "ok_mean": true,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_K_context_retention_and_consistency_intermediate",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.2941,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_K_context_retention_and_consistency_advanced",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.4426,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        }
+      ]
+    },
+    "greedy_samples": [
+      {
+        "prompt": "Explain why photosynthesis is important for plants:",
+        "raw_greedy_output": "Explain why photosynthesis is important for plants:uleney\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b\u222b"
+      },
+      {
+        "prompt": "Solve 12 + 15 =",
+        "raw_greedy_output": "Solve 12 + 15 =matmatququququququququququququququququlandslands"
+      },
+      {
+        "prompt": "In Python, a function is defined using",
+        "raw_greedy_output": "In Python, a function is defined usingusingusingusingusingusingusinggeneralgeneralgeneralgeneralgeneralgeneralgeneralgeneralgeneralgeneralgeneralgeneralgeneralgeneral"
+      }
+    ]
+  },
+  "step120_trained_exp": {
+    "step": 120,
+    "sha256": "3e7196d70127cc5977503485bea9910ad874700d6e0afb9e54f8b1113a164090",
+    "val": {
+      "label": "step120_real_corpus_exp_val",
+      "summary": {
+        "total_cases": 33,
+        "mean_answer_nll": 6.52159,
+        "mean_answer_perplexity": 679.658,
+        "mcq_mean_nll_acc": 0.2121,
+        "mcq_sum_nll_acc": 0.1212,
+        "mcq_pmi_nll_acc": 0.303,
+        "mcq_mean_correct": 7,
+        "mcq_pmi_correct": 10
+      },
+      "by_capability": {
+        "A_language_understanding": {
+          "count": 3,
+          "mean_answer_nll": 5.4407,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "B_reading_comprehension": {
+          "count": 3,
+          "mean_answer_nll": 7.3072,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "C_mathematics": {
+          "count": 3,
+          "mean_answer_nll": 7.6323,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "D_scientific_understanding": {
+          "count": 3,
+          "mean_answer_nll": 4.7907,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "E_general_knowledge": {
+          "count": 3,
+          "mean_answer_nll": 7.7566,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.6667
+        },
+        "F_logical_and_multi_step_reasoning": {
+          "count": 3,
+          "mean_answer_nll": 5.7571,
+          "mcq_mean_nll_acc": 0.6667,
+          "mcq_pmi_nll_acc": 1.0
+        },
+        "G_instruction_following": {
+          "count": 3,
+          "mean_answer_nll": 7.2273,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "H_programming_and_code_understanding": {
+          "count": 3,
+          "mean_answer_nll": 7.8108,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "I_educational_tutoring": {
+          "count": 3,
+          "mean_answer_nll": 5.1964,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "J_document_understanding": {
+          "count": 3,
+          "mean_answer_nll": 5.2938,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "K_context_retention_and_consistency": {
+          "count": 3,
+          "mean_answer_nll": 7.5244,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.3333
+        }
+      },
+      "by_difficulty": {
+        "advanced": {
+          "count": 11,
+          "mean_answer_nll": 6.0072,
+          "mcq_mean_nll_acc": 0.1818,
+          "mcq_pmi_nll_acc": 0.2727
+        },
+        "foundation": {
+          "count": 11,
+          "mean_answer_nll": 6.4421,
+          "mcq_mean_nll_acc": 0.4545,
+          "mcq_pmi_nll_acc": 0.1818
+        },
+        "intermediate": {
+          "count": 11,
+          "mean_answer_nll": 7.1154,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.4545
+        }
+      },
+      "failure_taxonomy": {
+        "frequency_bias_fixed_by_pmi": 6,
+        "high_reference_uncertainty_nll_gt_5": 28,
+        "shorter_distractor_favored": 9,
+        "wrong_option_lower_mean_nll": 26
+      },
+      "cases": [
+        {
+          "case_id": "p6_val_A_language_understanding_foundation",
+          "capability": "A_language_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 5.3094,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_A_language_understanding_intermediate",
+          "capability": "A_language_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 5.5468,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_A_language_understanding_advanced",
+          "capability": "A_language_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 5.4659,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_B_reading_comprehension_foundation",
+          "capability": "B_reading_comprehension",
+          "difficulty": "foundation",
+          "answer_mean_nll": 7.648,
+          "ok_mean": true,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_B_reading_comprehension_intermediate",
+          "capability": "B_reading_comprehension",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 8.4556,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_B_reading_comprehension_advanced",
+          "capability": "B_reading_comprehension",
+          "difficulty": "advanced",
+          "answer_mean_nll": 5.8179,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_C_mathematics_foundation",
+          "capability": "C_mathematics",
+          "difficulty": "foundation",
+          "answer_mean_nll": 7.1194,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_C_mathematics_intermediate",
+          "capability": "C_mathematics",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 7.4769,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_C_mathematics_advanced",
+          "capability": "C_mathematics",
+          "difficulty": "advanced",
+          "answer_mean_nll": 8.3007,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_D_scientific_understanding_foundation",
+          "capability": "D_scientific_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 4.5463,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_D_scientific_understanding_intermediate",
+          "capability": "D_scientific_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 5.6064,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_D_scientific_understanding_advanced",
+          "capability": "D_scientific_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 4.2195,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_E_general_knowledge_foundation",
+          "capability": "E_general_knowledge",
+          "difficulty": "foundation",
+          "answer_mean_nll": 9.2478,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_E_general_knowledge_intermediate",
+          "capability": "E_general_knowledge",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 7.096,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_E_general_knowledge_advanced",
+          "capability": "E_general_knowledge",
+          "difficulty": "advanced",
+          "answer_mean_nll": 6.9261,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_F_logical_and_multi_step_reasoning_foundation",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "foundation",
+          "answer_mean_nll": 6.3813,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_F_logical_and_multi_step_reasoning_intermediate",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 6.7558,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_F_logical_and_multi_step_reasoning_advanced",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "advanced",
+          "answer_mean_nll": 4.1342,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_G_instruction_following_foundation",
+          "capability": "G_instruction_following",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.1477,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_G_instruction_following_intermediate",
+          "capability": "G_instruction_following",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 7.1659,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_G_instruction_following_advanced",
+          "capability": "G_instruction_following",
+          "difficulty": "advanced",
+          "answer_mean_nll": 6.3684,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_H_programming_and_code_understanding_foundation",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 6.6017,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_H_programming_and_code_understanding_intermediate",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 9.7642,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_H_programming_and_code_understanding_advanced",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 7.0666,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_I_educational_tutoring_foundation",
+          "capability": "I_educational_tutoring",
+          "difficulty": "foundation",
+          "answer_mean_nll": 4.8751,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_I_educational_tutoring_intermediate",
+          "capability": "I_educational_tutoring",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 5.0368,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_I_educational_tutoring_advanced",
+          "capability": "I_educational_tutoring",
+          "difficulty": "advanced",
+          "answer_mean_nll": 5.6773,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_J_document_understanding_foundation",
+          "capability": "J_document_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 4.7789,
+          "ok_mean": true,
+          "ok_sum": true,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_J_document_understanding_intermediate",
+          "capability": "J_document_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 5.0963,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_J_document_understanding_advanced",
+          "capability": "J_document_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 6.0062,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_K_context_retention_and_consistency_foundation",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "foundation",
+          "answer_mean_nll": 6.2071,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_K_context_retention_and_consistency_intermediate",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 10.2692,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_val_K_context_retention_and_consistency_advanced",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "advanced",
+          "answer_mean_nll": 6.0969,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        }
+      ]
+    },
+    "test": {
+      "label": "step120_real_corpus_exp_test",
+      "summary": {
+        "total_cases": 33,
+        "mean_answer_nll": 6.58581,
+        "mean_answer_perplexity": 724.741,
+        "mcq_mean_nll_acc": 0.1818,
+        "mcq_sum_nll_acc": 0.2121,
+        "mcq_pmi_nll_acc": 0.3333,
+        "mcq_mean_correct": 6,
+        "mcq_pmi_correct": 11
+      },
+      "by_capability": {
+        "A_language_understanding": {
+          "count": 3,
+          "mean_answer_nll": 5.594,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 1.0
+        },
+        "B_reading_comprehension": {
+          "count": 3,
+          "mean_answer_nll": 6.7734,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "C_mathematics": {
+          "count": 3,
+          "mean_answer_nll": 7.615,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "D_scientific_understanding": {
+          "count": 3,
+          "mean_answer_nll": 6.4582,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "E_general_knowledge": {
+          "count": 3,
+          "mean_answer_nll": 7.3744,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "F_logical_and_multi_step_reasoning": {
+          "count": 3,
+          "mean_answer_nll": 7.4781,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.6667
+        },
+        "G_instruction_following": {
+          "count": 3,
+          "mean_answer_nll": 6.6763,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "H_programming_and_code_understanding": {
+          "count": 3,
+          "mean_answer_nll": 6.3769,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_nll_acc": 0.6667
+        },
+        "I_educational_tutoring": {
+          "count": 3,
+          "mean_answer_nll": 5.3773,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.3333
+        },
+        "J_document_understanding": {
+          "count": 3,
+          "mean_answer_nll": 5.1681,
+          "mcq_mean_nll_acc": 0.6667,
+          "mcq_pmi_nll_acc": 0.0
+        },
+        "K_context_retention_and_consistency": {
+          "count": 3,
+          "mean_answer_nll": 7.5524,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_nll_acc": 0.0
+        }
+      },
+      "by_difficulty": {
+        "advanced": {
+          "count": 11,
+          "mean_answer_nll": 6.6049,
+          "mcq_mean_nll_acc": 0.0909,
+          "mcq_pmi_nll_acc": 0.4545
+        },
+        "foundation": {
+          "count": 11,
+          "mean_answer_nll": 6.9274,
+          "mcq_mean_nll_acc": 0.0909,
+          "mcq_pmi_nll_acc": 0.3636
+        },
+        "intermediate": {
+          "count": 11,
+          "mean_answer_nll": 6.2252,
+          "mcq_mean_nll_acc": 0.3636,
+          "mcq_pmi_nll_acc": 0.1818
+        }
+      },
+      "failure_taxonomy": {
+        "frequency_bias_fixed_by_pmi": 9,
+        "high_reference_uncertainty_nll_gt_5": 29,
+        "shorter_distractor_favored": 11,
+        "wrong_option_lower_mean_nll": 27
+      },
+      "cases": [
+        {
+          "case_id": "p6_test_A_language_understanding_foundation",
+          "capability": "A_language_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 5.1827,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_A_language_understanding_intermediate",
+          "capability": "A_language_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 5.6622,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_A_language_understanding_advanced",
+          "capability": "A_language_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 5.9372,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_B_reading_comprehension_foundation",
+          "capability": "B_reading_comprehension",
+          "difficulty": "foundation",
+          "answer_mean_nll": 6.8472,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_B_reading_comprehension_intermediate",
+          "capability": "B_reading_comprehension",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 7.3706,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_B_reading_comprehension_advanced",
+          "capability": "B_reading_comprehension",
+          "difficulty": "advanced",
+          "answer_mean_nll": 6.1023,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_C_mathematics_foundation",
+          "capability": "C_mathematics",
+          "difficulty": "foundation",
+          "answer_mean_nll": 7.6188,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_C_mathematics_intermediate",
+          "capability": "C_mathematics",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 7.488,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_C_mathematics_advanced",
+          "capability": "C_mathematics",
+          "difficulty": "advanced",
+          "answer_mean_nll": 7.7382,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_D_scientific_understanding_foundation",
+          "capability": "D_scientific_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 9.041,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_D_scientific_understanding_intermediate",
+          "capability": "D_scientific_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 4.9886,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_D_scientific_understanding_advanced",
+          "capability": "D_scientific_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 5.345,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_E_general_knowledge_foundation",
+          "capability": "E_general_knowledge",
+          "difficulty": "foundation",
+          "answer_mean_nll": 7.1622,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_E_general_knowledge_intermediate",
+          "capability": "E_general_knowledge",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 7.8841,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_E_general_knowledge_advanced",
+          "capability": "E_general_knowledge",
+          "difficulty": "advanced",
+          "answer_mean_nll": 7.0768,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_F_logical_and_multi_step_reasoning_foundation",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "foundation",
+          "answer_mean_nll": 7.5724,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_F_logical_and_multi_step_reasoning_intermediate",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 7.9965,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_F_logical_and_multi_step_reasoning_advanced",
+          "capability": "F_logical_and_multi_step_reasoning",
+          "difficulty": "advanced",
+          "answer_mean_nll": 6.8654,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_G_instruction_following_foundation",
+          "capability": "G_instruction_following",
+          "difficulty": "foundation",
+          "answer_mean_nll": 8.1142,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_G_instruction_following_intermediate",
+          "capability": "G_instruction_following",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 4.5582,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_G_instruction_following_advanced",
+          "capability": "G_instruction_following",
+          "difficulty": "advanced",
+          "answer_mean_nll": 7.3565,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_H_programming_and_code_understanding_foundation",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 7.9775,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_H_programming_and_code_understanding_intermediate",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 5.5774,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_H_programming_and_code_understanding_advanced",
+          "capability": "H_programming_and_code_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 5.5757,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_I_educational_tutoring_foundation",
+          "capability": "I_educational_tutoring",
+          "difficulty": "foundation",
+          "answer_mean_nll": 4.9377,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": true,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_I_educational_tutoring_intermediate",
+          "capability": "I_educational_tutoring",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 5.711,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_I_educational_tutoring_advanced",
+          "capability": "I_educational_tutoring",
+          "difficulty": "advanced",
+          "answer_mean_nll": 5.4831,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_J_document_understanding_foundation",
+          "capability": "J_document_understanding",
+          "difficulty": "foundation",
+          "answer_mean_nll": 4.0434,
+          "ok_mean": true,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_J_document_understanding_intermediate",
+          "capability": "J_document_understanding",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 5.3674,
+          "ok_mean": true,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_J_document_understanding_advanced",
+          "capability": "J_document_understanding",
+          "difficulty": "advanced",
+          "answer_mean_nll": 6.0935,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_K_context_retention_and_consistency_foundation",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "foundation",
+          "answer_mean_nll": 7.7042,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_K_context_retention_and_consistency_intermediate",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "intermediate",
+          "answer_mean_nll": 5.8727,
+          "ok_mean": false,
+          "ok_sum": false,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        },
+        {
+          "case_id": "p6_test_K_context_retention_and_consistency_advanced",
+          "capability": "K_context_retention_and_consistency",
+          "difficulty": "advanced",
+          "answer_mean_nll": 9.0802,
+          "ok_mean": false,
+          "ok_sum": true,
+          "ok_pmi": false,
+          "rep_3gram_rate": 0.0
+        }
+      ]
+    },
+    "greedy_samples": [
+      {
+        "prompt": "Explain why photosynthesis is important for plants:",
+        "raw_greedy_output": "Explain why photosynthesis is important for plants: the the the the the the the the the the"
+      },
+      {
+        "prompt": "Solve 12 + 15 =",
+        "raw_greedy_output": "Solve 12 + 15 = the the the the the the the the the the"
+      },
+      {
+        "prompt": "In Python, a function is defined using",
+        "raw_greedy_output": "In Python, a function is defined using the the the the the the the the the the"
+      }
+    ]
+  }
+}

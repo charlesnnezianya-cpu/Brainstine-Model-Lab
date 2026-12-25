@@ -1,0 +1,57 @@
+{
+  "schema_version": "phase8_1_optimization_benchmark_v1",
+  "executed_at_utc": "2026-12-25T09:49:31.728000+00:00",
+  "hardware": "cpu_only_no_cuda",
+  "workload": "24 identical real V3 micro-batches (bs=4, seq_len=128, 12288 non-pad tokens)",
+  "results": [
+    {
+      "id": "baseline_accum1_noclip",
+      "grad_accum": 1,
+      "clip_norm": 0.0,
+      "optimizer_steps": 24,
+      "micro_batches": 24,
+      "real_non_pad_tokens": 12288,
+      "wall_seconds": 8.701,
+      "tokens_per_sec": 1412.26,
+      "train_loss_start": 8.39566,
+      "train_loss_end": 4.97801,
+      "val_loss": 4.72606,
+      "val_perplexity": 112.85,
+      "peak_rss_mib": 947.83,
+      "speedup_vs_baseline": 1.0
+    },
+    {
+      "id": "accum2_clip1",
+      "grad_accum": 2,
+      "clip_norm": 1.0,
+      "optimizer_steps": 12,
+      "micro_batches": 24,
+      "real_non_pad_tokens": 12288,
+      "wall_seconds": 8.664,
+      "tokens_per_sec": 1418.26,
+      "train_loss_start": 8.39566,
+      "train_loss_end": 5.65712,
+      "val_loss": 5.39974,
+      "val_perplexity": 221.348,
+      "peak_rss_mib": 947.83,
+      "speedup_vs_baseline": 1.004
+    },
+    {
+      "id": "accum4_clip1",
+      "grad_accum": 4,
+      "clip_norm": 1.0,
+      "optimizer_steps": 6,
+      "micro_batches": 24,
+      "real_non_pad_tokens": 12288,
+      "wall_seconds": 8.36,
+      "tokens_per_sec": 1469.84,
+      "train_loss_start": 8.39566,
+      "train_loss_end": 6.29066,
+      "val_loss": 6.05264,
+      "val_perplexity": 425.234,
+      "peak_rss_mib": 947.83,
+      "speedup_vs_baseline": 1.041
+    }
+  ],
+  "interpretation": "Measured honestly on identical real batches. Note that gradient accumulation changes the effective batch size (and number of optimizer steps), so speed differences reflect reduced optimizer-step overhead rather than faster matmuls. Final validation loss is included to show compute-matched quality trade-offs."
+}

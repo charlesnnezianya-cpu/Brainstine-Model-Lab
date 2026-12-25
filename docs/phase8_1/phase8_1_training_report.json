@@ -1,0 +1,120 @@
+{
+  "schema_version": "phase8_1_genuine_training_report_v1",
+  "executed_at_utc": "2026-12-25T09:49:02.616442+00:00",
+  "run_mode": "fresh_from_scratch_remediation_experiment_NOT_step2650_continuation",
+  "is_authentic_phase7_continuation": false,
+  "honest_disclosure": "This run starts from RANDOM weight initialization (step 0) because the authentic Phase 7 Step 2650 checkpoint is absent on disk. It trains exclusively on real approved Tokenizer V3 corpus shards (zero torch.randint!) to verify the real training, resume, evaluation, and deployment pipelines.",
+  "architecture_spec": {
+    "vocab_size": 4096,
+    "context_length": 256,
+    "d_model": 256,
+    "n_layers": 6,
+    "n_heads": 8,
+    "d_ff": 1024,
+    "dropout": 0.1,
+    "bias": true,
+    "tie_weights": true,
+    "norm_eps": 1e-05,
+    "pos_encoding": "learned",
+    "pad_token_id": 0,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "init_std": 0.02
+  },
+  "exact_parameter_count": 5853184,
+  "exact_state_dict_tensors": 101,
+  "dataset_shards_dir": "data/phase8_1/shards/v3_p8_1_real",
+  "dataset_manifest_sha256": "dd2f20f9da308228625089325198b9485847181806243a28cf461005cb041073",
+  "proof_real_corpus_batch_0_decoded": " being persuaded to join terrorist groups such as the so-called \"Islamic State\",",
+  "steps_executed": 120,
+  "start_step": 0,
+  "pause_and_resume_verified_at_step": 60,
+  "resume_optimizer_state_restored": true,
+  "resume_scheduler_state_restored": true,
+  "lr_after_resume": 0.00035,
+  "final_step": 120,
+  "real_non_pad_tokens_processed": 61440,
+  "train_loss_step_1": 8.38819,
+  "train_loss_last_10_mean": 4.79058,
+  "train_loss_final": 4.56349,
+  "eval_curve": [
+    {
+      "step": 0,
+      "split": "val",
+      "batches": 16,
+      "non_pad_tokens": 8192,
+      "loss": 8.40551,
+      "perplexity": 4471.642,
+      "token_accuracy": 0.0
+    },
+    {
+      "step": 30,
+      "split": "val",
+      "batches": 16,
+      "non_pad_tokens": 8192,
+      "loss": 4.34384,
+      "perplexity": 77.002,
+      "token_accuracy": 0.40088
+    },
+    {
+      "step": 60,
+      "split": "val",
+      "batches": 16,
+      "non_pad_tokens": 8192,
+      "loss": 4.17426,
+      "perplexity": 64.992,
+      "token_accuracy": 0.40234
+    },
+    {
+      "step": 90,
+      "split": "val",
+      "batches": 16,
+      "non_pad_tokens": 8192,
+      "loss": 4.13614,
+      "perplexity": 62.561,
+      "token_accuracy": 0.4021
+    },
+    {
+      "step": 120,
+      "split": "val",
+      "batches": 16,
+      "non_pad_tokens": 8192,
+      "loss": 4.07985,
+      "perplexity": 59.137,
+      "token_accuracy": 0.40308
+    }
+  ],
+  "best_val_step": 120,
+  "best_val_loss": 4.07985,
+  "held_out_test_metrics_final": {
+    "split": "test",
+    "batches": 16,
+    "non_pad_tokens": 8192,
+    "loss": 4.83546,
+    "perplexity": 125.897,
+    "token_accuracy": 0.30542
+  },
+  "parameter_update_proof": {
+    "changed_tensors": 101,
+    "total_tensors": 101,
+    "global_l2_weight_delta": 31.271693
+  },
+  "hardware": {
+    "device": "cpu",
+    "cuda_available": false,
+    "cpu_threads": 2,
+    "wall_seconds": 55.524,
+    "tokens_per_sec": 1106.55,
+    "peak_rss_mib": 947.83
+  },
+  "artifacts": {
+    "step0_untrained": "checkpoints/phase8_1_lm/brainstine_p8_1_exp_step_000000_untrained.pt",
+    "step60_resume_point": "checkpoints/phase8_1_lm/brainstine_p8_1_exp_step_000060.pt",
+    "latest_checkpoint": "checkpoints/phase8_1_lm/brainstine_p8_1_exp_latest.pt",
+    "latest_checkpoint_bytes": 74569347,
+    "latest_checkpoint_sha256": "3e7196d70127cc5977503485bea9910ad874700d6e0afb9e54f8b1113a164090",
+    "best_val_checkpoint": "checkpoints/phase8_1_lm/best_val_p8_1_exp.pt",
+    "best_val_checkpoint_bytes": 74565547,
+    "best_val_checkpoint_sha256": "2ccf99e335eac89df9c605aa7453cab99aad96079694f7767ffee46cc5e875c7"
+  }
+}
