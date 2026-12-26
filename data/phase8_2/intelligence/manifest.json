@@ -1,0 +1,102 @@
+{
+  "schema_version": "brainstine_phase8_2_intelligence_manifest_v1",
+  "created_at_utc": "2026-12-25T11:34:18.212922+00:00",
+  "capabilities": [
+    "general_language_understanding",
+    "mathematics",
+    "multi_step_mathematics",
+    "scientific_knowledge",
+    "scientific_reasoning",
+    "logic_and_deduction",
+    "programming",
+    "code_explanation",
+    "debugging",
+    "instruction_following",
+    "multi_turn_conversation",
+    "reading_comprehension",
+    "document_understanding",
+    "educational_tutoring",
+    "planning_and_problem_solving",
+    "unfamiliar_question_generalization"
+  ],
+  "files": {
+    "train": "data/phase8_2/intelligence/train.jsonl",
+    "val": "data/phase8_2/intelligence/val.jsonl",
+    "test": "data/phase8_2/intelligence/test.jsonl"
+  },
+  "counts_by_split_and_capability": {
+    "train": {
+      "general_language_understanding": 80,
+      "mathematics": 80,
+      "multi_step_mathematics": 80,
+      "scientific_knowledge": 18,
+      "scientific_reasoning": 7,
+      "logic_and_deduction": 80,
+      "programming": 80,
+      "code_explanation": 0,
+      "debugging": 80,
+      "instruction_following": 80,
+      "multi_turn_conversation": 80,
+      "reading_comprehension": 80,
+      "document_understanding": 0,
+      "educational_tutoring": 3,
+      "planning_and_problem_solving": 80,
+      "unfamiliar_question_generalization": 0
+    },
+    "val": {
+      "general_language_understanding": 8,
+      "mathematics": 4,
+      "multi_step_mathematics": 2,
+      "scientific_knowledge": 1,
+      "scientific_reasoning": 1,
+      "logic_and_deduction": 4,
+      "programming": 4,
+      "code_explanation": 0,
+      "debugging": 0,
+      "instruction_following": 3,
+      "multi_turn_conversation": 2,
+      "reading_comprehension": 0,
+      "document_understanding": 0,
+      "educational_tutoring": 2,
+      "planning_and_problem_solving": 2,
+      "unfamiliar_question_generalization": 0
+    },
+    "test": {
+      "general_language_understanding": 7,
+      "mathematics": 3,
+      "multi_step_mathematics": 0,
+      "scientific_knowledge": 3,
+      "scientific_reasoning": 0,
+      "logic_and_deduction": 4,
+      "programming": 4,
+      "code_explanation": 0,
+      "debugging": 0,
+      "instruction_following": 2,
+      "multi_turn_conversation": 4,
+      "reading_comprehension": 0,
+      "document_understanding": 3,
+      "educational_tutoring": 2,
+      "planning_and_problem_solving": 0,
+      "unfamiliar_question_generalization": 1
+    }
+  },
+  "totals": {
+    "train": 828,
+    "val": 33,
+    "test_mcq": 33,
+    "test_negative_controls": 4
+  },
+  "leakage_check": {
+    "train_val_overlap": 0,
+    "train_test_overlap": 0,
+    "val_test_overlap": 0
+  },
+  "uncovered_test_capabilities": [
+    "multi_step_mathematics",
+    "scientific_reasoning",
+    "code_explanation",
+    "debugging",
+    "reading_comprehension",
+    "planning_and_problem_solving"
+  ]
+}

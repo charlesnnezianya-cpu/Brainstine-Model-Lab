@@ -3819,6 +3819,7 @@ class KnowledgeRetriever:
         dedup_threshold: float = 0.85,
         include_neighbors: bool = False,
         min_score: float = 0.0,
+        max_chunks_per_doc: Optional[int] = None,
     ) -> List[RetrievedPassage]:
         """Search the SQLite FTS5 index with strict relevance validation and TF-IDF reranking.
 
@@ -4152,12 +4153,16 @@ class KnowledgeRetriever:
             )
         )
 
-        # Duplicate-result filtering across retrieved chunks
+        # Duplicate-result filtering across retrieved chunks (+ optional doc_id cap)
         results: List[RetrievedPassage] = []
         seen_hashes: Set[str] = set()
         seen_shingles: List[Set[str]] = []
+        doc_chunk_counts: Dict[str, int] = {}
 
         for _, p in scored_items:
+            if max_chunks_per_doc is not None and max_chunks_per_doc > 0:
+                if doc_chunk_counts.get(p.doc_id, 0) >= max_chunks_per_doc:
+                    continue
             h = normalize_content_hash(p.text)
             if h in seen_hashes:
                 continue
@@ -4173,6 +4178,7 @@ class KnowledgeRetriever:
             seen_hashes.add(h)
             if p_shingles:
                 seen_shingles.append(p_shingles)
+            doc_chunk_counts[p.doc_id] = doc_chunk_counts.get(p.doc_id, 0) + 1
             if include_neighbors:
                 nb_before, nb_after = self._fetch_neighbors(p.doc_id, p.chunk_index)
                 p.neighbor_before = nb_before
@@ -4532,6 +4538,7 @@ class KnowledgeEngine:
         doc_ids: Optional[Sequence[str]] = None,
         use_tfidf: bool = True,
         include_neighbors: bool = False,
+        max_chunks_per_doc: Optional[int] = None,
     ) -> List[RetrievedPassage]:
         """Retrieve ranked, deduplicated evidence passages with source metadata."""
         return self.retriever.search(
@@ -4547,6 +4554,7 @@ class KnowledgeEngine:
             doc_ids=doc_ids,
             use_tfidf=use_tfidf,
             include_neighbors=include_neighbors,
+            max_chunks_per_doc=max_chunks_per_doc,
         )
 
     def _evaluate_sufficiency(

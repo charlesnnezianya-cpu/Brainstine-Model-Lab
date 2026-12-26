@@ -1,0 +1,86 @@
+{
+  "schema_version": "brainstine_phase8_2_shard_manifest_v1",
+  "tokenizer_label": "v2_30k",
+  "tokenizer_vocab_size": 30000,
+  "tokenizer_vocab_sha256": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5",
+  "tokenizer_format_version": 4,
+  "split": "train",
+  "num_documents": 7517,
+  "total_tokens": 17033988,
+  "eos_boundary_tokens": 7517,
+  "content_tokens_excl_eos": 17026471,
+  "shards": [
+    {
+      "filename": "shard_0000.bin",
+      "path": "/app/applet/data/phase8_3/shards_v2_30k/train/shard_0000.bin",
+      "num_tokens": 2009200,
+      "size_bytes": 4018400,
+      "sha256": "5d41872044766dda2196a4d1c365273a1fac4af885cec664956fc6ce6f8de6ce",
+      "dtype": "uint16"
+    },
+    {
+      "filename": "shard_0001.bin",
+      "path": "/app/applet/data/phase8_3/shards_v2_30k/train/shard_0001.bin",
+      "num_tokens": 2002993,
+      "size_bytes": 4005986,
+      "sha256": "55f792fb90dbd8c202196b200a6dbb9e8f7b80331b3d04715f6350619436e8fd",
+      "dtype": "uint16"
+    },
+    {
+      "filename": "shard_0002.bin",
+      "path": "/app/applet/data/phase8_3/shards_v2_30k/train/shard_0002.bin",
+      "num_tokens": 2001751,
+      "size_bytes": 4003502,
+      "sha256": "5f418b564937c4a1333bbae32674897fb7b1d75b74a5b54e8aff0a0fec914cc1",
+      "dtype": "uint16"
+    },
+    {
+      "filename": "shard_0003.bin",
+      "path": "/app/applet/data/phase8_3/shards_v2_30k/train/shard_0003.bin",
+      "num_tokens": 2000778,
+      "size_bytes": 4001556,
+      "sha256": "ab618dfd6a3279d4cf1713aaa858e6d0c3c0dfa271b3bf8cd15f7329b6cb0906",
+      "dtype": "uint16"
+    },
+    {
+      "filename": "shard_0004.bin",
+      "path": "/app/applet/data/phase8_3/shards_v2_30k/train/shard_0004.bin",
+      "num_tokens": 2002061,
+      "size_bytes": 4004122,
+      "sha256": "c31eb247ae56d62b62f7269b9760c53c3a20f9da8a8c4cd3a896f2af8950c08b",
+      "dtype": "uint16"
+    },
+    {
+      "filename": "shard_0005.bin",
+      "path": "/app/applet/data/phase8_3/shards_v2_30k/train/shard_0005.bin",
+      "num_tokens": 2004885,
+      "size_bytes": 4009770,
+      "sha256": "232d19ee29e1aa74e0ff229180fd29ff46d78db870ae0ddff33c0b5f1368fe5f",
+      "dtype": "uint16"
+    },
+    {
+      "filename": "shard_0006.bin",
+      "path": "/app/applet/data/phase8_3/shards_v2_30k/train/shard_0006.bin",
+      "num_tokens": 2008953,
+      "size_bytes": 4017906,
+      "sha256": "1c051164a459eef83c73f35fc4ec901306e914c1cf756248d138ca9dd6789677",
+      "dtype": "uint16"
+    },
+    {
+      "filename": "shard_0007.bin",
+      "path": "/app/applet/data/phase8_3/shards_v2_30k/train/shard_0007.bin",
+      "num_tokens": 2000917,
+      "size_bytes": 4001834,
+      "sha256": "d3b09fbe787595e92fdb8d459b8277781ea3cb428ada7d2dfc07ab7ec0baefdc",
+      "dtype": "uint16"
+    },
+    {
+      "filename": "shard_0008.bin",
+      "path": "/app/applet/data/phase8_3/shards_v2_30k/train/shard_0008.bin",
+      "num_tokens": 1002450,
+      "size_bytes": 2004900,
+      "sha256": "6d47494d0d3699c85b69c4a11f59e7c8ad86499fd9a7e49e2bd5b7423fc28fce",
+      "dtype": "uint16"
+    }
+  ]
+}

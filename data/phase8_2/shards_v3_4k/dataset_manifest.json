@@ -1,0 +1,211 @@
+{
+  "schema_version": "brainstine_phase8_2_dataset_manifest_v1",
+  "created_at_utc": "2026-12-26T13:31:30.907493+00:00",
+  "tokenizer_label": "v3_4k",
+  "tokenizer_vocab_size": 4096,
+  "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "splits": {
+    "train": {
+      "manifest_path": "/app/applet/data/phase8_2/shards_v3_4k/train/manifest.json",
+      "manifest_sha256": "1276c6335545214523e071f8138e09b75309cd537f7822f770adc31432fef560",
+      "num_documents": 7517,
+      "total_tokens": 34354689,
+      "num_shards": 18,
+      "shards": [
+        {
+          "filename": "shard_0000.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0000.bin",
+          "num_tokens": 2006220,
+          "size_bytes": 4012440,
+          "sha256": "623f6059a922b58a605e0a89b4154b499aa3b39297ff6a272b1d516562b78810",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0001.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0001.bin",
+          "num_tokens": 2001344,
+          "size_bytes": 4002688,
+          "sha256": "11a7417ab811a2a259fc347f290d27a5a2b04f512858bcb4933a5e1391b01f50",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0002.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0002.bin",
+          "num_tokens": 2003564,
+          "size_bytes": 4007128,
+          "sha256": "97eb8ce0784391c811e0274e7b380f60ee6755e91584eb5d3893e402ad393f25",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0003.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0003.bin",
+          "num_tokens": 2000510,
+          "size_bytes": 4001020,
+          "sha256": "08b295bee966d76129f053ca8c24f54600b9d543f342768cb6c42ba950518093",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0004.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0004.bin",
+          "num_tokens": 2004157,
+          "size_bytes": 4008314,
+          "sha256": "d0888edbc98cf9253234a40a3a01169f116883c298cb25b221ceb29c37f86fe7",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0005.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0005.bin",
+          "num_tokens": 2003449,
+          "size_bytes": 4006898,
+          "sha256": "4a6d8745fd422e6a30b6a8a4e1f38c4ecf28b8a4159ecdec6eb4be2c06b0b9e2",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0006.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0006.bin",
+          "num_tokens": 2005241,
+          "size_bytes": 4010482,
+          "sha256": "940585d0f2bfa7140d417666a036803c3453a780be976823c99332d4c9204148",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0007.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0007.bin",
+          "num_tokens": 2003758,
+          "size_bytes": 4007516,
+          "sha256": "6ed6fc6953573de0597e753827589f7215595d2fa78d26b1f6722d0ad719355f",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0008.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0008.bin",
+          "num_tokens": 2006412,
+          "size_bytes": 4012824,
+          "sha256": "93c674442eddf4949ee5bf910d7ec41a05d110c7d4b4a5f0cc4df321e33709b2",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0009.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0009.bin",
+          "num_tokens": 2006144,
+          "size_bytes": 4012288,
+          "sha256": "96d9375eee07a177802b6371a69d6ed280d6bb185b3f96f127f67853c3cacb89",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0010.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0010.bin",
+          "num_tokens": 2000613,
+          "size_bytes": 4001226,
+          "sha256": "bd0fa55b855f8a05d38d9ce2c7c65b4a98f3d727d1909cb53c909869b3879610",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0011.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0011.bin",
+          "num_tokens": 2007453,
+          "size_bytes": 4014906,
+          "sha256": "298f1404300deadd046eba8fae39fa5a23f04c07e118a7c5a4d30a48ee54983f",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0012.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0012.bin",
+          "num_tokens": 2000874,
+          "size_bytes": 4001748,
+          "sha256": "d16e417bd74edbb84a58bc11513252b52b7f2c4a2bb7dd7750c37c31f1599f90",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0013.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0013.bin",
+          "num_tokens": 2000006,
+          "size_bytes": 4000012,
+          "sha256": "04b5f6aba2d2a6f27b289698a56aabac61fbfe28f8302a0e7c8cad6b4e0ddff7",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0014.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0014.bin",
+          "num_tokens": 2006605,
+          "size_bytes": 4013210,
+          "sha256": "184aa4f6fb6cf543e1b27290c6500d25096f6a128a1989dca93d1e253cf4f981",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0015.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0015.bin",
+          "num_tokens": 2000605,
+          "size_bytes": 4001210,
+          "sha256": "955202a926898046472dab60072f99d862002c4554fcd46118432e922ac85455",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0016.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0016.bin",
+          "num_tokens": 2000770,
+          "size_bytes": 4001540,
+          "sha256": "2882e642aa0d736c8b8602d86d9316e3fd201447d009a3b77f78ccd54a0de130",
+          "dtype": "uint16"
+        },
+        {
+          "filename": "shard_0017.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0017.bin",
+          "num_tokens": 296964,
+          "size_bytes": 593928,
+          "sha256": "c7ae64706ff8670e70dfaf12dfee96c7d9b02ea64e785785a176dbe90d568a8f",
+          "dtype": "uint16"
+        }
+      ]
+    },
+    "val": {
+      "manifest_path": "/app/applet/data/phase8_2/shards_v3_4k/val/manifest.json",
+      "manifest_sha256": "b6cdb8084b981fa0270b5f0b0f421181b9c8d55b0fbc90a95ab8b32f4ee27d09",
+      "num_documents": 199,
+      "total_tokens": 583735,
+      "num_shards": 1,
+      "shards": [
+        {
+          "filename": "shard_0000.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/val/shard_0000.bin",
+          "num_tokens": 583735,
+          "size_bytes": 1167470,
+          "sha256": "1ad3fe09da1db222ae446525dd788ff2cabd026db782ebfc66377eba534de4d3",
+          "dtype": "uint16"
+        }
+      ]
+    },
+    "test": {
+      "manifest_path": "/app/applet/data/phase8_2/shards_v3_4k/test/manifest.json",
+      "manifest_sha256": "53ef7b227cbf79e2d7741592d1e6340c82e193005cd1d94f0c5dd46e5bb32942",
+      "num_documents": 263,
+      "total_tokens": 845890,
+      "num_shards": 1,
+      "shards": [
+        {
+          "filename": "shard_0000.bin",
+          "path": "/app/applet/data/phase8_2/shards_v3_4k/test/shard_0000.bin",
+          "num_tokens": 845890,
+          "size_bytes": 1691780,
+          "sha256": "79b252730d01fa1419c180a01619eb26c19b803c8c34f48a437fb62a9a3da024",
+          "dtype": "uint16"
+        }
+      ]
+    }
+  },
+  "specialist_train_tokens_overlapping_with_main": {
+    "instruction": 18906,
+    "mathematics": 5192743,
+    "programming": 2764749,
+    "science": 13703820,
+    "stem": 19522079
+  },
+  "specialist_train_docs_overlapping_with_main": {
+    "instruction": 113,
+    "mathematics": 1083,
+    "programming": 709,
+    "science": 3061,
+    "stem": 4130
+  },
+  "accounting_note": "Specialist domain counts are SUBSETS of deduplicated main train corpus and MUST NEVER be summed with main_train_tokens."
+}

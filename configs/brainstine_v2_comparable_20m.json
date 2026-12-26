@@ -1,0 +1,41 @@
+{
+  "model_id": "brainstine_v2_comparable_20m",
+  "display_name": "Brainstine V2-Comparable Expanded (20.05M)",
+  "model_family": "v2",
+  "architecture_class": "BrainstineLMv2",
+  "preserves_baseline": "Brainstine V2-Comparable Starter (5,770,496 params, 59 tensors) untouched",
+  "target_parameters": 20000000,
+  "exact_parameters": 20050240,
+  "tensor_count": 75,
+  "architecture_config": {
+    "architecture_version": "brainstine_v2_comparable_20m",
+    "vocab_size": 30000,
+    "context_length": 3072,
+    "d_model": 320,
+    "n_layers": 8,
+    "n_heads": 10,
+    "n_kv_heads": 5,
+    "d_ff": 1040,
+    "ffn_type": "swiglu",
+    "dropout": 0.0,
+    "bias": false,
+    "tie_weights": true,
+    "norm_eps": 1e-6,
+    "rope_theta": 10000.0,
+    "pad_token_id": 0,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "init_std": 0.02,
+    "gradient_checkpointing": false,
+    "use_sdpa": true
+  },
+  "dimension_adjustment_rationale": "With 8L/10H/320d/ctx=3072/vocab=30000, GELU MHA d_ff=1280 equals 19,435,840 params. Using V2 RoPE + RMSNorm + SwiGLU + 2x GQA (n_kv_heads=5) with d_ff=1040 hits 20,050,240 exact parameters (+0.25% from 20M target).",
+  "tokenizer_id": "tokenizer_v2_30k",
+  "tokenizer_config_path": "configs/tokenizer_v2_30k.json",
+  "tokenizer_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
+  "shards_dir": "data/phase8_3/shards_v2_30k",
+  "corpus_targets": {
+    "immediate_train_tokens_target": 40000000,
+    "long_term_scale_tokens_target": 1000000000
+  }
+}

@@ -1,0 +1,1001 @@
+{
+  "schema_version": "brainstine_phase8_2_corpus_audit_v1",
+  "accounting_policy": "Exact deduplicated unique tokens only; specialist domains are overlapping SUBSETS of main train corpus and are NEVER summed into main total.",
+  "dedup_summary": {
+    "source_stats": [
+      {
+        "path": "data/corpus_v3_curated/splits/test_docs.jsonl",
+        "exists": true,
+        "split_hint": "test",
+        "role": "main",
+        "file_bytes": 2111309,
+        "raw_rows": 257,
+        "kept_unique": 257,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/corpus_v2_20m/splits/test_docs.jsonl",
+        "exists": true,
+        "split_hint": "test",
+        "role": "main",
+        "file_bytes": 2046172,
+        "raw_rows": 257,
+        "kept_unique": 0,
+        "skipped_short": 0,
+        "skipped_exact_dup": 203,
+        "skipped_norm_dup": 54,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/instruction/brainstine_sft_eval_phase10_cc0.jsonl",
+        "exists": true,
+        "split_hint": "test",
+        "role": "instruction",
+        "file_bytes": 4572,
+        "raw_rows": 6,
+        "kept_unique": 6,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/intelligence/brainstine_eval_cc0.jsonl",
+        "exists": true,
+        "split_hint": "test",
+        "role": "instruction",
+        "file_bytes": 2737,
+        "raw_rows": 4,
+        "kept_unique": 0,
+        "skipped_short": 4,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/corpus_v3_curated/splits/val_docs.jsonl",
+        "exists": true,
+        "split_hint": "val",
+        "role": "main",
+        "file_bytes": 1504783,
+        "raw_rows": 163,
+        "kept_unique": 163,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/corpus_v2_20m/splits/val_docs.jsonl",
+        "exists": true,
+        "split_hint": "val",
+        "role": "main",
+        "file_bytes": 1463290,
+        "raw_rows": 163,
+        "kept_unique": 0,
+        "skipped_short": 0,
+        "skipped_exact_dup": 117,
+        "skipped_norm_dup": 46,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/instruction/brainstine_sft_val_v2_cc0.jsonl",
+        "exists": true,
+        "split_hint": "val",
+        "role": "instruction",
+        "file_bytes": 28354,
+        "raw_rows": 36,
+        "kept_unique": 36,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/instruction/brainstine_sft_val_cc0.jsonl",
+        "exists": true,
+        "split_hint": "val",
+        "role": "instruction",
+        "file_bytes": 23795,
+        "raw_rows": 30,
+        "kept_unique": 0,
+        "skipped_short": 0,
+        "skipped_exact_dup": 30,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/instruction/brainstine_sft_val_phase10_cc0.jsonl",
+        "exists": true,
+        "split_hint": "val",
+        "role": "instruction",
+        "file_bytes": 4559,
+        "raw_rows": 6,
+        "kept_unique": 0,
+        "skipped_short": 0,
+        "skipped_exact_dup": 6,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/corpus_v3_curated/splits/train_docs.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 24168501,
+        "raw_rows": 2534,
+        "kept_unique": 2525,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 9
+      },
+      {
+        "path": "data/corpus_v2_20m/splits/train_docs.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 30914582,
+        "raw_rows": 3287,
+        "kept_unique": 719,
+        "skipped_short": 0,
+        "skipped_exact_dup": 1788,
+        "skipped_norm_dup": 736,
+        "skipped_near_dup": 44
+      },
+      {
+        "path": "data/corpus_phase6/phase6_new_docs.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 29003570,
+        "raw_rows": 1613,
+        "kept_unique": 1367,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 246
+      },
+      {
+        "path": "data/corpus_phase5/phase5_new_docs.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 4721597,
+        "raw_rows": 34,
+        "kept_unique": 31,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 3
+      },
+      {
+        "path": "data/corpus_phase3/phase3_new_docs.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 7436826,
+        "raw_rows": 754,
+        "kept_unique": 0,
+        "skipped_short": 0,
+        "skipped_exact_dup": 719,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 35
+      },
+      {
+        "path": "data/phase8_2/acquired/open_corpus_phase8_2.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 312084,
+        "raw_rows": 10,
+        "kept_unique": 9,
+        "skipped_short": 0,
+        "skipped_exact_dup": 1,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/knowledge_open/wikipedia_cc_by_sa_4.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 697454,
+        "raw_rows": 269,
+        "kept_unique": 261,
+        "skipped_short": 0,
+        "skipped_exact_dup": 1,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 7
+      },
+      {
+        "path": "data/knowledge_open/simple_wikipedia_cc_by_sa_4.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 569146,
+        "raw_rows": 209,
+        "kept_unique": 207,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 2
+      },
+      {
+        "path": "data/knowledge_open/wikibooks_cc_by_sa_4.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 38900,
+        "raw_rows": 18,
+        "kept_unique": 18,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/knowledge_open/phase14_wikimedia_snapshot.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 82826,
+        "raw_rows": 32,
+        "kept_unique": 28,
+        "skipped_short": 0,
+        "skipped_exact_dup": 3,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 1
+      },
+      {
+        "path": "data/pretraining/brainstine_general_cc0.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 72883,
+        "raw_rows": 224,
+        "kept_unique": 224,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/pilot/brainstine_edu_pilot_cc0.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "main",
+        "file_bytes": 11234,
+        "raw_rows": 48,
+        "kept_unique": 46,
+        "skipped_short": 1,
+        "skipped_exact_dup": 1,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/corpus_phase6_secondary/secondary_phase6_docs.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "stem_secondary",
+        "file_bytes": 4814240,
+        "raw_rows": 283,
+        "kept_unique": 263,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 20
+      },
+      {
+        "path": "data/corpus_phase5_secondary/secondary_phase5_docs.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "stem_secondary",
+        "file_bytes": 54644,
+        "raw_rows": 8,
+        "kept_unique": 8,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/corpus_phase3_secondary_ext/secondary_ext_docs.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "stem_secondary",
+        "file_bytes": 100435,
+        "raw_rows": 10,
+        "kept_unique": 8,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 2
+      },
+      {
+        "path": "data/corpus_phase3_secondary/secondary_docs.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "stem_secondary",
+        "file_bytes": 56993,
+        "raw_rows": 9,
+        "kept_unique": 7,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 2
+      },
+      {
+        "path": "data/instruction/brainstine_sft_train_v2_cc0.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "instruction",
+        "file_bytes": 69986,
+        "raw_rows": 87,
+        "kept_unique": 87,
+        "skipped_short": 0,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/instruction/brainstine_sft_train_cc0.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "instruction",
+        "file_bytes": 56840,
+        "raw_rows": 72,
+        "kept_unique": 0,
+        "skipped_short": 0,
+        "skipped_exact_dup": 72,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/instruction/brainstine_sft_train_phase10_cc0.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "instruction",
+        "file_bytes": 13146,
+        "raw_rows": 15,
+        "kept_unique": 0,
+        "skipped_short": 0,
+        "skipped_exact_dup": 15,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/intelligence/brainstine_instruction_cc0.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "instruction",
+        "file_bytes": 17788,
+        "raw_rows": 19,
+        "kept_unique": 0,
+        "skipped_short": 19,
+        "skipped_exact_dup": 0,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      },
+      {
+        "path": "data/corpus_phase6_curriculum/multiturn_train.jsonl",
+        "exists": true,
+        "split_hint": "train",
+        "role": "instruction",
+        "file_bytes": 66865,
+        "raw_rows": 120,
+        "kept_unique": 25,
+        "skipped_short": 0,
+        "skipped_exact_dup": 95,
+        "skipped_norm_dup": 0,
+        "skipped_near_dup": 0
+      }
+    ],
+    "dedup_stats": {
+      "normalized_duplicate": 836,
+      "exact_duplicate": 3051,
+      "too_short": 24,
+      "prevented_train_leakage_near": 42,
+      "near_duplicate_simhash": 371
+    },
+    "license_counts": {
+      "Public Domain": 1194,
+      "CC0-1.0": 678,
+      "CC-BY-SA-4.0": 2798,
+      "Public-Domain": 1625
+    },
+    "contamination": {
+      "train_val_exact_overlap": 0,
+      "train_test_exact_overlap": 0,
+      "val_test_exact_overlap": 0,
+      "train_val_norm_overlap": 0,
+      "train_test_norm_overlap": 0,
+      "val_test_norm_overlap": 0,
+      "leakage_detected": false
+    },
+    "split_doc_counts": {
+      "train": 5833,
+      "val": 199,
+      "test": 263
+    },
+    "split_char_counts": {
+      "train": 60592376,
+      "val": 1357179,
+      "test": 1847828
+    },
+    "reasoning_counts": {
+      "total_unique_reasoning_items": 6300,
+      "unique_by_split": {
+        "train": 4410,
+        "val": 945,
+        "test_ood": 945
+      },
+      "per_suite": {
+        "phase6": {
+          "path": "data/reasoning_suite_phase6",
+          "raw_items": 6300,
+          "newly_added_unique_items": 6300,
+          "splits": {
+            "train": 4410,
+            "val": 945,
+            "test_ood": 945
+          }
+        },
+        "phase5": {
+          "path": "data/reasoning_suite_phase5",
+          "raw_items": 4200,
+          "newly_added_unique_items": 0,
+          "splits": {
+            "train": 2940,
+            "val": 630,
+            "test_ood": 630
+          }
+        },
+        "phase3": {
+          "path": "data/reasoning_suite_phase3",
+          "raw_items": 3200,
+          "newly_added_unique_items": 0,
+          "splits": {
+            "train": 2240,
+            "val": 480,
+            "test_ood": 480
+          }
+        },
+        "v1": {
+          "path": "data/reasoning_suite_v1",
+          "raw_items": 513,
+          "newly_added_unique_items": 0,
+          "splits": {
+            "train": 305,
+            "val": 104,
+            "test_ood": 104
+          }
+        }
+      },
+      "target": 20000,
+      "shortfall": 13700
+    },
+    "tokenizer_v2_meta": {
+      "schema_version": "brainstine_tokenizer_v2_16k_meta_v1",
+      "created_at_utc": "2026-12-25T11:33:02.813006+00:00",
+      "artifact_path": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
+      "artifact_sha256": "60062bb9552e606ad013d8c5d85ffe61751302cdbfeeb84ab952105287b0856a",
+      "artifact_bytes": 945826,
+      "tokenizer_type": "brainstine_bpe_v4",
+      "format_version": 4,
+      "vocab_size": 16384,
+      "max_vocab_size": 16384,
+      "learned_merges": 15846,
+      "unused_padding_slots": 0,
+      "byte_fallback": true,
+      "vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+      "training_docs_used": 750,
+      "training_chars_used": 2276593,
+      "source_note": "approved_local_train_split_only",
+      "compatible_with_v1_checkpoints": false,
+      "roundtrip_verification": {
+        "all_passed": true,
+        "total_cases": 13,
+        "passed_cases": 13,
+        "special_tags_preserved_when_skip_false": true,
+        "failures": [],
+        "total_tokens": 395,
+        "total_chars": 668,
+        "chars_per_token": 1.6911,
+        "byte_fallback_tokens_used": 117,
+        "vocab_size": 16384,
+        "vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+        "format_version": 4,
+        "tokenizer_type": "brainstine_bpe_v4"
+      },
+      "efficiency_vs_v3": {
+        "num_docs": 60,
+        "total_chars": 116600,
+        "total_utf8_bytes": 116734,
+        "v3_4k": {
+          "vocab_size": 4096,
+          "total_tokens": 49445,
+          "chars_per_token": 2.3582,
+          "bytes_per_token": 2.3609,
+          "standalone_space_share_pct": 35.52
+        },
+        "v2_16k": {
+          "vocab_size": 16384,
+          "total_tokens": 26480,
+          "chars_per_token": 4.4033,
+          "bytes_per_token": 4.4084,
+          "standalone_space_share_pct": 0.06
+        },
+        "v2_token_reduction_vs_v3_pct": 46.45,
+        "effective_context_gain_multiplier": 1.867
+      }
+    }
+  },
+  "open_acquisition_phase8_2": {
+    "source": "wikipedia_en_mediawiki_api",
+    "license": "CC-BY-SA-4.0",
+    "fetched_full_articles": 10,
+    "fetched_chars": 304303,
+    "rate_limit_note": "Wikimedia API returned HTTP 429 after 10 sequential full-text requests."
+  },
+  "tokenizer_v3_4k_shards": {
+    "schema_version": "brainstine_phase8_2_dataset_manifest_v1",
+    "created_at_utc": "2026-12-25T11:33:48.887360+00:00",
+    "tokenizer_label": "tokenizer_v3_4k",
+    "tokenizer_vocab_size": 4096,
+    "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+    "splits": {
+      "train": {
+        "manifest_path": "data/phase8_2/shards_v3_4k/train/manifest.json",
+        "manifest_sha256": "c339b56999a6dd20a376ea1eebe9d5c2f62dded73a5deb76151dfbd817a1a79c",
+        "num_documents": 5833,
+        "total_tokens": 28512667,
+        "num_shards": 15,
+        "shards": [
+          {
+            "filename": "shard_0000.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0000.bin",
+            "num_tokens": 2006220,
+            "size_bytes": 4012440,
+            "sha256": "623f6059a922b58a605e0a89b4154b499aa3b39297ff6a272b1d516562b78810",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0001.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0001.bin",
+            "num_tokens": 2001344,
+            "size_bytes": 4002688,
+            "sha256": "11a7417ab811a2a259fc347f290d27a5a2b04f512858bcb4933a5e1391b01f50",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0002.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0002.bin",
+            "num_tokens": 2003564,
+            "size_bytes": 4007128,
+            "sha256": "97eb8ce0784391c811e0274e7b380f60ee6755e91584eb5d3893e402ad393f25",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0003.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0003.bin",
+            "num_tokens": 2000510,
+            "size_bytes": 4001020,
+            "sha256": "08b295bee966d76129f053ca8c24f54600b9d543f342768cb6c42ba950518093",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0004.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0004.bin",
+            "num_tokens": 2004157,
+            "size_bytes": 4008314,
+            "sha256": "d0888edbc98cf9253234a40a3a01169f116883c298cb25b221ceb29c37f86fe7",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0005.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0005.bin",
+            "num_tokens": 2003449,
+            "size_bytes": 4006898,
+            "sha256": "4a6d8745fd422e6a30b6a8a4e1f38c4ecf28b8a4159ecdec6eb4be2c06b0b9e2",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0006.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0006.bin",
+            "num_tokens": 2005241,
+            "size_bytes": 4010482,
+            "sha256": "940585d0f2bfa7140d417666a036803c3453a780be976823c99332d4c9204148",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0007.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0007.bin",
+            "num_tokens": 2003758,
+            "size_bytes": 4007516,
+            "sha256": "6ed6fc6953573de0597e753827589f7215595d2fa78d26b1f6722d0ad719355f",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0008.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0008.bin",
+            "num_tokens": 2006412,
+            "size_bytes": 4012824,
+            "sha256": "93c674442eddf4949ee5bf910d7ec41a05d110c7d4b4a5f0cc4df321e33709b2",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0009.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0009.bin",
+            "num_tokens": 2006144,
+            "size_bytes": 4012288,
+            "sha256": "96d9375eee07a177802b6371a69d6ed280d6bb185b3f96f127f67853c3cacb89",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0010.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0010.bin",
+            "num_tokens": 2000613,
+            "size_bytes": 4001226,
+            "sha256": "bd0fa55b855f8a05d38d9ce2c7c65b4a98f3d727d1909cb53c909869b3879610",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0011.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0011.bin",
+            "num_tokens": 2007453,
+            "size_bytes": 4014906,
+            "sha256": "298f1404300deadd046eba8fae39fa5a23f04c07e118a7c5a4d30a48ee54983f",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0012.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0012.bin",
+            "num_tokens": 2000070,
+            "size_bytes": 4000140,
+            "sha256": "e1037264d885168f8d9e55246fa78f4cb7fbed948773fe3f66f7d35d357e28d9",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0013.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0013.bin",
+            "num_tokens": 2000315,
+            "size_bytes": 4000630,
+            "sha256": "bcfcc91a2b34580e0dce09be2b81edca8078cfce27b099168e9aeb98092a65be",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0014.bin",
+            "path": "data/phase8_2/shards_v3_4k/train/shard_0014.bin",
+            "num_tokens": 463417,
+            "size_bytes": 926834,
+            "sha256": "568f35a25b82691ffaa84f7191b7e1bd62d93414aecd13b266c9bba6a5d3bd5f",
+            "dtype": "uint16"
+          }
+        ]
+      },
+      "val": {
+        "manifest_path": "data/phase8_2/shards_v3_4k/val/manifest.json",
+        "manifest_sha256": "4c53cc191f85cd41a2a48aff4258c6d61c5a586575fee41f0963b933b3180385",
+        "num_documents": 199,
+        "total_tokens": 583735,
+        "num_shards": 1,
+        "shards": [
+          {
+            "filename": "shard_0000.bin",
+            "path": "data/phase8_2/shards_v3_4k/val/shard_0000.bin",
+            "num_tokens": 583735,
+            "size_bytes": 1167470,
+            "sha256": "1ad3fe09da1db222ae446525dd788ff2cabd026db782ebfc66377eba534de4d3",
+            "dtype": "uint16"
+          }
+        ]
+      },
+      "test": {
+        "manifest_path": "data/phase8_2/shards_v3_4k/test/manifest.json",
+        "manifest_sha256": "d894c546668a55593f8c2e9a034d31082f8eee13ff9316f41be30489c81c4b48",
+        "num_documents": 263,
+        "total_tokens": 845890,
+        "num_shards": 1,
+        "shards": [
+          {
+            "filename": "shard_0000.bin",
+            "path": "data/phase8_2/shards_v3_4k/test/shard_0000.bin",
+            "num_tokens": 845890,
+            "size_bytes": 1691780,
+            "sha256": "79b252730d01fa1419c180a01619eb26c19b803c8c34f48a437fb62a9a3da024",
+            "dtype": "uint16"
+          }
+        ]
+      }
+    },
+    "specialist_train_tokens_overlapping_with_main": {
+      "instruction": 18906,
+      "mathematics": 4141613,
+      "programming": 1841826,
+      "science": 11695694,
+      "stem": 16544777
+    },
+    "specialist_train_docs_overlapping_with_main": {
+      "instruction": 113,
+      "mathematics": 797,
+      "programming": 473,
+      "science": 2521,
+      "stem": 3314
+    },
+    "accounting_note": "Specialist domain counts are SUBSETS of deduplicated main train corpus and MUST NEVER be summed with main_train_tokens.",
+    "dataset_manifest_sha256": "971a07fac823bd1c4c506ffb9a3edea441b3ae91e5d532fbbc19a504350b7948"
+  },
+  "tokenizer_v2_16k_shards": {
+    "schema_version": "brainstine_phase8_2_dataset_manifest_v1",
+    "created_at_utc": "2026-12-25T11:34:18.033204+00:00",
+    "tokenizer_label": "tokenizer_v2_16k",
+    "tokenizer_vocab_size": 16384,
+    "tokenizer_vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+    "splits": {
+      "train": {
+        "manifest_path": "data/phase8_2/shards_v2_16k/train/manifest.json",
+        "manifest_sha256": "ca9f750d462ad5f65849c242f2cea4b77720e4df4fd9568a86d5bd278e7ba6d2",
+        "num_documents": 5833,
+        "total_tokens": 15579171,
+        "num_shards": 8,
+        "shards": [
+          {
+            "filename": "shard_0000.bin",
+            "path": "data/phase8_2/shards_v2_16k/train/shard_0000.bin",
+            "num_tokens": 2001339,
+            "size_bytes": 4002678,
+            "sha256": "a107b84790cd8549ba0b8cc1000253263dd96392fbec7a8fdc54276d46932fcf",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0001.bin",
+            "path": "data/phase8_2/shards_v2_16k/train/shard_0001.bin",
+            "num_tokens": 2000148,
+            "size_bytes": 4000296,
+            "sha256": "9c716adaa35f727f595df69ae39270c8a3cb2080de8c11b9ee892af934c3025f",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0002.bin",
+            "path": "data/phase8_2/shards_v2_16k/train/shard_0002.bin",
+            "num_tokens": 2000210,
+            "size_bytes": 4000420,
+            "sha256": "758bc2ef7856c99455e09bab6d4ed9c3c99624cbc0a7fbf6f17e52d133f23fa6",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0003.bin",
+            "path": "data/phase8_2/shards_v2_16k/train/shard_0003.bin",
+            "num_tokens": 2002988,
+            "size_bytes": 4005976,
+            "sha256": "8652029b2a26e54906e9991768c5e6d4ba45a9b1fbbf34151ce7301b80de0d6d",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0004.bin",
+            "path": "data/phase8_2/shards_v2_16k/train/shard_0004.bin",
+            "num_tokens": 2007078,
+            "size_bytes": 4014156,
+            "sha256": "2ea9b5594f4e2642c4e1db9363f547424731d41540e420c08ced509e19739f32",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0005.bin",
+            "path": "data/phase8_2/shards_v2_16k/train/shard_0005.bin",
+            "num_tokens": 2005144,
+            "size_bytes": 4010288,
+            "sha256": "a8a4ce710b49ba597b9017f7ca9e9d286e30b9edd1774627e4d07ef8c4d1118c",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0006.bin",
+            "path": "data/phase8_2/shards_v2_16k/train/shard_0006.bin",
+            "num_tokens": 2019807,
+            "size_bytes": 4039614,
+            "sha256": "93f16af03ed48a9cc090bd5cd1f58f4b3a1b957daba2f0dbc93d845c16d69710",
+            "dtype": "uint16"
+          },
+          {
+            "filename": "shard_0007.bin",
+            "path": "data/phase8_2/shards_v2_16k/train/shard_0007.bin",
+            "num_tokens": 1542457,
+            "size_bytes": 3084914,
+            "sha256": "eb5f4d48ab908ac74c03fc0bd1edf1c2b0ed1dfd53f1daf59f5aa583469e1057",
+            "dtype": "uint16"
+          }
+        ]
+      },
+      "val": {
+        "manifest_path": "data/phase8_2/shards_v2_16k/val/manifest.json",
+        "manifest_sha256": "b3fa7c27fab0224f039522d91b8415f5be6691ed5846e799f342a614d45cb536",
+        "num_documents": 199,
+        "total_tokens": 310411,
+        "num_shards": 1,
+        "shards": [
+          {
+            "filename": "shard_0000.bin",
+            "path": "data/phase8_2/shards_v2_16k/val/shard_0000.bin",
+            "num_tokens": 310411,
+            "size_bytes": 620822,
+            "sha256": "34236b0cbca045b9bdfd6d661e62630f2b7fd3690aa033ba295a6cfb02d9d043",
+            "dtype": "uint16"
+          }
+        ]
+      },
+      "test": {
+        "manifest_path": "data/phase8_2/shards_v2_16k/test/manifest.json",
+        "manifest_sha256": "0717cd12d8622bac273e415a94ea644f10e976215add45bcf1699cb3aae18e10",
+        "num_documents": 263,
+        "total_tokens": 463669,
+        "num_shards": 1,
+        "shards": [
+          {
+            "filename": "shard_0000.bin",
+            "path": "data/phase8_2/shards_v2_16k/test/shard_0000.bin",
+            "num_tokens": 463669,
+            "size_bytes": 927338,
+            "sha256": "40e687bc2e62f5c6ac45c5d7eec03a8167167524e4230b975f9cbfc856554cb0",
+            "dtype": "uint16"
+          }
+        ]
+      }
+    },
+    "specialist_train_tokens_overlapping_with_main": {
+      "instruction": 10639,
+      "mathematics": 2298371,
+      "programming": 990500,
+      "science": 6539550,
+      "stem": 9238361
+    },
+    "specialist_train_docs_overlapping_with_main": {
+      "instruction": 113,
+      "mathematics": 797,
+      "programming": 473,
+      "science": 2521,
+      "stem": 3314
+    },
+    "accounting_note": "Specialist domain counts are SUBSETS of deduplicated main train corpus and MUST NEVER be summed with main_train_tokens.",
+    "dataset_manifest_sha256": "1fed85a4abe6bd818c9818d06fcdcac6dcf171166ebabbfb4ff1cc53797eebdc"
+  },
+  "targets_vs_actual_v3_tokens": {
+    "main_train_actual": 28512667,
+    "main_train_target": 80000000,
+    "main_train_shortfall": 51487333,
+    "specialist_subsets_actual_v3": {
+      "instruction": 18906,
+      "mathematics": 4141613,
+      "programming": 1841826,
+      "science": 11695694,
+      "stem": 16544777
+    },
+    "specialist_subsets_shortfalls_v3": {
+      "stem": 0,
+      "mathematics": 0,
+      "science": 0,
+      "programming": 158174,
+      "instruction": 2981094
+    },
+    "reasoning_unique_actual": 6300,
+    "reasoning_target": 20000,
+    "reasoning_shortfall": 13700
+  },
+  "targets_vs_actual_v2_16k_tokens": {
+    "main_train_actual": 15579171,
+    "main_train_target": 80000000,
+    "main_train_shortfall": 64420829,
+    "specialist_subsets_actual_v2": {
+      "instruction": 10639,
+      "mathematics": 2298371,
+      "programming": 990500,
+      "science": 6539550,
+      "stem": 9238361
+    },
+    "note": "V2-16K uses 46.45% fewer tokens for the exact same text (higher compression / information density per token)."
+  },
+  "intelligence_16_capability_suite": {
+    "schema_version": "brainstine_phase8_2_intelligence_manifest_v1",
+    "created_at_utc": "2026-12-25T11:34:18.212922+00:00",
+    "capabilities": [
+      "general_language_understanding",
+      "mathematics",
+      "multi_step_mathematics",
+      "scientific_knowledge",
+      "scientific_reasoning",
+      "logic_and_deduction",
+      "programming",
+      "code_explanation",
+      "debugging",
+      "instruction_following",
+      "multi_turn_conversation",
+      "reading_comprehension",
+      "document_understanding",
+      "educational_tutoring",
+      "planning_and_problem_solving",
+      "unfamiliar_question_generalization"
+    ],
+    "files": {
+      "train": "data/phase8_2/intelligence/train.jsonl",
+      "val": "data/phase8_2/intelligence/val.jsonl",
+      "test": "data/phase8_2/intelligence/test.jsonl"
+    },
+    "counts_by_split_and_capability": {
+      "train": {
+        "general_language_understanding": 80,
+        "mathematics": 80,
+        "multi_step_mathematics": 80,
+        "scientific_knowledge": 18,
+        "scientific_reasoning": 7,
+        "logic_and_deduction": 80,
+        "programming": 80,
+        "code_explanation": 0,
+        "debugging": 80,
+        "instruction_following": 80,
+        "multi_turn_conversation": 80,
+        "reading_comprehension": 80,
+        "document_understanding": 0,
+        "educational_tutoring": 3,
+        "planning_and_problem_solving": 80,
+        "unfamiliar_question_generalization": 0
+      },
+      "val": {
+        "general_language_understanding": 8,
+        "mathematics": 4,
+        "multi_step_mathematics": 2,
+        "scientific_knowledge": 1,
+        "scientific_reasoning": 1,
+        "logic_and_deduction": 4,
+        "programming": 4,
+        "code_explanation": 0,
+        "debugging": 0,
+        "instruction_following": 3,
+        "multi_turn_conversation": 2,
+        "reading_comprehension": 0,
+        "document_understanding": 0,
+        "educational_tutoring": 2,
+        "planning_and_problem_solving": 2,
+        "unfamiliar_question_generalization": 0
+      },
+      "test": {
+        "general_language_understanding": 7,
+        "mathematics": 3,
+        "multi_step_mathematics": 0,
+        "scientific_knowledge": 3,
+        "scientific_reasoning": 0,
+        "logic_and_deduction": 4,
+        "programming": 4,
+        "code_explanation": 0,
+        "debugging": 0,
+        "instruction_following": 2,
+        "multi_turn_conversation": 4,
+        "reading_comprehension": 0,
+        "document_understanding": 3,
+        "educational_tutoring": 2,
+        "planning_and_problem_solving": 0,
+        "unfamiliar_question_generalization": 1
+      }
+    },
+    "totals": {
+      "train": 828,
+      "val": 33,
+      "test_mcq": 33,
+      "test_negative_controls": 4
+    },
+    "leakage_check": {
+      "train_val_overlap": 0,
+      "train_test_overlap": 0,
+      "val_test_overlap": 0
+    },
+    "uncovered_test_capabilities": [
+      "multi_step_mathematics",
+      "scientific_reasoning",
+      "code_explanation",
+      "debugging",
+      "reading_comprehension",
+      "planning_and_problem_solving"
+    ]
+  }
+}

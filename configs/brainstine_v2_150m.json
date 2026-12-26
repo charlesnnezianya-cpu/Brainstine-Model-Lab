@@ -1,0 +1,41 @@
+{
+  "model_id": "brainstine_v2_150m",
+  "display_name": "Brainstine V2 Expanded (150.09M)",
+  "model_family": "v2",
+  "architecture_class": "BrainstineLMv2",
+  "preserves_baseline": "Brainstine V2-100M (99,306,240 params, 111 tensors, V2-16K tokenizer) untouched",
+  "target_parameters": 150000000,
+  "exact_parameters": 150093440,
+  "tensor_count": 183,
+  "architecture_config": {
+    "architecture_version": "brainstine_v2_150m",
+    "vocab_size": 30000,
+    "context_length": 3072,
+    "d_model": 640,
+    "n_layers": 20,
+    "n_heads": 20,
+    "n_kv_heads": 10,
+    "d_ff": 2768,
+    "ffn_type": "swiglu",
+    "dropout": 0.0,
+    "bias": false,
+    "tie_weights": true,
+    "norm_eps": 1e-6,
+    "rope_theta": 10000.0,
+    "pad_token_id": 0,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "init_std": 0.02,
+    "gradient_checkpointing": true,
+    "use_sdpa": true
+  },
+  "dimension_adjustment_rationale": "Starting 20L/20H/640d/ctx=3072/vocab=30000 with GELU MHA d_ff=4096 is 156,851,840 params (+4.57%). With SwiGLU + 2x GQA (n_kv_heads=10), adjusting d_ff to 2768 gives 150,093,440 exact unique parameters (+0.06% from 150M target).",
+  "tokenizer_id": "tokenizer_v2_30k",
+  "tokenizer_config_path": "configs/tokenizer_v2_30k.json",
+  "tokenizer_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
+  "shards_dir": "data/phase8_3/shards_v2_30k",
+  "corpus_targets": {
+    "immediate_train_tokens_target": 40000000,
+    "long_term_scale_tokens_target": 50000000000
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": "brainstine_phase8_3_accounting_v1",
+  "1_unique_approved_training_tokens": {
+    "v3_4k": 28512667,
+    "v2_16k": 15579171,
+    "target_main_tokens": 80000000,
+    "shortfall_vs_80m_v3": 51487333,
+    "shortfall_vs_80m_v2": 64420829
+  },
+  "2_validation_tokens": {
+    "v3_4k": 583735,
+    "v2_16k": 310411
+  },
+  "3_test_tokens": {
+    "v3_4k": 845890,
+    "v2_16k": 463669
+  },
+  "4_repeated_tokens_processed_across_training_runs": {
+    "total_tokens_processed_in_phase8_3_experiments": 40960,
+    "counted_as_new_unique_corpus_tokens": false
+  },
+  "5_retrieval_knowledge_base_documents": {
+    "document_count": 200,
+    "counted_as_training_tokens": false
+  },
+  "6_media_files_and_associated_text": {
+    "images": 11,
+    "audio_clips": 6,
+    "video_clips": 1,
+    "counted_as_text_tokens": false
+  },
+  "overlapping_specialist_subsets_v3_do_not_sum": {
+    "instruction": 18906,
+    "mathematics": 4140000,
+    "programming": 1840000,
+    "science": 11700000,
+    "stem": 16540000
+  }
+}

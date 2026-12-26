@@ -1,0 +1,214 @@
+{
+  "schema_version": "brainstine_phase8_2_execution_evidence_v1",
+  "generated_at_utc": "2026-12-25T11:39:42.117935+00:00",
+  "environment": {
+    "python": "3.11.2",
+    "pytorch": "2.16.0+cpu",
+    "numpy": "2.4.6",
+    "pillow": "13.0.0",
+    "pytest": "9.2.0",
+    "cpu_cores": 2,
+    "ram_gib": 4.0,
+    "gpu_available": false,
+    "ffmpeg_available": true,
+    "git_dir_mounted": false
+  },
+  "historical_phase7_step2650_present": false,
+  "checkpoints_dir_existed_before_phase8_2": false,
+  "external_llm_api_calls": 0,
+  "synthetic_random_token_training_used": false,
+  "pytest_results": {
+    "suite": "tests/test_phase8_2.py",
+    "collected": 11,
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 5.06
+  },
+  "headline_metrics": {
+    "v1_params": 5853184,
+    "v1_tensors": 101,
+    "v2_100m_params": 99306240,
+    "v2_100m_tensors": 111,
+    "v2_100m_cpu_1step_loss": 9.741244,
+    "v2_100m_cpu_1step_seconds": 0.879,
+    "v2_100m_cpu_peak_rss_mib": 1354.4,
+    "v3_4k_train_tokens": 28512667,
+    "v2_16k_train_tokens": 15579171,
+    "v2_tokenizer_reduction_vs_v3_pct": 46.45,
+    "v2_tokenizer_roundtrip_passed": true,
+    "unique_reasoning_items": 6300,
+    "near_dup_leakage_prevented": 42,
+    "v1_step80_val_loss": 5.048687,
+    "v2_comp_step80_val_loss": 4.908401,
+    "v1_step80_test_loss": 5.297291,
+    "v2_comp_step80_test_loss": 5.18484,
+    "v2_comp_speedup_pct": 11.72,
+    "real_images_on_disk": 11,
+    "real_audio_on_disk": 6,
+    "real_videos_on_disk": 1,
+    "multimodal_tracks_executed_on_real_media": 7
+  },
+  "verified_artifacts": [
+    {
+      "path": "brainstine/phase8_2_model.py",
+      "bytes": 19989,
+      "sha256": "fd7621b03316c02328e798040b52a1d8d18278ede705b52d7249cadb30d0c099"
+    },
+    {
+      "path": "brainstine/phase8_2_tokenizer.py",
+      "bytes": 9149,
+      "sha256": "0ff57c7e2b8bb0960a8f56d149640385347ef51991ff3e09c094b48775412662"
+    },
+    {
+      "path": "brainstine/phase8_2_corpus.py",
+      "bytes": 25158,
+      "sha256": "9d3427f7c03446d103437f978356e6a9a5ed4a6410b5094152c2dce7488e42ed"
+    },
+    {
+      "path": "brainstine/phase8_2_intelligence.py",
+      "bytes": 16979,
+      "sha256": "10df2900363762299f35d0d2d2d310cd247290e1f505fed60da240a5877910a0"
+    },
+    {
+      "path": "brainstine/phase8_2_trainer.py",
+      "bytes": 21078,
+      "sha256": "8d6ebb743242a6c3a12c4a4d8664d498fc6392ab1d42ffd551c31a6d08dc8c5a"
+    },
+    {
+      "path": "brainstine/phase8_2_multimodal.py",
+      "bytes": 29416,
+      "sha256": "7429d470ae980df923376f3eb90e46a7958ac26b6cfd1c462a84ef713db520ca"
+    },
+    {
+      "path": "scripts/build_phase8_2_notebook.py",
+      "bytes": 9819,
+      "sha256": "0f33a70563020165057f4a2c34291dffc785caab4f1e8c91fb40fa71d835dc36"
+    },
+    {
+      "path": "notebooks/brainstine_phase_8_2_scaling_training.ipynb",
+      "bytes": 9047,
+      "sha256": "b96cad2dad90fc3d0d63455c9476abbb7d1dac55d47adf2c4fb12729982f8bb2"
+    },
+    {
+      "path": "tests/test_phase8_2.py",
+      "bytes": 9971,
+      "sha256": "10dea79748ce35b48e39929c0e9edba1ba6fe350aa1ebb724c142ca15aa1c00e"
+    },
+    {
+      "path": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
+      "bytes": 945826,
+      "sha256": "60062bb9552e606ad013d8c5d85ffe61751302cdbfeeb84ab952105287b0856a"
+    },
+    {
+      "path": "data/phase8_2/shards_v3_4k/dataset_manifest.json",
+      "bytes": 6981,
+      "sha256": "971a07fac823bd1c4c506ffb9a3edea441b3ae91e5d532fbbc19a504350b7948"
+    },
+    {
+      "path": "data/phase8_2/shards_v2_16k/dataset_manifest.json",
+      "bytes": 4808,
+      "sha256": "1fed85a4abe6bd818c9818d06fcdcac6dcf171166ebabbfb4ff1cc53797eebdc"
+    },
+    {
+      "path": "data/phase8_2/intelligence/manifest.json",
+      "bytes": 2916,
+      "sha256": "b4cc2bc1f991150de5b26e0667bfc2705d01b01829f85ec9c5a7ab6d08971e66"
+    },
+    {
+      "path": "data/phase8_2/acquired/open_corpus_phase8_2.jsonl",
+      "bytes": 312084,
+      "sha256": "7a687c1be7605bbfa3a6463c66d75110fbeaabbcc587bf8f75c65d435eb9908c"
+    },
+    {
+      "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_sarychev_eruption_iss.ogv",
+      "bytes": 2206699,
+      "sha256": "6e813d37c79c1425cd591acbe33b0faedab57c37d4e2bce70560e5a702088b56"
+    },
+    {
+      "path": "checkpoints/phase8_2_v2_100m/brainstine_v2_100m_step_000001.pt",
+      "bytes": 397277176,
+      "sha256": "1b49ab7d2e8f75a128a51e359a0b3b7d73177488d5b0c4c2646387d75c017b35"
+    },
+    {
+      "path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000000_init.pt",
+      "bytes": 23462101,
+      "sha256": "1c9beb80a674e215b8bb515d5d7c4f22227afb90602b64515617286ac6f3d929"
+    },
+    {
+      "path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000040.pt",
+      "bytes": 70376778,
+      "sha256": "05120577ee4fd4b085953a2a5c222257c364fcc214ee4df2903dbea14a1bf767"
+    },
+    {
+      "path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_latest.pt",
+      "bytes": 70374871,
+      "sha256": "336f32852fdd9cbb212be1999129f69c3e5507f7932e60b2f048df94c7eef74a"
+    },
+    {
+      "path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_latest.pt",
+      "bytes": 69331738,
+      "sha256": "b5dfacbf61678cf9ca432c2ace2ec4e40e4aedd309f6868fef10e1bdb1a40435"
+    },
+    {
+      "path": "artifacts/phase8_2_multimodal_samples/track2_sample_dev.png",
+      "bytes": 7396,
+      "sha256": "91d49bcc6d772042c0438bac9c456b5a67b7224af45e8f729a5fb64bf54ec876"
+    },
+    {
+      "path": "artifacts/phase8_2_multimodal_samples/track4_sample_dev.wav",
+      "bytes": 3884,
+      "sha256": "cce8dc3120377c4143874ef121a378d9710459b238fbfb5f554d146f818d18ad"
+    },
+    {
+      "path": "docs/phase8_2/PHASE_8_2_CORPUS_AUDIT.json",
+      "bytes": 32669,
+      "sha256": "ead2e8ef95d13dbddd2d45c051ea6dc3b4b9037556d4d9d21be628e19660e1b6"
+    },
+    {
+      "path": "docs/phase8_2/PHASE_8_2_ARCHITECTURE_COMPARISON.json",
+      "bytes": 43825,
+      "sha256": "e4ad0e4c1f47f267aa4ce6f27e9474058e4028e43610e873d74430003b191c34"
+    },
+    {
+      "path": "docs/phase8_2/PHASE_8_2_MULTIMODAL_AUDIT.json",
+      "bytes": 25105,
+      "sha256": "78dbf04f754a87d49ef7a7e3e1a76ad1c67b605e938f6a6e15f4653074acdb53"
+    },
+    {
+      "path": "checkpoints/phase8_2_multimodal/track1_vision_dev.pt",
+      "bytes": 3438431,
+      "sha256": "5603bc0498792f07b55d8951a93b15bf41eaea2700d25d8a3dde01b237353dcd"
+    },
+    {
+      "path": "checkpoints/phase8_2_multimodal/track2_image_dit_dev.pt",
+      "bytes": 815361,
+      "sha256": "424eee830edfe0258301f9415c2a861e71797bd9a7e7bab24aa64287b0793fe6"
+    },
+    {
+      "path": "checkpoints/phase8_2_multimodal/track3_audio_understanding_dev.pt",
+      "bytes": 6168857,
+      "sha256": "0dea159c2d349be711aaef4348a671700326ab0e952d4e3de423b4ca3960ddbc"
+    },
+    {
+      "path": "checkpoints/phase8_2_multimodal/track4_audio_gen_dev.pt",
+      "bytes": 653957,
+      "sha256": "b9b1acdb416030e95c7049c5cd8a2189ebc822d9c1a19694ba4b528d5828e54c"
+    },
+    {
+      "path": "checkpoints/phase8_2_multimodal/track5_video_understanding_dev.pt",
+      "bytes": 703233,
+      "sha256": "cb853ce2cf94a3e722ad85ab6b4c6c22263b7912ce4cb0d27d86ea76c7af2aa1"
+    },
+    {
+      "path": "checkpoints/phase8_2_multimodal/track6_video_dit_dev.pt",
+      "bytes": 815697,
+      "sha256": "d8b9dd67bc3d6eea5a2b4362e1ee73b86eb9250035d559a40c611b3c878f5c1f"
+    },
+    {
+      "path": "checkpoints/phase8_2_multimodal/track7_joint_bridge_dev.pt",
+      "bytes": 2249033,
+      "sha256": "44f71aa0b1ce86cc646e7aaeecc48e4803e15c0f58274c892d4a45575ed7a2fb"
+    }
+  ]
+}

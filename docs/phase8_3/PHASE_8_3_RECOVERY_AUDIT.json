@@ -1,0 +1,143 @@
+{
+  "schema_version": "brainstine_phase8_3_recovery_audit_v1",
+  "audited_at_utc": "2026-12-25T14:16:45.743836+00:00",
+  "git_history_available": false,
+  "historical_phase7_step2650_recovered": false,
+  "any_historical_checkpoint_recovered": false,
+  "decision": "NEW_PHASE8_3_LINEAGE_REQUIRED (Phase 7 Step 2650 absent from repo/storage; never fabricate random weights as historical).",
+  "searched_historical_paths": [
+    {
+      "relative_path": "checkpoints/phase7_lm/brainstine_step_002650.pt",
+      "exists": false,
+      "lineage_status": "missing"
+    },
+    {
+      "relative_path": "checkpoints/phase7_lm/best_val_phase7.pt",
+      "exists": false,
+      "lineage_status": "missing"
+    },
+    {
+      "relative_path": "checkpoints/phase6_lm/brainstine_step_002500.pt",
+      "exists": false,
+      "lineage_status": "missing"
+    },
+    {
+      "relative_path": "checkpoints/phase5_lm/brainstine_step_002350.pt",
+      "exists": false,
+      "lineage_status": "missing"
+    },
+    {
+      "relative_path": "checkpoints/phase4_lm/brainstine_step_002200.pt",
+      "exists": false,
+      "lineage_status": "missing"
+    },
+    {
+      "relative_path": "checkpoints/phase3_lm/brainstine_step_002050.pt",
+      "exists": false,
+      "lineage_status": "missing"
+    },
+    {
+      "relative_path": "artifacts/runs/track03_p19_v1_continued/brainstine_step_000400.pt",
+      "exists": false,
+      "lineage_status": "missing"
+    },
+    {
+      "relative_path": "artifacts/checkpoints/brainstine_best_phase7.pt",
+      "exists": false,
+      "lineage_status": "missing"
+    }
+  ],
+  "discovered_pt_files_on_disk": [
+    {
+      "relative_path": "checkpoints/phase8_2_multimodal/track1_vision_dev.pt",
+      "size_bytes": 3438431,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_multimodal/track2_image_dit_dev.pt",
+      "size_bytes": 815361,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_multimodal/track3_audio_understanding_dev.pt",
+      "size_bytes": 6168857,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_multimodal/track4_audio_gen_dev.pt",
+      "size_bytes": 653957,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_multimodal/track5_video_understanding_dev.pt",
+      "size_bytes": 703233,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_multimodal/track6_video_dit_dev.pt",
+      "size_bytes": 815697,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_multimodal/track7_joint_bridge_dev.pt",
+      "size_bytes": 2249033,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_multimodal/track8_lm_integration_dev.pt",
+      "size_bytes": 2710082,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_best_val.pt",
+      "size_bytes": 70375557,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_latest.pt",
+      "size_bytes": 70374743,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000000_init.pt",
+      "size_bytes": 23461973,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000040.pt",
+      "size_bytes": 70376650,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000080.pt",
+      "size_bytes": 70376778,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_best_val.pt",
+      "size_bytes": 69332200,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_latest.pt",
+      "size_bytes": 69331674,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_step_000000_init.pt",
+      "size_bytes": 23117587,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_step_000040.pt",
+      "size_bytes": 69332829,
+      "sidecar_exists": true
+    },
+    {
+      "relative_path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_step_000080.pt",
+      "size_bytes": 69332829,
+      "sidecar_exists": true
+    }
+  ],
+  "storage_locations_note": "Local workspace and configured checkpoint/artifact directories searched. No .git directory is mounted; Google Drive is not mounted inside this container."
+}

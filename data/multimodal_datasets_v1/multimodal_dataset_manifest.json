@@ -1,104 +1,138 @@
 {
   "manifest_version": "brainstine_multimodal_data_v1",
-  "generated_at_utc": "2026-12-21T13:59:36.443447+00:00",
+  "generated_at_utc": "2026-12-26T13:35:19.601984+00:00",
   "text_token_accounting_isolated": true,
-  "total_unique_media_samples": 0,
-  "total_media_storage_bytes": 0,
+  "total_unique_media_samples": 150,
+  "total_media_storage_bytes": 179160069,
+  "decode_failures": 0,
+  "split_isolation": {
+    "train_unique_hashes": 105,
+    "val_unique_hashes": 29,
+    "test_unique_hashes": 16,
+    "cross_split_hash_overlap": 0,
+    "leakage_free": true
+  },
+  "targets_50_50_50": {
+    "images": 50,
+    "audio": 50,
+    "videos": 50
+  },
+  "shortfalls_vs_50_50_50": {
+    "images": 0,
+    "audio": 0,
+    "videos": 0
+  },
   "modalities": {
     "images": {
-      "unique_samples": 0,
+      "unique_samples": 50,
       "splits": {
-        "train": 0,
-        "val": 0,
-        "test": 0
+        "train": 34,
+        "val": 8,
+        "test": 8
       },
-      "licenses": {},
-      "storage_bytes": 0,
-      "total_duration_seconds": 0.0,
+      "licenses": {
+        "Public Domain": 31,
+        "CC-BY-SA-3.0": 3,
+        "CC-BY-SA-4.0": 9,
+        "CC-BY-3.0": 2,
+        "CC-BY-4.0": 2,
+        "Public-Domain": 3
+      },
+      "storage_bytes": 4592508,
+      "decodable_count": 50,
       "counted_as_text_tokens": false
     },
     "image_text_pairs": {
-      "unique_samples": 0,
+      "unique_samples": 50,
       "splits": {
-        "train": 0,
-        "val": 0,
-        "test": 0
+        "train": 34,
+        "val": 8,
+        "test": 8
       },
-      "licenses": {},
-      "storage_bytes": 0,
-      "total_duration_seconds": 0.0,
-      "counted_as_text_tokens": false
-    },
-    "video": {
-      "unique_samples": 0,
-      "splits": {
-        "train": 0,
-        "val": 0,
-        "test": 0
+      "licenses": {
+        "Public Domain": 31,
+        "CC-BY-SA-3.0": 3,
+        "CC-BY-SA-4.0": 9,
+        "CC-BY-3.0": 2,
+        "CC-BY-4.0": 2,
+        "Public-Domain": 3
       },
-      "licenses": {},
-      "storage_bytes": 0,
-      "total_duration_seconds": 0.0,
-      "counted_as_text_tokens": false
-    },
-    "video_captions": {
-      "unique_samples": 0,
-      "splits": {
-        "train": 0,
-        "val": 0,
-        "test": 0
-      },
-      "licenses": {},
-      "storage_bytes": 0,
-      "total_duration_seconds": 0.0,
+      "storage_bytes": 4592508,
+      "decodable_count": 50,
       "counted_as_text_tokens": false
     },
     "audio": {
-      "unique_samples": 0,
+      "unique_samples": 50,
       "splits": {
-        "train": 0,
-        "val": 0,
-        "test": 0
+        "train": 37,
+        "val": 7,
+        "test": 6
       },
-      "licenses": {},
-      "storage_bytes": 0,
-      "total_duration_seconds": 0.0,
+      "licenses": {
+        "CC0-1.0": 4,
+        "CC-BY-3.0": 6,
+        "Public Domain": 24,
+        "CC-BY-SA-3.0": 8,
+        "CC-BY-4.0": 2,
+        "CC-BY-SA-4.0": 6
+      },
+      "storage_bytes": 6473663,
+      "decodable_count": 50,
       "counted_as_text_tokens": false
     },
     "speech_transcripts": {
-      "unique_samples": 0,
+      "unique_samples": 50,
       "splits": {
-        "train": 0,
-        "val": 0,
-        "test": 0
+        "train": 37,
+        "val": 7,
+        "test": 6
       },
-      "licenses": {},
-      "storage_bytes": 0,
-      "total_duration_seconds": 0.0,
+      "licenses": {
+        "CC0-1.0": 4,
+        "CC-BY-3.0": 6,
+        "Public Domain": 24,
+        "CC-BY-SA-3.0": 8,
+        "CC-BY-4.0": 2,
+        "CC-BY-SA-4.0": 6
+      },
+      "storage_bytes": 6473663,
+      "decodable_count": 50,
       "counted_as_text_tokens": false
     },
-    "music": {
-      "unique_samples": 0,
+    "video": {
+      "unique_samples": 50,
       "splits": {
-        "train": 0,
-        "val": 0,
-        "test": 0
+        "train": 34,
+        "val": 14,
+        "test": 2
       },
-      "licenses": {},
-      "storage_bytes": 0,
-      "total_duration_seconds": 0.0,
+      "licenses": {
+        "Public-Domain": 1,
+        "CC-BY-3.0": 15,
+        "CC-BY-SA-4.0": 10,
+        "Public Domain": 17,
+        "CC-BY-SA-3.0": 7
+      },
+      "storage_bytes": 168093898,
+      "decodable_count": 50,
       "counted_as_text_tokens": false
     },
-    "audio_video_pairs": {
-      "unique_samples": 0,
+    "video_captions": {
+      "unique_samples": 50,
       "splits": {
-        "train": 0,
-        "val": 0,
-        "test": 0
+        "train": 34,
+        "val": 14,
+        "test": 2
       },
-      "licenses": {},
-      "storage_bytes": 0,
-      "total_duration_seconds": 0.0,
+      "licenses": {
+        "Public-Domain": 1,
+        "CC-BY-3.0": 15,
+        "CC-BY-SA-4.0": 10,
+        "Public Domain": 17,
+        "CC-BY-SA-3.0": 7
+      },
+      "storage_bytes": 168093898,
+      "decodable_count": 50,
       "counted_as_text_tokens": false
     }
   }

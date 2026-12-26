@@ -1,0 +1,623 @@
+{
+  "schema_version": "brainstine_phase8_2_multimodal_audit_v1",
+  "executed_at_utc": "2026-12-25T11:38:35.298826+00:00",
+  "real_media_inventory": {
+    "images": [
+      {
+        "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_00.png",
+        "abs_path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_00.png",
+        "bytes": 5820,
+        "sha256": "4a91100eb86890097829c476cc2e7d8c4f7b6cd8b4609f61ba596f5d6f3ac538",
+        "caption_or_text": "image text pairs 00",
+        "license": "unknown_verify_before_release",
+        "source": "image_text_pairs"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_01.png",
+        "abs_path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_01.png",
+        "bytes": 39861,
+        "sha256": "4d766125f482ce69e523f63595c74b942eafdb18a9921dca63c96afddb180279",
+        "caption_or_text": "image text pairs 01",
+        "license": "unknown_verify_before_release",
+        "source": "image_text_pairs"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_02.jpg",
+        "abs_path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_02.jpg",
+        "bytes": 1559,
+        "sha256": "4f334ab930d59ec796aa821804e63577340a8d8774388b3f37cd3af301cf1e5b",
+        "caption_or_text": "image text pairs 02",
+        "license": "unknown_verify_before_release",
+        "source": "image_text_pairs"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_03.jpg",
+        "abs_path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_03.jpg",
+        "bytes": 20139,
+        "sha256": "86b894feff9a4fe998bcc3c0479e9176f97f0558fa42f225c2e2785aa2d9b79c",
+        "caption_or_text": "image text pairs 03",
+        "license": "unknown_verify_before_release",
+        "source": "image_text_pairs"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_00.png",
+        "abs_path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_00.png",
+        "bytes": 21528,
+        "sha256": "23b6791478073c0f2eeacdbd1c86bec5493c61a355eef35bcc3ca24e463dfe55",
+        "caption_or_text": "image text pairs 00",
+        "license": "unknown_verify_before_release",
+        "source": "image_text_pairs"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_01.jpg",
+        "abs_path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_01.jpg",
+        "bytes": 16381,
+        "sha256": "7363085de9f2e535c94099b42f7c3855c455fe5c76952918619eef605c6abb06",
+        "caption_or_text": "image text pairs 01",
+        "license": "unknown_verify_before_release",
+        "source": "image_text_pairs"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_02.jpg",
+        "abs_path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_02.jpg",
+        "bytes": 7772,
+        "sha256": "a834002b8f985b44e13500d425cc9451275f8b49aff044476e660f7322c71956",
+        "caption_or_text": "image text pairs 02",
+        "license": "unknown_verify_before_release",
+        "source": "image_text_pairs"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_03.png",
+        "abs_path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_03.png",
+        "bytes": 33385,
+        "sha256": "23edb60e522e73de5790c47baec638e7167ba63b979edf6d85b33d1426516800",
+        "caption_or_text": "image text pairs 03",
+        "license": "unknown_verify_before_release",
+        "source": "image_text_pairs"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_earth.jpg",
+        "abs_path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_earth.jpg",
+        "bytes": 38481,
+        "sha256": "27f1e962b444029c0f0924161c486ccad397f4011dbeedcad3355a0049b121be",
+        "caption_or_text": "The Blue Marble photograph of Earth from Apollo 17.",
+        "license": "Public-Domain",
+        "source": "wikimedia_commons"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_moon.jpg",
+        "abs_path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_moon.jpg",
+        "bytes": 24607,
+        "sha256": "b29efaafab1710aa94dbe6505af7e9612682a61e8cc552c4ee290be79418c3f7",
+        "caption_or_text": "Full Moon photographed from Earth.",
+        "license": "Public-Domain",
+        "source": "wikimedia_commons"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_sun.jpg",
+        "abs_path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_sun.jpg",
+        "bytes": 35673,
+        "sha256": "bcfd3cd43f7ce279b46f0a1e27c2c720209db1f059ec3f86e0637e36b15aba72",
+        "caption_or_text": "The Sun observed in extreme ultraviolet by NASA SDO.",
+        "license": "Public-Domain",
+        "source": "wikimedia_commons"
+      }
+    ],
+    "audio": [
+      {
+        "path": "data/multimodal_datasets_v1/phase3_starter/speech_transcripts/speech_transcripts_00.ogg",
+        "abs_path": "data/multimodal_datasets_v1/phase3_starter/speech_transcripts/speech_transcripts_00.ogg",
+        "bytes": 13875,
+        "sha256": "e5056f37f80296f7300a5206f710beccc924ca827a49b534ede8231a616c9d67",
+        "caption_or_text": "speech transcripts 00",
+        "license": "unknown_verify_before_release",
+        "source": "speech_transcripts"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase3_starter/speech_transcripts/speech_transcripts_01.ogg",
+        "abs_path": "data/multimodal_datasets_v1/phase3_starter/speech_transcripts/speech_transcripts_01.ogg",
+        "bytes": 9036,
+        "sha256": "ade8485f1cfd454e27ec1bb93cc0234d3187b2507230f72e96f46ac686e82972",
+        "caption_or_text": "speech transcripts 01",
+        "license": "unknown_verify_before_release",
+        "source": "speech_transcripts"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase5_expansion/speech_transcripts/speech_transcripts_00.wav",
+        "abs_path": "data/multimodal_datasets_v1/phase5_expansion/speech_transcripts/speech_transcripts_00.wav",
+        "bytes": 323630,
+        "sha256": "5538a45ec5050e0702ff8a614932b92643b933c832e27638e2baac1263b18359",
+        "caption_or_text": "speech transcripts 00",
+        "license": "unknown_verify_before_release",
+        "source": "speech_transcripts"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase5_expansion/speech_transcripts/speech_transcripts_01.ogg",
+        "abs_path": "data/multimodal_datasets_v1/phase5_expansion/speech_transcripts/speech_transcripts_01.ogg",
+        "bytes": 24221,
+        "sha256": "3dc04be59c0c1efb9ac627d75c9668cd5cc9ab8d530307fbde08d2580127bae3",
+        "caption_or_text": "speech transcripts 01",
+        "license": "unknown_verify_before_release",
+        "source": "speech_transcripts"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_en_science.ogg",
+        "abs_path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_en_science.ogg",
+        "bytes": 11179,
+        "sha256": "e6983c4e2f2c8526138eea156cdfe26518eac1310b0654b7b9cd2fbd06ae1f58",
+        "caption_or_text": "Spoken English pronunciation of the word science.",
+        "license": "CC-BY-SA-3.0",
+        "source": "wikimedia_commons"
+      },
+      {
+        "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_en_water.ogg",
+        "abs_path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_en_water.ogg",
+        "bytes": 15782,
+        "sha256": "1f6e054a40d51813308dc0a15c5b5268b249b9c1d3f7c461d52f9380b1951910",
+        "caption_or_text": "Spoken English pronunciation of the word water.",
+        "license": "CC-BY-SA-3.0",
+        "source": "wikimedia_commons"
+      }
+    ],
+    "videos": [
+      {
+        "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_sarychev_eruption_iss.ogv",
+        "abs_path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_sarychev_eruption_iss.ogv",
+        "bytes": 2206699,
+        "sha256": "6e813d37c79c1425cd591acbe33b0faedab57c37d4e2bce70560e5a702088b56",
+        "caption_or_text": "NASA ISS oblique satellite video of the Sarychev Peak volcanic eruption on 12 June 2009.",
+        "license": "Public-Domain",
+        "source": "wikimedia_commons"
+      }
+    ],
+    "counts": {
+      "images": 11,
+      "audio_clips": 6,
+      "video_clips": 1,
+      "image_text_pairs": 11,
+      "audio_text_pairs": 6,
+      "video_text_pairs": 1,
+      "counted_as_text_tokens": false
+    },
+    "shortfalls_vs_targets": {
+      "images": 9989,
+      "audio_clips": 994,
+      "video_clips": 99,
+      "image_text_pairs": 9989,
+      "audio_text_pairs": 994,
+      "video_text_pairs": 99
+    }
+  },
+  "dataset_targets": {
+    "images": 10000,
+    "audio_clips": 1000,
+    "video_clips": 100,
+    "image_text_pairs": 10000,
+    "audio_text_pairs": 1000,
+    "video_text_pairs": 100
+  },
+  "frontier_production_specs_2b_to_10b": {
+    "track1_vision_understanding_2b": {
+      "architecture_version": "brainstine_frontier_vision_2b_v1",
+      "analytical_params": 2029750272,
+      "meta_instantiated_params": 2029750272,
+      "exact_match": true,
+      "memory_estimate": {
+        "total_params": 2029750272.0,
+        "active_params": 2029750272.0,
+        "weights_bf16_gib": 3.78,
+        "grads_bf16_gib": 3.78,
+        "adamw_states_mixed_gib": 22.68,
+        "estimated_full_train_gib_no_offload": 30.25,
+        "estimated_infer_bf16_gib": 5.41,
+        "estimated_infer_int4_gib": 2.57,
+        "kv_cache_gib_at_seq_len": 1.63,
+        "seq_len": 5330,
+        "fits_free_colab_t4_16gb_train": false,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "trainable_on_current_2cpu_4gb_host": false,
+      "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+    },
+    "track2_image_generation_5b": {
+      "architecture_version": "brainstine_frontier_image_dit_5b_v1",
+      "analytical_params": 5047633984,
+      "meta_instantiated_params": 5047633984,
+      "exact_match": true,
+      "memory_estimate": {
+        "total_params": 5047633984.0,
+        "active_params": 5047633984.0,
+        "weights_bf16_gib": 9.4,
+        "grads_bf16_gib": 9.4,
+        "adamw_states_mixed_gib": 56.41,
+        "estimated_full_train_gib_no_offload": 75.22,
+        "estimated_infer_bf16_gib": 9.87,
+        "estimated_infer_int4_gib": 2.82,
+        "kv_cache_gib_at_seq_len": 0.47,
+        "seq_len": 1024,
+        "fits_free_colab_t4_16gb_train": false,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "trainable_on_current_2cpu_4gb_host": false,
+      "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+    },
+    "track3_audio_understanding_2b_class": {
+      "architecture_version": "brainstine_frontier_audio_encoder_1_5b_v1",
+      "analytical_params": 1940496911,
+      "meta_instantiated_params": 1940496911,
+      "exact_match": true,
+      "memory_estimate": {
+        "total_params": 1940496911.0,
+        "active_params": 1940496911.0,
+        "weights_bf16_gib": 3.61,
+        "grads_bf16_gib": 3.61,
+        "adamw_states_mixed_gib": 21.69,
+        "estimated_full_train_gib_no_offload": 28.92,
+        "estimated_infer_bf16_gib": 3.8,
+        "estimated_infer_int4_gib": 1.09,
+        "kv_cache_gib_at_seq_len": 0.19,
+        "seq_len": 1024,
+        "fits_free_colab_t4_16gb_train": false,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "trainable_on_current_2cpu_4gb_host": false,
+      "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+    },
+    "track4_audio_generation_3b": {
+      "architecture_version": "brainstine_frontier_audio_gen_3b_v1",
+      "analytical_params": 3362506880,
+      "meta_instantiated_params": 3362506880,
+      "exact_match": true,
+      "memory_estimate": {
+        "total_params": 3362506880.0,
+        "active_params": 3362506880.0,
+        "weights_bf16_gib": 6.26,
+        "grads_bf16_gib": 6.26,
+        "adamw_states_mixed_gib": 37.58,
+        "estimated_full_train_gib_no_offload": 50.11,
+        "estimated_infer_bf16_gib": 6.58,
+        "estimated_infer_int4_gib": 1.88,
+        "kv_cache_gib_at_seq_len": 0.31,
+        "seq_len": 1024,
+        "fits_free_colab_t4_16gb_train": false,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "trainable_on_current_2cpu_4gb_host": false,
+      "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+    },
+    "track5_video_understanding_3b_temporal": {
+      "architecture_version": "brainstine_frontier_video_understanding_3b_v1",
+      "analytical_params": 3027464193,
+      "meta_instantiated_params": 3027464193,
+      "exact_match": true,
+      "memory_estimate": {
+        "total_params": 3027464193.0,
+        "active_params": 3027464193.0,
+        "weights_bf16_gib": 5.64,
+        "grads_bf16_gib": 5.64,
+        "adamw_states_mixed_gib": 33.83,
+        "estimated_full_train_gib_no_offload": 45.11,
+        "estimated_infer_bf16_gib": 5.67,
+        "estimated_infer_int4_gib": 1.44,
+        "kv_cache_gib_at_seq_len": 0.04,
+        "seq_len": 128,
+        "fits_free_colab_t4_16gb_train": false,
+        "fits_free_colab_t4_16gb_infer_bf16": true
+      },
+      "trainable_on_current_2cpu_4gb_host": false,
+      "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+    },
+    "track6_video_generation_10b": {
+      "architecture_version": "brainstine_frontier_video_dit_10b_v1",
+      "analytical_params": 10212814912,
+      "meta_instantiated_params": 10212814912,
+      "exact_match": true,
+      "memory_estimate": {
+        "total_params": 10212814912.0,
+        "active_params": 10212814912.0,
+        "weights_bf16_gib": 19.02,
+        "grads_bf16_gib": 19.02,
+        "adamw_states_mixed_gib": 114.14,
+        "estimated_full_train_gib_no_offload": 152.18,
+        "estimated_infer_bf16_gib": 20.15,
+        "estimated_infer_int4_gib": 5.88,
+        "kv_cache_gib_at_seq_len": 1.12,
+        "seq_len": 2048,
+        "fits_free_colab_t4_16gb_train": false,
+        "fits_free_colab_t4_16gb_infer_bf16": false
+      },
+      "trainable_on_current_2cpu_4gb_host": false,
+      "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+    }
+  },
+  "tracks": {
+    "track1_vision_understanding": {
+      "status": "dev_prototype_trained_on_real_images_production_2b_blocked",
+      "production_spec": {
+        "architecture_version": "brainstine_frontier_vision_2b_v1",
+        "analytical_params": 2029750272,
+        "meta_instantiated_params": 2029750272,
+        "exact_match": true,
+        "memory_estimate": {
+          "total_params": 2029750272.0,
+          "active_params": 2029750272.0,
+          "weights_bf16_gib": 3.78,
+          "grads_bf16_gib": 3.78,
+          "adamw_states_mixed_gib": 22.68,
+          "estimated_full_train_gib_no_offload": 30.25,
+          "estimated_infer_bf16_gib": 5.41,
+          "estimated_infer_int4_gib": 2.57,
+          "kv_cache_gib_at_seq_len": 1.63,
+          "seq_len": 5330,
+          "fits_free_colab_t4_16gb_train": false,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        },
+        "trainable_on_current_2cpu_4gb_host": false,
+        "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+      },
+      "dev_model_params": 852898,
+      "real_images_decoded": 11,
+      "train_loss_start": 0.69378,
+      "train_loss_end": 0.39277,
+      "val_loss": 0.79882,
+      "checkpoint": {
+        "path": "checkpoints/phase8_2_multimodal/track1_vision_dev.pt",
+        "bytes": 3438431,
+        "sha256": "5603bc0498792f07b55d8951a93b15bf41eaea2700d25d8a3dde01b237353dcd",
+        "reload_verified": true
+      }
+    },
+    "track2_image_generation": {
+      "status": "dev_prototype_flow_matching_executed_production_5b_blocked",
+      "production_spec": {
+        "architecture_version": "brainstine_frontier_image_dit_5b_v1",
+        "analytical_params": 5047633984,
+        "meta_instantiated_params": 5047633984,
+        "exact_match": true,
+        "memory_estimate": {
+          "total_params": 5047633984.0,
+          "active_params": 5047633984.0,
+          "weights_bf16_gib": 9.4,
+          "grads_bf16_gib": 9.4,
+          "adamw_states_mixed_gib": 56.41,
+          "estimated_full_train_gib_no_offload": 75.22,
+          "estimated_infer_bf16_gib": 9.87,
+          "estimated_infer_int4_gib": 2.82,
+          "kv_cache_gib_at_seq_len": 0.47,
+          "seq_len": 1024,
+          "fits_free_colab_t4_16gb_train": false,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        },
+        "trainable_on_current_2cpu_4gb_host": false,
+        "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+      },
+      "dev_model_params": 200112,
+      "real_images_used": 11,
+      "train_fm_loss_start": 1.48804,
+      "train_fm_loss_end": 1.04446,
+      "val_fm_loss": 0.99118,
+      "sample_png": "artifacts/phase8_2_multimodal_samples/track2_sample_dev.png",
+      "sample_exists": true,
+      "checkpoint": {
+        "path": "checkpoints/phase8_2_multimodal/track2_image_dit_dev.pt",
+        "bytes": 815361,
+        "sha256": "424eee830edfe0258301f9415c2a861e71797bd9a7e7bab24aa64287b0793fe6",
+        "reload_verified": true
+      }
+    },
+    "track3_audio_understanding": {
+      "status": "dev_prototype_trained_on_real_audio_production_1_5b_blocked",
+      "production_spec": {
+        "architecture_version": "brainstine_frontier_audio_encoder_1_5b_v1",
+        "analytical_params": 1940496911,
+        "meta_instantiated_params": 1940496911,
+        "exact_match": true,
+        "memory_estimate": {
+          "total_params": 1940496911.0,
+          "active_params": 1940496911.0,
+          "weights_bf16_gib": 3.61,
+          "grads_bf16_gib": 3.61,
+          "adamw_states_mixed_gib": 21.69,
+          "estimated_full_train_gib_no_offload": 28.92,
+          "estimated_infer_bf16_gib": 3.8,
+          "estimated_infer_int4_gib": 1.09,
+          "kv_cache_gib_at_seq_len": 0.19,
+          "seq_len": 1024,
+          "fits_free_colab_t4_16gb_train": false,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        },
+        "trainable_on_current_2cpu_4gb_host": false,
+        "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+      },
+      "dev_model_params": 1534851,
+      "real_audio_clips_decoded": 6,
+      "train_loss_start": 0.69491,
+      "train_loss_end": 0.48137,
+      "val_loss": 1.08266,
+      "checkpoint": {
+        "path": "checkpoints/phase8_2_multimodal/track3_audio_understanding_dev.pt",
+        "bytes": 6168857,
+        "sha256": "0dea159c2d349be711aaef4348a671700326ab0e952d4e3de423b4ca3960ddbc",
+        "reload_verified": true
+      }
+    },
+    "track4_audio_generation": {
+      "status": "dev_prototype_mel_ar_executed_production_3b_blocked",
+      "production_spec": {
+        "architecture_version": "brainstine_frontier_audio_gen_3b_v1",
+        "analytical_params": 3362506880,
+        "meta_instantiated_params": 3362506880,
+        "exact_match": true,
+        "memory_estimate": {
+          "total_params": 3362506880.0,
+          "active_params": 3362506880.0,
+          "weights_bf16_gib": 6.26,
+          "grads_bf16_gib": 6.26,
+          "adamw_states_mixed_gib": 37.58,
+          "estimated_full_train_gib_no_offload": 50.11,
+          "estimated_infer_bf16_gib": 6.58,
+          "estimated_infer_int4_gib": 1.88,
+          "kv_cache_gib_at_seq_len": 0.31,
+          "seq_len": 1024,
+          "fits_free_colab_t4_16gb_train": false,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        },
+        "trainable_on_current_2cpu_4gb_host": false,
+        "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+      },
+      "dev_model_params": 160256,
+      "real_audio_clips_used": 6,
+      "train_mel_mse_start": 0.4447,
+      "train_mel_mse_end": 0.07569,
+      "val_mel_mse": 0.11273,
+      "sample_wav": "artifacts/phase8_2_multimodal_samples/track4_sample_dev.wav",
+      "sample_exists": true,
+      "checkpoint": {
+        "path": "checkpoints/phase8_2_multimodal/track4_audio_gen_dev.pt",
+        "bytes": 653957,
+        "sha256": "b9b1acdb416030e95c7049c5cd8a2189ebc822d9c1a19694ba4b528d5828e54c",
+        "reload_verified": true
+      }
+    },
+    "track5_video_understanding": {
+      "status": "dev_prototype_temporal_order_trained_on_real_video_production_3b_blocked",
+      "production_spec": {
+        "architecture_version": "brainstine_frontier_video_understanding_3b_v1",
+        "analytical_params": 3027464193,
+        "meta_instantiated_params": 3027464193,
+        "exact_match": true,
+        "memory_estimate": {
+          "total_params": 3027464193.0,
+          "active_params": 3027464193.0,
+          "weights_bf16_gib": 5.64,
+          "grads_bf16_gib": 5.64,
+          "adamw_states_mixed_gib": 33.83,
+          "estimated_full_train_gib_no_offload": 45.11,
+          "estimated_infer_bf16_gib": 5.67,
+          "estimated_infer_int4_gib": 1.44,
+          "kv_cache_gib_at_seq_len": 0.04,
+          "seq_len": 128,
+          "fits_free_colab_t4_16gb_train": false,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        },
+        "trainable_on_current_2cpu_4gb_host": false,
+        "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+      },
+      "dev_model_params": 172545,
+      "real_videos_decoded": 1,
+      "frames_per_video": 6,
+      "train_temporal_loss_start": 0.1,
+      "train_temporal_loss_end": 0.1,
+      "checkpoint": {
+        "path": "checkpoints/phase8_2_multimodal/track5_video_understanding_dev.pt",
+        "bytes": 703233,
+        "sha256": "cb853ce2cf94a3e722ad85ab6b4c6c22263b7912ce4cb0d27d86ea76c7af2aa1",
+        "reload_verified": true
+      }
+    },
+    "track6_video_generation": {
+      "status": "dev_prototype_flow_matching_executed_on_real_video_production_10b_blocked",
+      "production_spec": {
+        "architecture_version": "brainstine_frontier_video_dit_10b_v1",
+        "analytical_params": 10212814912,
+        "meta_instantiated_params": 10212814912,
+        "exact_match": true,
+        "memory_estimate": {
+          "total_params": 10212814912.0,
+          "active_params": 10212814912.0,
+          "weights_bf16_gib": 19.02,
+          "grads_bf16_gib": 19.02,
+          "adamw_states_mixed_gib": 114.14,
+          "estimated_full_train_gib_no_offload": 152.18,
+          "estimated_infer_bf16_gib": 20.15,
+          "estimated_infer_int4_gib": 5.88,
+          "kv_cache_gib_at_seq_len": 1.12,
+          "seq_len": 2048,
+          "fits_free_colab_t4_16gb_train": false,
+          "fits_free_colab_t4_16gb_infer_bf16": false
+        },
+        "trainable_on_current_2cpu_4gb_host": false,
+        "production_training_status": "blocked_requires_multigpu_h100_or_a100_cluster_and_full_dataset"
+      },
+      "dev_model_params": 199472,
+      "real_videos_decoded": 1,
+      "train_fm_loss_start": 1.58159,
+      "train_fm_loss_end": 1.26997,
+      "mean_temporal_frame_diff": 0.465986,
+      "non_static_verified": true,
+      "checkpoint": {
+        "path": "checkpoints/phase8_2_multimodal/track6_video_dit_dev.pt",
+        "bytes": 815697,
+        "sha256": "d8b9dd67bc3d6eea5a2b4362e1ee73b86eb9250035d559a40c611b3c878f5c1f",
+        "reload_verified": true
+      }
+    },
+    "track7_joint_multimodal_alignment": {
+      "status": "dev_bridge_infonce_executed_on_tiny_paired_set_NOT_production_aligned",
+      "bridge_params": 559233,
+      "image_text_pairs_used": 11,
+      "audio_text_pairs_used": 6,
+      "train_infonce_start": 2.16837,
+      "train_infonce_end": 1.88392,
+      "vision_text_retrieval_in_sample": {
+        "a_to_b_recall_at_1": 0.09090909361839294,
+        "a_to_b_recall_at_5": 0.4545454680919647,
+        "a_to_b_mrr": 0.29469695687294006,
+        "b_to_a_recall_at_1": 0.1818181872367859,
+        "b_to_a_recall_at_5": 0.7272727489471436,
+        "b_to_a_mrr": 0.3935425877571106,
+        "mean_recall_at_1": 0.13636364042758942,
+        "mean_recall_at_5": 0.5909091085195541,
+        "mean_mrr": 0.34411977231502533
+      },
+      "checkpoint": {
+        "path": "checkpoints/phase8_2_multimodal/track7_joint_bridge_dev.pt",
+        "bytes": 2249033,
+        "sha256": "44f71aa0b1ce86cc646e7aaeecc48e4803e15c0f58274c892d4a45575ed7a2fb",
+        "reload_verified": true
+      }
+    },
+    "track8_lm_integration": {
+      "status": "dev_prefix_adapter_trained_on_real_multimodal_pairs_production_blocked",
+      "maturity_stage": "partially_trained",
+      "base_lm_slot": "v2_comp_step80",
+      "base_lm_params": 5770496,
+      "base_lm_sha256": "9defa7ac0a7b6176edd3aad9ccee91f0ac1ccc0556bc1f1bd0bdfee966e1cc35",
+      "adapter_params": 328960,
+      "bridge_params": 345985,
+      "pairs_used": 14,
+      "modalities_integrated": [
+        "audio",
+        "image",
+        "video"
+      ],
+      "caption_ce_loss_start": 6.25682,
+      "caption_ce_loss_end": 6.0893,
+      "loss_delta": -0.16752,
+      "step_history": [
+        6.25682,
+        6.86063,
+        6.27675,
+        6.18847,
+        6.17626,
+        6.16417,
+        6.14944,
+        6.13407,
+        6.11855,
+        6.10347
+      ],
+      "checkpoint": {
+        "path": "checkpoints/phase8_2_multimodal/track8_lm_integration_dev.pt",
+        "bytes": 2710082,
+        "sha256": "491bd7a5074308ff122005bc4c1818b48cd544a797e4ed005f798b36cb1e0b65",
+        "reload_verified": true
+      },
+      "external_ai_apis_used": false,
+      "blocker": "Dev integration uses frozen 5.77M V2-comparable trunk and real decoded media clips on CPU. Production multimodal LM integration requires trained V2-100M+ trunk, 10k/1k/100+ media-text dataset, and GPU compute."
+    }
+  },
+  "external_llm_api_used": false,
+  "counted_as_text_tokens": false,
+  "total_tracks_implemented": 8,
+  "total_tracks_dev_executed": 8
+}

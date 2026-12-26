@@ -1,0 +1,1284 @@
+{
+  "schema_version": "brainstine_phase8_2_architecture_comparison_v1",
+  "architecture_audit": {
+    "v1_preserved": {
+      "config": {
+        "vocab_size": 4096,
+        "context_length": 256,
+        "d_model": 256,
+        "n_layers": 6,
+        "n_heads": 8,
+        "d_ff": 1024,
+        "dropout": 0.1,
+        "bias": true,
+        "tie_weights": true,
+        "norm_eps": 1e-05,
+        "pos_encoding": "learned",
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02
+      },
+      "analytical_params": 5853184,
+      "actual_instantiated_params": 5853184,
+      "tensor_count": 101,
+      "matches_expected_5853184": true
+    },
+    "v2_100m_selected": {
+      "config": {
+        "architecture_version": "brainstine_lm_v2_p8_2_100m_gqa4_swiglu",
+        "vocab_size": 16384,
+        "context_length": 2048,
+        "d_model": 768,
+        "n_layers": 12,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_ff": 2368,
+        "ffn_type": "swiglu",
+        "dropout": 0.0,
+        "bias": false,
+        "tie_weights": true,
+        "norm_eps": 1e-06,
+        "rope_theta": 10000.0,
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02,
+        "gradient_checkpointing": false,
+        "use_sdpa": true
+      },
+      "meta_instantiated_params": 99306240,
+      "meta_tensor_count": 111,
+      "analytical_params": 99306240,
+      "exact_match_analytical_vs_meta": true,
+      "rationale": "Adjusted d_ff from 2048 (90.46M with GQA-4 & tied embeddings) to 2368 (multiple of 64) so the actual instantiated GQA-4 + SwiGLU + RMSNorm + RoPE model hits 99,306,240 parameters (-0.69% from 100M)."
+    },
+    "v2_variants": {
+      "proposed_gqa4_ff2048_tied": {
+        "architecture_version": "v2_proposal_12l_768d_2048ff_gqa4_tied",
+        "n_layers": 12,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_model": 768,
+        "d_ff": 2048,
+        "ffn_type": "swiglu",
+        "vocab_size": 16384,
+        "context_length": 2048,
+        "tie_weights": true,
+        "analytical_params": 90458880,
+        "non_embedding_params": 77875968,
+        "delta_vs_100m": -9541120,
+        "memory_bf16_bs1_ctx2048_gc": {
+          "total_params": 90458880.0,
+          "weights_gib": 0.168,
+          "gradients_gib": 0.168,
+          "optimizer_states_gib": 0.674,
+          "activations_gib": 0.068,
+          "logits_fp32_gib": 0.125,
+          "estimated_total_train_gib": 1.204,
+          "inference_weights_only_gib": 0.168,
+          "kv_cache_at_seq_len_gib": 0.035,
+          "kv_cache_at_max_ctx_gib": 0.035,
+          "fits_free_colab_t4_16gb_train": true,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        },
+        "memory_fp32_bs1_ctx512_gc": {
+          "total_params": 90458880.0,
+          "weights_gib": 0.337,
+          "gradients_gib": 0.337,
+          "optimizer_states_gib": 0.674,
+          "activations_gib": 0.034,
+          "logits_fp32_gib": 0.031,
+          "estimated_total_train_gib": 1.413,
+          "inference_weights_only_gib": 0.337,
+          "kv_cache_at_seq_len_gib": 0.009,
+          "kv_cache_at_max_ctx_gib": 0.035,
+          "fits_free_colab_t4_16gb_train": true,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        }
+      },
+      "selected_100m_gqa4_ff2368_tied": {
+        "architecture_version": "brainstine_lm_v2_p8_2_100m_gqa4_swiglu",
+        "n_layers": 12,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_model": 768,
+        "d_ff": 2368,
+        "ffn_type": "swiglu",
+        "vocab_size": 16384,
+        "context_length": 2048,
+        "tie_weights": true,
+        "analytical_params": 99306240,
+        "non_embedding_params": 86723328,
+        "delta_vs_100m": -693760,
+        "memory_bf16_bs1_ctx2048_gc": {
+          "total_params": 99306240.0,
+          "weights_gib": 0.185,
+          "gradients_gib": 0.185,
+          "optimizer_states_gib": 0.74,
+          "activations_gib": 0.071,
+          "logits_fp32_gib": 0.125,
+          "estimated_total_train_gib": 1.306,
+          "inference_weights_only_gib": 0.185,
+          "kv_cache_at_seq_len_gib": 0.035,
+          "kv_cache_at_max_ctx_gib": 0.035,
+          "fits_free_colab_t4_16gb_train": true,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        },
+        "memory_fp32_bs1_ctx512_gc": {
+          "total_params": 99306240.0,
+          "weights_gib": 0.37,
+          "gradients_gib": 0.37,
+          "optimizer_states_gib": 0.74,
+          "activations_gib": 0.035,
+          "logits_fp32_gib": 0.031,
+          "estimated_total_train_gib": 1.546,
+          "inference_weights_only_gib": 0.37,
+          "kv_cache_at_seq_len_gib": 0.009,
+          "kv_cache_at_max_ctx_gib": 0.035,
+          "fits_free_colab_t4_16gb_train": true,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        }
+      },
+      "alt_mha_ff2048_tied": {
+        "architecture_version": "v2_alt_12l_768d_2048ff_mha_tied",
+        "n_layers": 12,
+        "n_heads": 8,
+        "n_kv_heads": 8,
+        "d_model": 768,
+        "d_ff": 2048,
+        "ffn_type": "swiglu",
+        "vocab_size": 16384,
+        "context_length": 2048,
+        "tie_weights": true,
+        "analytical_params": 97536768,
+        "non_embedding_params": 84953856,
+        "delta_vs_100m": -2463232,
+        "memory_bf16_bs1_ctx2048_gc": {
+          "total_params": 97536768.0,
+          "weights_gib": 0.182,
+          "gradients_gib": 0.182,
+          "optimizer_states_gib": 0.727,
+          "activations_gib": 0.068,
+          "logits_fp32_gib": 0.125,
+          "estimated_total_train_gib": 1.283,
+          "inference_weights_only_gib": 0.182,
+          "kv_cache_at_seq_len_gib": 0.07,
+          "kv_cache_at_max_ctx_gib": 0.07,
+          "fits_free_colab_t4_16gb_train": true,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        },
+        "memory_fp32_bs1_ctx512_gc": {
+          "total_params": 97536768.0,
+          "weights_gib": 0.363,
+          "gradients_gib": 0.363,
+          "optimizer_states_gib": 0.727,
+          "activations_gib": 0.034,
+          "logits_fp32_gib": 0.031,
+          "estimated_total_train_gib": 1.519,
+          "inference_weights_only_gib": 0.363,
+          "kv_cache_at_seq_len_gib": 0.018,
+          "kv_cache_at_max_ctx_gib": 0.07,
+          "fits_free_colab_t4_16gb_train": true,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        }
+      },
+      "alt_gqa4_ff2048_untied": {
+        "architecture_version": "v2_alt_12l_768d_2048ff_gqa4_untied",
+        "n_layers": 12,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_model": 768,
+        "d_ff": 2048,
+        "ffn_type": "swiglu",
+        "vocab_size": 16384,
+        "context_length": 2048,
+        "tie_weights": false,
+        "analytical_params": 103041792,
+        "non_embedding_params": 90458880,
+        "delta_vs_100m": 3041792,
+        "memory_bf16_bs1_ctx2048_gc": {
+          "total_params": 103041792.0,
+          "weights_gib": 0.192,
+          "gradients_gib": 0.192,
+          "optimizer_states_gib": 0.768,
+          "activations_gib": 0.068,
+          "logits_fp32_gib": 0.125,
+          "estimated_total_train_gib": 1.345,
+          "inference_weights_only_gib": 0.192,
+          "kv_cache_at_seq_len_gib": 0.035,
+          "kv_cache_at_max_ctx_gib": 0.035,
+          "fits_free_colab_t4_16gb_train": true,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        },
+        "memory_fp32_bs1_ctx512_gc": {
+          "total_params": 103041792.0,
+          "weights_gib": 0.384,
+          "gradients_gib": 0.384,
+          "optimizer_states_gib": 0.768,
+          "activations_gib": 0.034,
+          "logits_fp32_gib": 0.031,
+          "estimated_total_train_gib": 1.601,
+          "inference_weights_only_gib": 0.384,
+          "kv_cache_at_seq_len_gib": 0.009,
+          "kv_cache_at_max_ctx_gib": 0.035,
+          "fits_free_colab_t4_16gb_train": true,
+          "fits_free_colab_t4_16gb_infer_bf16": true
+        }
+      }
+    }
+  },
+  "v2_100m_cpu_1step_verification": {
+    "instantiated_params": 99306240,
+    "state_dict_tensors": 111,
+    "batch_shape": [
+      1,
+      32
+    ],
+    "real_shard_source": "data/phase8_2/shards_v2_16k/train/manifest.json",
+    "loss": 9.741244,
+    "grad_norm": 77.027252,
+    "token_emb_delta_l2": 9.296e-05,
+    "step_seconds_cpu": 0.879,
+    "peak_rss_mib": 1354.4,
+    "optimizer_note": "Used SGD(lr=1e-3) and saved weights-only checkpoint (~397MB) for safe fast CPU verification within host RAM/timeout budget. Full AdamW + scheduler + RNG save/reload verified in test_07 and v2_comparable real-shard run.",
+    "checkpoint": {
+      "format_version": "brainstine_phase8_2_ckpt_v1",
+      "path": "checkpoints/phase8_2_v2_100m/brainstine_v2_100m_step_000001.pt",
+      "size_bytes": 397277176,
+      "sha256": "1b49ab7d2e8f75a128a51e359a0b3b7d73177488d5b0c4c2646387d75c017b35",
+      "model_family": "v2",
+      "num_parameters": 99306240,
+      "tensor_count": 111,
+      "global_step": 1,
+      "tokens_seen": 32,
+      "best_val_loss": 9.741244316101074,
+      "tokenizer_version": "tokenizer_v2_16k_v4fmt",
+      "tokenizer_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+      "dataset_manifest_sha256": "ca9f750d462ad5f65849c242f2cea4b77720e4df4fd9568a86d5bd278e7ba6d2",
+      "has_optimizer_state": false,
+      "has_scheduler_state": false,
+      "has_scaler_state": false,
+      "has_rng_states": true,
+      "run_mode": "fresh",
+      "is_authentic_phase7_continuation": false,
+      "architecture_config": {
+        "architecture_version": "brainstine_lm_v2_p8_2_100m_gqa4_swiglu",
+        "vocab_size": 16384,
+        "context_length": 2048,
+        "d_model": 768,
+        "n_layers": 12,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_ff": 2368,
+        "ffn_type": "swiglu",
+        "dropout": 0.0,
+        "bias": false,
+        "tie_weights": true,
+        "norm_eps": 1e-06,
+        "rope_theta": 10000.0,
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02,
+        "gradient_checkpointing": false,
+        "use_sdpa": true
+      },
+      "training_config": {
+        "batch_size": 1,
+        "seq_len": 32,
+        "optimizer": "SGD(lr=1e-3) weights-only CPU verification (AdamW verified on tiny & v2_comparable)"
+      },
+      "metrics": {
+        "step_loss": 9.741244316101074,
+        "grad_norm": 77.02725219726562,
+        "step_seconds": 0.879,
+        "token_emb_delta_l2": 9.296077041653916e-05,
+        "peak_rss_mib": 1354.4
+      }
+    }
+  },
+  "v1_fresh_interrupted_and_resumed_0_40_80": {
+    "continuation_type_after_resume": "model_weight_only_fresh_optimizer",
+    "is_authentic_phase7_continuation": false,
+    "params": 5853184,
+    "step_0_init_ckpt": {
+      "format_version": "brainstine_phase8_2_ckpt_v1",
+      "model_family": "v1",
+      "architecture_config": {
+        "vocab_size": 4096,
+        "context_length": 256,
+        "d_model": 256,
+        "n_layers": 6,
+        "n_heads": 8,
+        "d_ff": 1024,
+        "dropout": 0.1,
+        "bias": true,
+        "tie_weights": true,
+        "norm_eps": 1e-05,
+        "pos_encoding": "learned",
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02
+      },
+      "num_parameters": 5853184,
+      "tensor_count": 101,
+      "global_step": 0,
+      "tokens_seen": 0,
+      "best_val_loss": 8.396954,
+      "tokenizer_version": "tokenizer_v3_4k",
+      "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "dataset_manifest_sha256": "c339b56999a6dd20a376ea1eebe9d5c2f62dded73a5deb76151dfbd817a1a79c",
+      "training_config": {
+        "model_family": "v1",
+        "run_mode": "fresh",
+        "resume_checkpoint": null,
+        "output_dir": "checkpoints/phase8_2_v1_fresh_test",
+        "checkpoint_prefix": "brainstine_v1_p8_2",
+        "train_manifest": "data/phase8_2/shards_v3_4k/train/manifest.json",
+        "val_manifest": "data/phase8_2/shards_v3_4k/val/manifest.json",
+        "test_manifest": "data/phase8_2/shards_v3_4k/test/manifest.json",
+        "tokenizer_version": "tokenizer_v3_4k",
+        "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+        "seq_len": 128,
+        "batch_size": 2,
+        "grad_accum_steps": 1,
+        "max_steps": 80,
+        "warmup_steps": 8,
+        "learning_rate": 0.0006,
+        "min_learning_rate": 6e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "eval_interval": 20,
+        "eval_batches": 4,
+        "checkpoint_interval": 40,
+        "keep_last_checkpoints": 2,
+        "log_interval": 20,
+        "seed": 8202,
+        "device": "cpu",
+        "mixed_precision": "none",
+        "isolate_documents": true,
+        "divergence_loss_factor": 3.0,
+        "require_optimizer_on_resume": true
+      },
+      "run_mode": "fresh",
+      "is_authentic_phase7_continuation": false,
+      "metrics": {
+        "val_loss": 8.396954
+      },
+      "sha256": "1c9beb80a674e215b8bb515d5d7c4f22227afb90602b64515617286ac6f3d929",
+      "optimizer_restored": false,
+      "scheduler_restored": false,
+      "scaler_restored": false,
+      "rng_restored": true,
+      "continuation_type": "model_weight_only_fresh_optimizer"
+    },
+    "step_40_interrupt_ckpt": {
+      "format_version": "brainstine_phase8_2_ckpt_v1",
+      "model_family": "v1",
+      "architecture_config": {
+        "vocab_size": 4096,
+        "context_length": 256,
+        "d_model": 256,
+        "n_layers": 6,
+        "n_heads": 8,
+        "d_ff": 1024,
+        "dropout": 0.1,
+        "bias": true,
+        "tie_weights": true,
+        "norm_eps": 1e-05,
+        "pos_encoding": "learned",
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02
+      },
+      "num_parameters": 5853184,
+      "tensor_count": 101,
+      "global_step": 40,
+      "tokens_seen": 10240,
+      "best_val_loss": 4.978456,
+      "tokenizer_version": "tokenizer_v3_4k",
+      "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "dataset_manifest_sha256": "c339b56999a6dd20a376ea1eebe9d5c2f62dded73a5deb76151dfbd817a1a79c",
+      "training_config": {
+        "model_family": "v1",
+        "run_mode": "fresh",
+        "resume_checkpoint": null,
+        "output_dir": "checkpoints/phase8_2_v1_fresh_test",
+        "checkpoint_prefix": "brainstine_v1_p8_2",
+        "train_manifest": "data/phase8_2/shards_v3_4k/train/manifest.json",
+        "val_manifest": "data/phase8_2/shards_v3_4k/val/manifest.json",
+        "test_manifest": "data/phase8_2/shards_v3_4k/test/manifest.json",
+        "tokenizer_version": "tokenizer_v3_4k",
+        "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+        "seq_len": 128,
+        "batch_size": 2,
+        "grad_accum_steps": 1,
+        "max_steps": 80,
+        "warmup_steps": 8,
+        "learning_rate": 0.0006,
+        "min_learning_rate": 6e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "eval_interval": 20,
+        "eval_batches": 4,
+        "checkpoint_interval": 40,
+        "keep_last_checkpoints": 2,
+        "log_interval": 20,
+        "seed": 8202,
+        "device": "cpu",
+        "mixed_precision": "none",
+        "isolate_documents": true,
+        "divergence_loss_factor": 3.0,
+        "require_optimizer_on_resume": true
+      },
+      "run_mode": "fresh",
+      "is_authentic_phase7_continuation": false,
+      "metrics": {
+        "train_loss": 5.182760238647461
+      },
+      "sha256": "05120577ee4fd4b085953a2a5c222257c364fcc214ee4df2903dbea14a1bf767",
+      "optimizer_restored": false,
+      "scheduler_restored": false,
+      "scaler_restored": false,
+      "rng_restored": true,
+      "continuation_type": "model_weight_only_fresh_optimizer"
+    },
+    "step_80_resumed_ckpt": {
+      "format_version": "brainstine_phase8_2_ckpt_v1",
+      "model_family": "v1",
+      "architecture_config": {
+        "vocab_size": 4096,
+        "context_length": 256,
+        "d_model": 256,
+        "n_layers": 6,
+        "n_heads": 8,
+        "d_ff": 1024,
+        "dropout": 0.1,
+        "bias": true,
+        "tie_weights": true,
+        "norm_eps": 1e-05,
+        "pos_encoding": "learned",
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02
+      },
+      "num_parameters": 5853184,
+      "tensor_count": 101,
+      "global_step": 80,
+      "tokens_seen": 20480,
+      "best_val_loss": 4.978456,
+      "tokenizer_version": "tokenizer_v3_4k",
+      "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "dataset_manifest_sha256": "c339b56999a6dd20a376ea1eebe9d5c2f62dded73a5deb76151dfbd817a1a79c",
+      "training_config": {
+        "model_family": "v1",
+        "run_mode": "resume",
+        "resume_checkpoint": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_latest.pt",
+        "output_dir": "checkpoints/phase8_2_v1_fresh_test",
+        "checkpoint_prefix": "brainstine_v1_p8_2",
+        "train_manifest": "data/phase8_2/shards_v3_4k/train/manifest.json",
+        "val_manifest": "data/phase8_2/shards_v3_4k/val/manifest.json",
+        "test_manifest": "data/phase8_2/shards_v3_4k/test/manifest.json",
+        "tokenizer_version": "tokenizer_v3_4k",
+        "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+        "seq_len": 128,
+        "batch_size": 2,
+        "grad_accum_steps": 1,
+        "max_steps": 80,
+        "warmup_steps": 8,
+        "learning_rate": 0.0006,
+        "min_learning_rate": 6e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "eval_interval": 20,
+        "eval_batches": 4,
+        "checkpoint_interval": 40,
+        "keep_last_checkpoints": 2,
+        "log_interval": 20,
+        "seed": 8202,
+        "device": "cpu",
+        "mixed_precision": "none",
+        "isolate_documents": true,
+        "divergence_loss_factor": 3.0,
+        "require_optimizer_on_resume": true
+      },
+      "run_mode": "resume",
+      "is_authentic_phase7_continuation": false,
+      "metrics": {
+        "last_train_loss": 4.955489158630371
+      },
+      "sha256": "336f32852fdd9cbb212be1999129f69c3e5507f7932e60b2f048df94c7eef74a",
+      "optimizer_restored": false,
+      "scheduler_restored": false,
+      "scaler_restored": false,
+      "rng_restored": true,
+      "continuation_type": "model_weight_only_fresh_optimizer"
+    },
+    "val_loss_step0": {
+      "loss": 8.396954,
+      "perplexity": 4433.5408,
+      "batches": 4
+    },
+    "val_loss_step40": {
+      "loss": 4.978456,
+      "perplexity": 145.2499,
+      "batches": 4
+    },
+    "val_loss_step80": {
+      "loss": 5.048687,
+      "perplexity": 155.8177,
+      "batches": 4
+    },
+    "test_loss_step80": {
+      "loss": 5.297291,
+      "perplexity": 199.7948,
+      "batches": 4
+    },
+    "metrics_log": [
+      {
+        "ts_utc": "2026-12-25T11:35:56.278415+00:00",
+        "step": 1,
+        "train_loss": 8.318866,
+        "grad_norm": 23.85568,
+        "lr": 0.00015,
+        "tokens_seen": 256
+      },
+      {
+        "ts_utc": "2026-12-25T11:36:00.767709+00:00",
+        "step": 20,
+        "train_loss": 4.4835,
+        "grad_norm": 1.98125,
+        "lr": 0.00056383,
+        "tokens_seen": 5120,
+        "val_loss": 5.26667,
+        "val_ppl": 193.7697
+      },
+      {
+        "ts_utc": "2026-12-25T11:36:05.962924+00:00",
+        "step": 40,
+        "train_loss": 5.18276,
+        "grad_norm": 1.63264,
+        "lr": 0.00037689,
+        "tokens_seen": 10240,
+        "val_loss": 4.978456,
+        "val_ppl": 145.2499,
+        "checkpoint_saved": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000040.pt"
+      },
+      {
+        "ts_utc": "2026-12-25T11:36:29.506157+00:00",
+        "step": 1,
+        "train_loss": 8.318866,
+        "grad_norm": 23.85568,
+        "lr": 0.00015,
+        "tokens_seen": 256
+      },
+      {
+        "ts_utc": "2026-12-25T11:36:34.492873+00:00",
+        "step": 20,
+        "train_loss": 4.4835,
+        "grad_norm": 1.98125,
+        "lr": 0.00056383,
+        "tokens_seen": 5120,
+        "val_loss": 5.26667,
+        "val_ppl": 193.7697
+      },
+      {
+        "ts_utc": "2026-12-25T11:36:39.978086+00:00",
+        "step": 40,
+        "train_loss": 5.18276,
+        "grad_norm": 1.63264,
+        "lr": 0.00037689,
+        "tokens_seen": 10240,
+        "val_loss": 4.978456,
+        "val_ppl": 145.2499,
+        "checkpoint_saved": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000040.pt"
+      },
+      {
+        "ts_utc": "2026-12-25T11:36:41.889614+00:00",
+        "step": 41,
+        "train_loss": 4.452365,
+        "grad_norm": 1.87153,
+        "lr": 0.00036524,
+        "tokens_seen": 10496
+      },
+      {
+        "ts_utc": "2026-12-25T11:36:46.278756+00:00",
+        "step": 60,
+        "train_loss": 4.071024,
+        "grad_norm": 2.27627,
+        "lr": 0.00015645,
+        "tokens_seen": 15360,
+        "val_loss": 5.050373,
+        "val_ppl": 156.0807
+      },
+      {
+        "ts_utc": "2026-12-25T11:36:51.249004+00:00",
+        "step": 80,
+        "train_loss": 4.955489,
+        "grad_norm": 1.82149,
+        "lr": 6e-05,
+        "tokens_seen": 20480,
+        "val_loss": 5.048687,
+        "val_ppl": 155.8177,
+        "checkpoint_saved": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000080.pt"
+      }
+    ],
+    "observed_tok_per_sec_resume": 1017.7,
+    "elapsed_0_to_40_s": 13.74,
+    "elapsed_40_to_80_s": 11.09
+  },
+  "v2_comparable_0_to_80": {
+    "params": 5770496,
+    "step_0_init_ckpt": {
+      "format_version": "brainstine_phase8_2_ckpt_v1",
+      "model_family": "v2",
+      "architecture_config": {
+        "architecture_version": "brainstine_lm_v2_p8_2_cpu_comparable",
+        "vocab_size": 4096,
+        "context_length": 256,
+        "d_model": 256,
+        "n_layers": 6,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_ff": 768,
+        "ffn_type": "swiglu",
+        "dropout": 0.0,
+        "bias": false,
+        "tie_weights": true,
+        "norm_eps": 1e-06,
+        "rope_theta": 10000.0,
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02,
+        "gradient_checkpointing": false,
+        "use_sdpa": true
+      },
+      "num_parameters": 5770496,
+      "tensor_count": 57,
+      "global_step": 0,
+      "tokens_seen": 0,
+      "best_val_loss": 8.312828,
+      "tokenizer_version": "tokenizer_v3_4k",
+      "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "dataset_manifest_sha256": "c339b56999a6dd20a376ea1eebe9d5c2f62dded73a5deb76151dfbd817a1a79c",
+      "training_config": {
+        "model_family": "v2",
+        "run_mode": "fresh",
+        "resume_checkpoint": null,
+        "output_dir": "checkpoints/phase8_2_v2_comparable",
+        "checkpoint_prefix": "brainstine_v2_comp_p8_2",
+        "train_manifest": "data/phase8_2/shards_v3_4k/train/manifest.json",
+        "val_manifest": "data/phase8_2/shards_v3_4k/val/manifest.json",
+        "test_manifest": "data/phase8_2/shards_v3_4k/test/manifest.json",
+        "tokenizer_version": "tokenizer_v3_4k",
+        "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+        "seq_len": 128,
+        "batch_size": 2,
+        "grad_accum_steps": 1,
+        "max_steps": 80,
+        "warmup_steps": 8,
+        "learning_rate": 0.0006,
+        "min_learning_rate": 6e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "eval_interval": 20,
+        "eval_batches": 4,
+        "checkpoint_interval": 40,
+        "keep_last_checkpoints": 2,
+        "log_interval": 20,
+        "seed": 8202,
+        "device": "cpu",
+        "mixed_precision": "none",
+        "isolate_documents": true,
+        "divergence_loss_factor": 3.0,
+        "require_optimizer_on_resume": true
+      },
+      "run_mode": "fresh",
+      "is_authentic_phase7_continuation": false,
+      "metrics": {
+        "val_loss": 8.312828
+      },
+      "sha256": "27a1117f6a816f0c1f705f9317026550596ce8d2aaac2ef206f1085cbe44f33b",
+      "optimizer_restored": false,
+      "scheduler_restored": false,
+      "scaler_restored": false,
+      "rng_restored": true,
+      "continuation_type": "model_weight_only_fresh_optimizer"
+    },
+    "step_80_ckpt": {
+      "format_version": "brainstine_phase8_2_ckpt_v1",
+      "model_family": "v2",
+      "architecture_config": {
+        "architecture_version": "brainstine_lm_v2_p8_2_cpu_comparable",
+        "vocab_size": 4096,
+        "context_length": 256,
+        "d_model": 256,
+        "n_layers": 6,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_ff": 768,
+        "ffn_type": "swiglu",
+        "dropout": 0.0,
+        "bias": false,
+        "tie_weights": true,
+        "norm_eps": 1e-06,
+        "rope_theta": 10000.0,
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02,
+        "gradient_checkpointing": false,
+        "use_sdpa": true
+      },
+      "num_parameters": 5770496,
+      "tensor_count": 57,
+      "global_step": 80,
+      "tokens_seen": 20480,
+      "best_val_loss": 4.905298,
+      "tokenizer_version": "tokenizer_v3_4k",
+      "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "dataset_manifest_sha256": "c339b56999a6dd20a376ea1eebe9d5c2f62dded73a5deb76151dfbd817a1a79c",
+      "training_config": {
+        "model_family": "v2",
+        "run_mode": "fresh",
+        "resume_checkpoint": null,
+        "output_dir": "checkpoints/phase8_2_v2_comparable",
+        "checkpoint_prefix": "brainstine_v2_comp_p8_2",
+        "train_manifest": "data/phase8_2/shards_v3_4k/train/manifest.json",
+        "val_manifest": "data/phase8_2/shards_v3_4k/val/manifest.json",
+        "test_manifest": "data/phase8_2/shards_v3_4k/test/manifest.json",
+        "tokenizer_version": "tokenizer_v3_4k",
+        "tokenizer_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+        "seq_len": 128,
+        "batch_size": 2,
+        "grad_accum_steps": 1,
+        "max_steps": 80,
+        "warmup_steps": 8,
+        "learning_rate": 0.0006,
+        "min_learning_rate": 6e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "eval_interval": 20,
+        "eval_batches": 4,
+        "checkpoint_interval": 40,
+        "keep_last_checkpoints": 2,
+        "log_interval": 20,
+        "seed": 8202,
+        "device": "cpu",
+        "mixed_precision": "none",
+        "isolate_documents": true,
+        "divergence_loss_factor": 3.0,
+        "require_optimizer_on_resume": true
+      },
+      "run_mode": "fresh",
+      "is_authentic_phase7_continuation": false,
+      "metrics": {
+        "last_train_loss": 5.0145182609558105
+      },
+      "sha256": "b5dfacbf61678cf9ca432c2ace2ec4e40e4aedd309f6868fef10e1bdb1a40435",
+      "optimizer_restored": false,
+      "scheduler_restored": false,
+      "scaler_restored": false,
+      "rng_restored": true,
+      "continuation_type": "model_weight_only_fresh_optimizer"
+    },
+    "val_loss_step0": {
+      "loss": 8.312828,
+      "perplexity": 4075.8244,
+      "batches": 4
+    },
+    "val_loss_step80": {
+      "loss": 4.908401,
+      "perplexity": 135.4227,
+      "batches": 4
+    },
+    "test_loss_step80": {
+      "loss": 5.18484,
+      "perplexity": 178.545,
+      "batches": 4
+    },
+    "metrics_log": [
+      {
+        "ts_utc": "2026-12-25T11:36:52.742432+00:00",
+        "step": 1,
+        "train_loss": 8.10522,
+        "grad_norm": 37.76228,
+        "lr": 0.00015,
+        "tokens_seen": 256
+      },
+      {
+        "ts_utc": "2026-12-25T11:36:56.665743+00:00",
+        "step": 20,
+        "train_loss": 4.464886,
+        "grad_norm": 1.74961,
+        "lr": 0.00056383,
+        "tokens_seen": 5120,
+        "val_loss": 5.269951,
+        "val_ppl": 194.4065
+      },
+      {
+        "ts_utc": "2026-12-25T11:37:01.295935+00:00",
+        "step": 40,
+        "train_loss": 5.177689,
+        "grad_norm": 2.25517,
+        "lr": 0.00037689,
+        "tokens_seen": 10240,
+        "val_loss": 4.997184,
+        "val_ppl": 147.9958,
+        "checkpoint_saved": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_step_000040.pt"
+      },
+      {
+        "ts_utc": "2026-12-25T11:37:05.949835+00:00",
+        "step": 60,
+        "train_loss": 4.968518,
+        "grad_norm": 2.00259,
+        "lr": 0.00015645,
+        "tokens_seen": 15360,
+        "val_loss": 4.905298,
+        "val_ppl": 135.0032
+      },
+      {
+        "ts_utc": "2026-12-25T11:37:10.184918+00:00",
+        "step": 80,
+        "train_loss": 5.014518,
+        "grad_norm": 1.89938,
+        "lr": 6e-05,
+        "tokens_seen": 20480,
+        "val_loss": 4.908401,
+        "val_ppl": 135.4227,
+        "checkpoint_saved": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_step_000080.pt"
+      }
+    ],
+    "observed_tok_per_sec": 1136.97,
+    "elapsed_0_to_80_s": 18.89
+  },
+  "comparison_summary": {
+    "note": "Matched-budget CPU comparison (80 steps, bs=2, seq_len=128, 20,480 tokens, identical V3-4K shards & seed=8202). Distinct from authentic Phase 7 Step 2650 (unavailable in repo).",
+    "v1_params": 5853184,
+    "v2_comparable_params": 5770496,
+    "param_diff_v2_minus_v1": -82688,
+    "v1_init_val_loss": 8.396954,
+    "v1_step80_val_loss": 5.048687,
+    "v1_step80_test_loss": 5.297291,
+    "v2_comp_init_val_loss": 8.312828,
+    "v2_comp_step80_val_loss": 4.908401,
+    "v2_comp_step80_test_loss": 5.18484,
+    "v2_minus_v1_val_loss_delta": -0.140286,
+    "v2_minus_v1_test_loss_delta": -0.112451,
+    "v1_tokens_per_sec_cpu": 1017.7,
+    "v2_comp_tokens_per_sec_cpu": 1136.97,
+    "v2_speedup_pct": 11.72
+  },
+  "live_16_capability_evaluations": {
+    "v1_step0_init": {
+      "evaluated_mcq_items": 32,
+      "chance_baseline_4way": 0.25,
+      "overall_mcq_mean_nll_acc": 0.2188,
+      "overall_mcq_pmi_acc": 0.3125,
+      "macro_mean_covered_capabilities_nll_acc": 0.1891,
+      "mean_gold_answer_nll": 8.3247,
+      "negative_control_acc": 0.0,
+      "negative_control_items": 4,
+      "generation_probes_count": 4,
+      "generation_mean_token_f1": 0.0,
+      "generation_probes": [
+        {
+          "item_id": "p8_2_test_0",
+          "capability": "general_language_understanding",
+          "prompt": "Select the sentence with proper subject-verb agreement:",
+          "expected_answer": "The committee submits its report today.",
+          "generated_completion": ":agoagoagoagoagoagoagoagoagoagoagoagoagoagoago",
+          "exact_match": false,
+          "token_f1": 0.0
+        },
+        {
+          "item_id": "p8_2_test_1",
+          "capability": "general_language_understanding",
+          "prompt": "Complete smoothly: Neither the voltage spikes nor the loose relay",
+          "expected_answer": "damaged the primary circuit board.",
+          "generated_completion": "rootsrootsrootsrootsrootsrootsrootsrootsrootsrootsrootsrootsrootsrootsrootsroots",
+          "exact_match": false,
+          "token_f1": 0.0
+        },
+        {
+          "item_id": "p8_2_test_3",
+          "capability": "general_language_understanding",
+          "prompt": "Context: Copper conducts heat faster than stainless steel. Question: Which material conducts heat faster?",
+          "expected_answer": "Copper",
+          "generated_completion": "??????dramadramadramadramaHTBBBBB",
+          "exact_match": false,
+          "token_f1": 0.0
+        },
+        {
+          "item_id": "p8_2_test_4",
+          "capability": "general_language_understanding",
+          "prompt": "Context: While glacier melt raised river volume in June, dry winds reduced reservoir levels by August. Question: When was reservoir volume lower?",
+          "expected_answer": "August",
+          "generated_completion": "??actionactionactionactionactionactionactionactionactionactionactionactionactionaction",
+          "exact_match": false,
+          "token_f1": 0.0
+        }
+      ],
+      "per_capability": {
+        "general_language_understanding": {
+          "evaluated_items": 7,
+          "mcq_mean_nll_acc": 0.2857,
+          "mcq_pmi_acc": 0.2857,
+          "mean_gold_nll": 8.3153
+        },
+        "mathematics": {
+          "evaluated_items": 3,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.3333,
+          "mean_gold_nll": 8.3295
+        },
+        "multi_step_mathematics": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "scientific_knowledge": {
+          "evaluated_items": 3,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_acc": 0.3333,
+          "mean_gold_nll": 8.376
+        },
+        "scientific_reasoning": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "logic_and_deduction": {
+          "evaluated_items": 4,
+          "mcq_mean_nll_acc": 0.5,
+          "mcq_pmi_acc": 0.0,
+          "mean_gold_nll": 8.298
+        },
+        "programming": {
+          "evaluated_items": 4,
+          "mcq_mean_nll_acc": 0.25,
+          "mcq_pmi_acc": 0.75,
+          "mean_gold_nll": 8.2397
+        },
+        "code_explanation": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "debugging": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "instruction_following": {
+          "evaluated_items": 2,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.5,
+          "mean_gold_nll": 8.3831
+        },
+        "multi_turn_conversation": {
+          "evaluated_items": 4,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.25,
+          "mean_gold_nll": 8.3397
+        },
+        "reading_comprehension": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "document_understanding": {
+          "evaluated_items": 3,
+          "mcq_mean_nll_acc": 0.3333,
+          "mcq_pmi_acc": 0.0,
+          "mean_gold_nll": 8.3887
+        },
+        "educational_tutoring": {
+          "evaluated_items": 2,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.5,
+          "mean_gold_nll": 8.3126
+        },
+        "planning_and_problem_solving": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "unfamiliar_question_generalization": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        }
+      },
+      "external_llm_api_used": false
+    },
+    "v1_step80": {
+      "evaluated_mcq_items": 32,
+      "chance_baseline_4way": 0.25,
+      "overall_mcq_mean_nll_acc": 0.2188,
+      "overall_mcq_pmi_acc": 0.2812,
+      "macro_mean_covered_capabilities_nll_acc": 0.2077,
+      "mean_gold_answer_nll": 5.7179,
+      "negative_control_acc": 1.0,
+      "negative_control_items": 4,
+      "generation_probes_count": 4,
+      "generation_mean_token_f1": 0.0,
+      "generation_probes": [
+        {
+          "item_id": "p8_2_test_0",
+          "capability": "general_language_understanding",
+          "prompt": "Select the sentence with proper subject-verb agreement:",
+          "expected_answer": "The committee submits its report today.",
+          "generated_completion": "",
+          "exact_match": false,
+          "token_f1": 0.0
+        },
+        {
+          "item_id": "p8_2_test_1",
+          "capability": "general_language_understanding",
+          "prompt": "Complete smoothly: Neither the voltage spikes nor the loose relay",
+          "expected_answer": "damaged the primary circuit board.",
+          "generated_completion": "",
+          "exact_match": false,
+          "token_f1": 0.0
+        },
+        {
+          "item_id": "p8_2_test_3",
+          "capability": "general_language_understanding",
+          "prompt": "Context: Copper conducts heat faster than stainless steel. Question: Which material conducts heat faster?",
+          "expected_answer": "Copper",
+          "generated_completion": "",
+          "exact_match": false,
+          "token_f1": 0.0
+        },
+        {
+          "item_id": "p8_2_test_4",
+          "capability": "general_language_understanding",
+          "prompt": "Context: While glacier melt raised river volume in June, dry winds reduced reservoir levels by August. Question: When was reservoir volume lower?",
+          "expected_answer": "August",
+          "generated_completion": "",
+          "exact_match": false,
+          "token_f1": 0.0
+        }
+      ],
+      "per_capability": {
+        "general_language_understanding": {
+          "evaluated_items": 7,
+          "mcq_mean_nll_acc": 0.2857,
+          "mcq_pmi_acc": 0.4286,
+          "mean_gold_nll": 5.8771
+        },
+        "mathematics": {
+          "evaluated_items": 3,
+          "mcq_mean_nll_acc": 0.6667,
+          "mcq_pmi_acc": 0.3333,
+          "mean_gold_nll": 5.6589
+        },
+        "multi_step_mathematics": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "scientific_knowledge": {
+          "evaluated_items": 3,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.0,
+          "mean_gold_nll": 6.6414
+        },
+        "scientific_reasoning": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "logic_and_deduction": {
+          "evaluated_items": 4,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.25,
+          "mean_gold_nll": 5.8999
+        },
+        "programming": {
+          "evaluated_items": 4,
+          "mcq_mean_nll_acc": 0.25,
+          "mcq_pmi_acc": 0.5,
+          "mean_gold_nll": 5.6857
+        },
+        "code_explanation": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "debugging": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "instruction_following": {
+          "evaluated_items": 2,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.5,
+          "mean_gold_nll": 4.5882
+        },
+        "multi_turn_conversation": {
+          "evaluated_items": 4,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.25,
+          "mean_gold_nll": 5.6245
+        },
+        "reading_comprehension": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "document_understanding": {
+          "evaluated_items": 3,
+          "mcq_mean_nll_acc": 0.6667,
+          "mcq_pmi_acc": 0.0,
+          "mean_gold_nll": 5.2305
+        },
+        "educational_tutoring": {
+          "evaluated_items": 2,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.0,
+          "mean_gold_nll": 5.612
+        },
+        "planning_and_problem_solving": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "unfamiliar_question_generalization": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        }
+      },
+      "external_llm_api_used": false
+    },
+    "v2_comparable_step80": {
+      "evaluated_mcq_items": 32,
+      "chance_baseline_4way": 0.25,
+      "overall_mcq_mean_nll_acc": 0.1562,
+      "overall_mcq_pmi_acc": 0.25,
+      "macro_mean_covered_capabilities_nll_acc": 0.1733,
+      "mean_gold_answer_nll": 5.5537,
+      "negative_control_acc": 1.0,
+      "negative_control_items": 4,
+      "generation_probes_count": 4,
+      "generation_mean_token_f1": 0.1181,
+      "generation_probes": [
+        {
+          "item_id": "p8_2_test_0",
+          "capability": "general_language_understanding",
+          "prompt": "Select the sentence with proper subject-verb agreement:",
+          "expected_answer": "The committee submits its report today.",
+          "generated_completion": "the the the",
+          "exact_match": false,
+          "token_f1": 0.2222
+        },
+        {
+          "item_id": "p8_2_test_1",
+          "capability": "general_language_understanding",
+          "prompt": "Complete smoothly: Neither the voltage spikes nor the loose relay",
+          "expected_answer": "damaged the primary circuit board.",
+          "generated_completion": "the the the",
+          "exact_match": false,
+          "token_f1": 0.25
+        },
+        {
+          "item_id": "p8_2_test_3",
+          "capability": "general_language_understanding",
+          "prompt": "Context: Copper conducts heat faster than stainless steel. Question: Which material conducts heat faster?",
+          "expected_answer": "Copper",
+          "generated_completion": "the the the the the the the the",
+          "exact_match": false,
+          "token_f1": 0.0
+        },
+        {
+          "item_id": "p8_2_test_4",
+          "capability": "general_language_understanding",
+          "prompt": "Context: While glacier melt raised river volume in June, dry winds reduced reservoir levels by August. Question: When was reservoir volume lower?",
+          "expected_answer": "August",
+          "generated_completion": "the the the the the the the the",
+          "exact_match": false,
+          "token_f1": 0.0
+        }
+      ],
+      "per_capability": {
+        "general_language_understanding": {
+          "evaluated_items": 7,
+          "mcq_mean_nll_acc": 0.1429,
+          "mcq_pmi_acc": 0.2857,
+          "mean_gold_nll": 5.6029
+        },
+        "mathematics": {
+          "evaluated_items": 3,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.0,
+          "mean_gold_nll": 5.4545
+        },
+        "multi_step_mathematics": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "scientific_knowledge": {
+          "evaluated_items": 3,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.3333,
+          "mean_gold_nll": 6.3347
+        },
+        "scientific_reasoning": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "logic_and_deduction": {
+          "evaluated_items": 4,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.5,
+          "mean_gold_nll": 5.8705
+        },
+        "programming": {
+          "evaluated_items": 4,
+          "mcq_mean_nll_acc": 0.25,
+          "mcq_pmi_acc": 0.25,
+          "mean_gold_nll": 5.5635
+        },
+        "code_explanation": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "debugging": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "instruction_following": {
+          "evaluated_items": 2,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.5,
+          "mean_gold_nll": 4.2926
+        },
+        "multi_turn_conversation": {
+          "evaluated_items": 4,
+          "mcq_mean_nll_acc": 0.0,
+          "mcq_pmi_acc": 0.25,
+          "mean_gold_nll": 5.6466
+        },
+        "reading_comprehension": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "document_understanding": {
+          "evaluated_items": 3,
+          "mcq_mean_nll_acc": 0.6667,
+          "mcq_pmi_acc": 0.0,
+          "mean_gold_nll": 5.1133
+        },
+        "educational_tutoring": {
+          "evaluated_items": 2,
+          "mcq_mean_nll_acc": 0.5,
+          "mcq_pmi_acc": 0.0,
+          "mean_gold_nll": 5.4421
+        },
+        "planning_and_problem_solving": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        },
+        "unfamiliar_question_generalization": {
+          "evaluated_items": 0,
+          "status": "no_test_items_available"
+        }
+      },
+      "external_llm_api_used": false
+    }
+  }
+}

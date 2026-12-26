@@ -1,0 +1,1352 @@
+{
+  "schema_version": "brainstine_final_training_manifest_v2",
+  "generated_at_utc": "2026-12-26T13:37:55.658978+00:00",
+  "repository": "https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab",
+  "external_ai_apis_used": false,
+  "third_party_pretrained_weights_used": false,
+  "original_model_recovery": {
+    "authentic_phase1_5_7_recovered": false,
+    "checked_paths": {
+      "/content/drive/MyDrive/BrainstineLM/Phase1": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase1_lm": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase5_lm": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase7_lm": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase7_lm/step_2650.pt": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase7_lm/best_val.pt": {
+        "exists": false,
+        "status": "MISSING"
+      }
+    },
+    "status": "BLOCKED",
+    "note": "Original /content/drive/MyDrive/BrainstineLM/Phase1 and checkpoints/phase1_lm..phase7_lm are not present on host disk; never fabricated."
+  },
+  "models": {
+    "brainstine_v1_starter": {
+      "model_id": "brainstine_v1_starter",
+      "display_name": "Brainstine V1 Starter (Preserved Baseline)",
+      "model_family": "v1",
+      "architecture_class": "BrainstineLM",
+      "target_parameters": 5853184,
+      "analytical_parameters": 5853184,
+      "meta_instantiated_unique_parameters": 5853184,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 101,
+      "delta_vs_target": 0,
+      "delta_pct_vs_target": 0.0,
+      "dimensions": {
+        "n_layers": 6,
+        "n_heads": 8,
+        "n_kv_heads": 8,
+        "d_model": 256,
+        "d_head": 32,
+        "d_ff": 1024,
+        "vocab_size": 4096,
+        "context_length": 256,
+        "pos_encoding": "learned",
+        "norm": "LayerNorm",
+        "ffn_type": "gelu",
+        "bias": true,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 1048576,
+        "positional_embeddings": 65536,
+        "per_block_params": 789760,
+        "all_transformer_blocks": 4738560,
+        "final_norm": 512,
+        "lm_head_untied": 0,
+        "non_embedding_params": 4739072
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 22.33,
+        "weights_bf16_mib": 11.16,
+        "static_adamw_state_gib": 0.087,
+        "amp_static_plus_opt_gib": 0.087
+      }
+    },
+    "brainstine_v2_comparable_starter": {
+      "model_id": "brainstine_v2_comparable_starter",
+      "display_name": "Brainstine V2-Comparable Starter (Preserved)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 5770496,
+      "analytical_parameters": 5770496,
+      "meta_instantiated_unique_parameters": 5770496,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 57,
+      "delta_vs_target": 0,
+      "delta_pct_vs_target": 0.0,
+      "dimensions": {
+        "n_layers": 6,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_model": 256,
+        "d_head": 32,
+        "d_ff": 768,
+        "vocab_size": 4096,
+        "context_length": 256,
+        "pos_encoding": "RoPE",
+        "norm": "RMSNorm",
+        "ffn_type": "swiglu",
+        "bias": false,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 1048576,
+        "positional_embeddings": 0,
+        "per_block_params": 786944,
+        "all_transformer_blocks": 4721664,
+        "final_norm": 256,
+        "lm_head_untied": 0,
+        "non_embedding_params": 4721920
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 22.01,
+        "weights_bf16_mib": 11.01,
+        "bf16_bs1_grad_ckpt_est_gib": null
+      }
+    },
+    "brainstine_v2_100m": {
+      "model_id": "brainstine_v2_100m",
+      "display_name": "Brainstine V2-100M (Preserved Phase 8.2)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 100000000,
+      "analytical_parameters": 99306240,
+      "meta_instantiated_unique_parameters": 99306240,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 111,
+      "delta_vs_target": -693760,
+      "delta_pct_vs_target": -0.694,
+      "dimensions": {
+        "n_layers": 12,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_model": 768,
+        "d_head": 96,
+        "d_ff": 2368,
+        "vocab_size": 16384,
+        "context_length": 2048,
+        "pos_encoding": "RoPE",
+        "norm": "RMSNorm",
+        "ffn_type": "swiglu",
+        "bias": false,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 12582912,
+        "positional_embeddings": 0,
+        "per_block_params": 7226880,
+        "all_transformer_blocks": 86722560,
+        "final_norm": 768,
+        "lm_head_untied": 0,
+        "non_embedding_params": 86723328
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 378.82,
+        "weights_bf16_mib": 189.41,
+        "bf16_bs1_grad_ckpt_est_gib": null
+      }
+    },
+    "brainstine_v1_20m": {
+      "model_id": "brainstine_v1_20m",
+      "display_name": "Brainstine V1 Expanded (20.03M)",
+      "model_family": "v1",
+      "architecture_class": "BrainstineLM",
+      "target_parameters": 20000000,
+      "analytical_parameters": 20025376,
+      "meta_instantiated_unique_parameters": 20025376,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 197,
+      "delta_vs_target": 25376,
+      "delta_pct_vs_target": 0.127,
+      "dimensions": {
+        "n_layers": 12,
+        "n_heads": 10,
+        "n_kv_heads": 10,
+        "d_model": 320,
+        "d_head": 32,
+        "d_ff": 1208,
+        "vocab_size": 15000,
+        "context_length": 3072,
+        "pos_encoding": "learned",
+        "norm": "LayerNorm",
+        "ffn_type": "gelu",
+        "bias": true,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 4800000,
+        "positional_embeddings": 983040,
+        "per_block_params": 1186808,
+        "all_transformer_blocks": 14241696,
+        "final_norm": 640,
+        "lm_head_untied": 0,
+        "non_embedding_params": 14242336
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 76.39,
+        "weights_bf16_mib": 38.2,
+        "static_adamw_state_gib": 0.298,
+        "amp_static_plus_opt_gib": 0.298
+      }
+    },
+    "brainstine_v2_comparable_20m": {
+      "model_id": "brainstine_v2_comparable_20m",
+      "display_name": "Brainstine V2-Comparable Expanded (20.05M)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 20000000,
+      "analytical_parameters": 20050240,
+      "meta_instantiated_unique_parameters": 20050240,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 75,
+      "delta_vs_target": 50240,
+      "delta_pct_vs_target": 0.251,
+      "dimensions": {
+        "n_layers": 8,
+        "n_heads": 10,
+        "n_kv_heads": 5,
+        "d_model": 320,
+        "d_head": 32,
+        "d_ff": 1040,
+        "vocab_size": 30000,
+        "context_length": 3072,
+        "pos_encoding": "RoPE",
+        "norm": "RMSNorm",
+        "ffn_type": "swiglu",
+        "bias": false,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 9600000,
+        "positional_embeddings": 0,
+        "per_block_params": 1306240,
+        "all_transformer_blocks": 10449920,
+        "final_norm": 320,
+        "lm_head_untied": 0,
+        "non_embedding_params": 10450240
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 76.49,
+        "weights_bf16_mib": 38.24,
+        "bf16_bs1_grad_ckpt_est_gib": null
+      }
+    },
+    "brainstine_v2_150m": {
+      "model_id": "brainstine_v2_150m",
+      "display_name": "Brainstine V2 Expanded (150.09M)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 150000000,
+      "analytical_parameters": 150093440,
+      "meta_instantiated_unique_parameters": 150093440,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 183,
+      "delta_vs_target": 93440,
+      "delta_pct_vs_target": 0.062,
+      "dimensions": {
+        "n_layers": 20,
+        "n_heads": 20,
+        "n_kv_heads": 10,
+        "d_model": 640,
+        "d_head": 32,
+        "d_ff": 2768,
+        "vocab_size": 30000,
+        "context_length": 3072,
+        "pos_encoding": "RoPE",
+        "norm": "RMSNorm",
+        "ffn_type": "swiglu",
+        "bias": false,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 19200000,
+        "positional_embeddings": 0,
+        "per_block_params": 6544640,
+        "all_transformer_blocks": 130892800,
+        "final_norm": 640,
+        "lm_head_untied": 0,
+        "non_embedding_params": 130893440
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 572.56,
+        "weights_bf16_mib": 286.28,
+        "bf16_bs1_grad_ckpt_est_gib": null
+      }
+    }
+  },
+  "configs": {
+    "brainstine_v1_20m": {
+      "model_id": "brainstine_v1_20m",
+      "display_name": "Brainstine V1 Expanded (20.03M)",
+      "model_family": "v1",
+      "architecture_class": "BrainstineLM",
+      "preserves_baseline": "Brainstine V1 Starter (5,853,184 params, 101 tensors, V3-4K tokenizer) untouched",
+      "target_parameters": 20000000,
+      "exact_parameters": 20025376,
+      "tensor_count": 197,
+      "architecture_config": {
+        "vocab_size": 15000,
+        "context_length": 3072,
+        "d_model": 320,
+        "n_layers": 12,
+        "n_heads": 10,
+        "d_ff": 1208,
+        "dropout": 0.1,
+        "bias": true,
+        "tie_weights": true,
+        "norm_eps": 1e-05,
+        "pos_encoding": "learned",
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02
+      },
+      "dimension_adjustment_rationale": "Starting d_ff=1280 with 12L/10H/320d/ctx=3072/vocab=15000 yields 20,579,200 params (+2.90%). Adjusting d_ff from 1280 to 1208 brings exact parameter count to 20,025,376 (+0.13% from 20M target).",
+      "tokenizer_id": "tokenizer_v3_15k",
+      "tokenizer_config_path": "configs/tokenizer_v3_15k.json",
+      "tokenizer_path": "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
+      "shards_dir": "data/phase8_3/shards_v3_15k",
+      "corpus_targets": {
+        "immediate_train_tokens_target": 60000000,
+        "long_term_scale_tokens_target": 1000000000
+      }
+    },
+    "brainstine_v2_comparable_20m": {
+      "model_id": "brainstine_v2_comparable_20m",
+      "display_name": "Brainstine V2-Comparable Expanded (20.05M)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "preserves_baseline": "Brainstine V2-Comparable Starter (5,770,496 params, 59 tensors) untouched",
+      "target_parameters": 20000000,
+      "exact_parameters": 20050240,
+      "tensor_count": 75,
+      "architecture_config": {
+        "architecture_version": "brainstine_v2_comparable_20m",
+        "vocab_size": 30000,
+        "context_length": 3072,
+        "d_model": 320,
+        "n_layers": 8,
+        "n_heads": 10,
+        "n_kv_heads": 5,
+        "d_ff": 1040,
+        "ffn_type": "swiglu",
+        "dropout": 0.0,
+        "bias": false,
+        "tie_weights": true,
+        "norm_eps": 1e-06,
+        "rope_theta": 10000.0,
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02,
+        "gradient_checkpointing": false,
+        "use_sdpa": true
+      },
+      "dimension_adjustment_rationale": "With 8L/10H/320d/ctx=3072/vocab=30000, GELU MHA d_ff=1280 equals 19,435,840 params. Using V2 RoPE + RMSNorm + SwiGLU + 2x GQA (n_kv_heads=5) with d_ff=1040 hits 20,050,240 exact parameters (+0.25% from 20M target).",
+      "tokenizer_id": "tokenizer_v2_30k",
+      "tokenizer_config_path": "configs/tokenizer_v2_30k.json",
+      "tokenizer_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
+      "shards_dir": "data/phase8_3/shards_v2_30k",
+      "corpus_targets": {
+        "immediate_train_tokens_target": 40000000,
+        "long_term_scale_tokens_target": 1000000000
+      }
+    },
+    "brainstine_v2_150m": {
+      "model_id": "brainstine_v2_150m",
+      "display_name": "Brainstine V2 Expanded (150.09M)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "preserves_baseline": "Brainstine V2-100M (99,306,240 params, 111 tensors, V2-16K tokenizer) untouched",
+      "target_parameters": 150000000,
+      "exact_parameters": 150093440,
+      "tensor_count": 183,
+      "architecture_config": {
+        "architecture_version": "brainstine_v2_150m",
+        "vocab_size": 30000,
+        "context_length": 3072,
+        "d_model": 640,
+        "n_layers": 20,
+        "n_heads": 20,
+        "n_kv_heads": 10,
+        "d_ff": 2768,
+        "ffn_type": "swiglu",
+        "dropout": 0.0,
+        "bias": false,
+        "tie_weights": true,
+        "norm_eps": 1e-06,
+        "rope_theta": 10000.0,
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02,
+        "gradient_checkpointing": true,
+        "use_sdpa": true
+      },
+      "dimension_adjustment_rationale": "Starting 20L/20H/640d/ctx=3072/vocab=30000 with GELU MHA d_ff=4096 is 156,851,840 params (+4.57%). With SwiGLU + 2x GQA (n_kv_heads=10), adjusting d_ff to 2768 gives 150,093,440 exact unique parameters (+0.06% from 150M target).",
+      "tokenizer_id": "tokenizer_v2_30k",
+      "tokenizer_config_path": "configs/tokenizer_v2_30k.json",
+      "tokenizer_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
+      "shards_dir": "data/phase8_3/shards_v2_30k",
+      "corpus_targets": {
+        "immediate_train_tokens_target": 40000000,
+        "long_term_scale_tokens_target": 50000000000
+      }
+    },
+    "tokenizer_v3_15k": {
+      "tokenizer_id": "tokenizer_v3_15k",
+      "display_name": "Brainstine Tokenizer V3-15K",
+      "tokenizer_class": "BrainstineTokenizer",
+      "format_version": 3,
+      "vocab_size": 15000,
+      "byte_fallback": true,
+      "min_pair_freq": 2,
+      "special_tokens": {
+        "<PAD>": 0,
+        "<UNK>": 1,
+        "<BOS>": 2,
+        "<EOS>": 3,
+        "[SYSTEM]": 4,
+        "[USER]": 5,
+        "[ASSISTANT]": 6,
+        "[END_TURN]": 7
+      },
+      "byte_fallback_range": [
+        8,
+        263
+      ],
+      "compatible_models": [
+        "brainstine_v1_20m"
+      ],
+      "train_corpus_source": "data/phase8_2/dedup/train_docs.jsonl",
+      "val_corpus_source": "data/phase8_2/dedup/val_docs.jsonl",
+      "test_corpus_source": "data/phase8_2/dedup/test_docs.jsonl",
+      "output_path": "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
+      "meta_path": "data/phase8_3/tokenizers/tokenizer_v3_15k.meta.json",
+      "shards_dir": "data/phase8_3/shards_v3_15k",
+      "preserves_legacy_tokenizer": "data/tokenizer_v3.json (vocab_size=4096) untouched"
+    },
+    "tokenizer_v2_30k": {
+      "tokenizer_id": "tokenizer_v2_30k",
+      "display_name": "Brainstine Tokenizer V2-30K (Leading-Space V4 Format)",
+      "tokenizer_class": "BrainstineTokenizerV4",
+      "format_version": 4,
+      "vocab_size": 30000,
+      "byte_fallback": true,
+      "min_pair_freq": 2,
+      "special_tokens": {
+        "<PAD>": 0,
+        "<UNK>": 1,
+        "<BOS>": 2,
+        "<EOS>": 3,
+        "[SYSTEM]": 4,
+        "[USER]": 5,
+        "[ASSISTANT]": 6,
+        "[END_TURN]": 7
+      },
+      "byte_fallback_range": [
+        8,
+        263
+      ],
+      "compatible_models": [
+        "brainstine_v2_comparable_20m",
+        "brainstine_v2_150m"
+      ],
+      "train_corpus_source": "data/phase8_2/dedup/train_docs.jsonl",
+      "val_corpus_source": "data/phase8_2/dedup/val_docs.jsonl",
+      "test_corpus_source": "data/phase8_2/dedup/test_docs.jsonl",
+      "output_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
+      "meta_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.meta.json",
+      "shards_dir": "data/phase8_3/shards_v2_30k",
+      "preserves_legacy_tokenizer": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json (vocab_size=16384) untouched"
+    }
+  },
+  "tokenizers_and_shards": {
+    "v3_4k": {
+      "tokenizer_id": "v3_4k",
+      "path": "data/corpus_phase10/tokenizer_v3.json",
+      "file_sha256": "bc1b6d05ea11f2f90e5ebc7fcffd2294221d61e3162eb4c30416cae8067f78d4",
+      "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "vocab_size": 4096,
+      "roundtrip_ok": true,
+      "actual_train_tokens": 34354689,
+      "actual_val_tokens": 583735,
+      "actual_test_tokens": 845890,
+      "immediate_train_target": 80000000,
+      "shortfall_vs_immediate_target": 45645311,
+      "shortfall_vs_1b_target": 965645311,
+      "shortfall_vs_50b_target": 49965645311
+    },
+    "v2_16k": {
+      "tokenizer_id": "v2_16k",
+      "path": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
+      "file_sha256": "60062bb9552e606ad013d8c5d85ffe61751302cdbfeeb84ab952105287b0856a",
+      "vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+      "vocab_size": 16384,
+      "roundtrip_ok": true,
+      "actual_train_tokens": 18730818,
+      "actual_val_tokens": 310411,
+      "actual_test_tokens": 463669,
+      "immediate_train_target": 80000000,
+      "shortfall_vs_immediate_target": 61269182,
+      "shortfall_vs_1b_target": 981269182,
+      "shortfall_vs_50b_target": 49981269182
+    },
+    "v3_15k": {
+      "tokenizer_id": "v3_15k",
+      "path": "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
+      "file_sha256": "39ebde122df65b19549600226a279e12a72fa6ce5be35f7c4e972e831fe5108b",
+      "vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
+      "vocab_size": 15000,
+      "roundtrip_ok": true,
+      "actual_train_tokens": 28723021,
+      "actual_val_tokens": 509554,
+      "actual_test_tokens": 738473,
+      "immediate_train_target": 60000000,
+      "shortfall_vs_immediate_target": 31276979,
+      "shortfall_vs_1b_target": 971276979,
+      "shortfall_vs_50b_target": 49971276979
+    },
+    "v2_30k": {
+      "tokenizer_id": "v2_30k",
+      "path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
+      "file_sha256": "e9c3334336b9f99e8f27f7bf9d86dc8dd9954063ee2519fbe021b4a314739a18",
+      "vocab_sha256": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5",
+      "vocab_size": 30000,
+      "roundtrip_ok": true,
+      "actual_train_tokens": 17033988,
+      "actual_val_tokens": 293954,
+      "actual_test_tokens": 431554,
+      "immediate_train_target": 40000000,
+      "shortfall_vs_immediate_target": 22966012,
+      "shortfall_vs_1b_target": 982966012,
+      "shortfall_vs_50b_target": 49982966012
+    }
+  },
+  "unique_corpus_splits": {
+    "train": {
+      "exists": true,
+      "path": "data/phase8_2/dedup/train_docs.jsonl",
+      "sha256": "38735ab7fcd5a7292cc5c2f33c582ea35459dd0c2203fcb02649a4ba0153d163",
+      "bytes": 79516072,
+      "docs": 7517,
+      "chars": 73885862,
+      "licenses": {
+        "CC-BY-SA-4.0": 4184,
+        "Public Domain": 1088,
+        "CC0-1.0": 621,
+        "Public-Domain": 1624
+      },
+      "domains": {
+        "general": 7517
+      }
+    },
+    "val": {
+      "exists": true,
+      "path": "data/phase8_2/dedup/val_docs.jsonl",
+      "sha256": "bb729aa21972b32fec5b7ca6d16bb51268ff4209390574cccac3728dcdb9feff",
+      "bytes": 1481462,
+      "docs": 199,
+      "chars": 1357179,
+      "licenses": {
+        "Public Domain": 10,
+        "CC0-1.0": 44,
+        "CC-BY-SA-4.0": 145
+      },
+      "domains": {
+        "general": 199
+      }
+    },
+    "test": {
+      "exists": true,
+      "path": "data/phase8_2/dedup/test_docs.jsonl",
+      "sha256": "4ab33fdba0c9f01f7d30b958a59265f5694e106110afce7bfde12c830ccfc7a5",
+      "bytes": 2032593,
+      "docs": 263,
+      "chars": 1847828,
+      "licenses": {
+        "Public Domain": 96,
+        "CC0-1.0": 13,
+        "CC-BY-SA-4.0": 154
+      },
+      "domains": {
+        "general": 263
+      }
+    },
+    "total_unique_docs": 7979,
+    "total_unique_chars": 77090869,
+    "leakage_checks": {
+      "train_val_id_overlap": 0,
+      "train_test_id_overlap": 0,
+      "val_test_id_overlap": 0,
+      "train_val_exact_text_hash_overlap": 0,
+      "train_test_exact_text_hash_overlap": 0,
+      "val_test_exact_text_hash_overlap": 0,
+      "leakage_free": true
+    }
+  },
+  "multimodal_dataset_summary": {
+    "images": 50,
+    "audio": 50,
+    "videos": 50,
+    "total_unique_media_samples": 150,
+    "decode_failures": 0,
+    "split_isolation": {
+      "train_unique_hashes": 105,
+      "val_unique_hashes": 29,
+      "test_unique_hashes": 16,
+      "cross_split_hash_overlap": 0,
+      "leakage_free": true
+    },
+    "targets_phase_consolidation": {
+      "images": 50,
+      "audio": 50,
+      "videos": 50
+    },
+    "shortfalls_vs_50_50_50": {
+      "images": 0,
+      "audio": 0,
+      "videos": 0
+    },
+    "counted_as_text_tokens": false
+  },
+  "knowledge_base": {
+    "exists": true,
+    "bytes": 7684096,
+    "documents": 255,
+    "chunks": 1788
+  },
+  "gpu_vram_estimates": {
+    "brainstine_v1_20m": {
+      "exact_params": 20025376,
+      "cpu_fp32_adamw_ram_gib": 0.298,
+      "estimates_bs1_mp": [
+        {
+          "seq_len": 512,
+          "batch_size": 1,
+          "gradient_checkpointing": false,
+          "mixed_precision": true,
+          "weights_gib": 0.037,
+          "grads_gib": 0.037,
+          "adamw_optimizer_gib": 0.224,
+          "logits_ce_gib": 0.057,
+          "activations_gib": 0.064,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 1.07,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        },
+        {
+          "seq_len": 1024,
+          "batch_size": 1,
+          "gradient_checkpointing": false,
+          "mixed_precision": true,
+          "weights_gib": 0.037,
+          "grads_gib": 0.037,
+          "adamw_optimizer_gib": 0.224,
+          "logits_ce_gib": 0.114,
+          "activations_gib": 0.129,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 1.191,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        },
+        {
+          "seq_len": 2048,
+          "batch_size": 1,
+          "gradient_checkpointing": false,
+          "mixed_precision": true,
+          "weights_gib": 0.037,
+          "grads_gib": 0.037,
+          "adamw_optimizer_gib": 0.224,
+          "logits_ce_gib": 0.229,
+          "activations_gib": 0.257,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 1.434,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        },
+        {
+          "seq_len": 3072,
+          "batch_size": 1,
+          "gradient_checkpointing": false,
+          "mixed_precision": true,
+          "weights_gib": 0.037,
+          "grads_gib": 0.037,
+          "adamw_optimizer_gib": 0.224,
+          "logits_ce_gib": 0.343,
+          "activations_gib": 0.386,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 1.677,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        }
+      ]
+    },
+    "brainstine_v2_comparable_20m": {
+      "exact_params": 20050240,
+      "cpu_fp32_adamw_ram_gib": 0.299,
+      "estimates_bs1_mp": [
+        {
+          "seq_len": 512,
+          "batch_size": 1,
+          "gradient_checkpointing": false,
+          "mixed_precision": true,
+          "weights_gib": 0.037,
+          "grads_gib": 0.037,
+          "adamw_optimizer_gib": 0.224,
+          "logits_ce_gib": 0.114,
+          "activations_gib": 0.04,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 1.103,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        },
+        {
+          "seq_len": 1024,
+          "batch_size": 1,
+          "gradient_checkpointing": false,
+          "mixed_precision": true,
+          "weights_gib": 0.037,
+          "grads_gib": 0.037,
+          "adamw_optimizer_gib": 0.224,
+          "logits_ce_gib": 0.229,
+          "activations_gib": 0.081,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 1.258,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        },
+        {
+          "seq_len": 2048,
+          "batch_size": 1,
+          "gradient_checkpointing": false,
+          "mixed_precision": true,
+          "weights_gib": 0.037,
+          "grads_gib": 0.037,
+          "adamw_optimizer_gib": 0.224,
+          "logits_ce_gib": 0.458,
+          "activations_gib": 0.161,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 1.568,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        },
+        {
+          "seq_len": 3072,
+          "batch_size": 1,
+          "gradient_checkpointing": false,
+          "mixed_precision": true,
+          "weights_gib": 0.037,
+          "grads_gib": 0.037,
+          "adamw_optimizer_gib": 0.224,
+          "logits_ce_gib": 0.687,
+          "activations_gib": 0.242,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 1.877,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        }
+      ]
+    },
+    "brainstine_v2_150m": {
+      "exact_params": 150093440,
+      "cpu_fp32_adamw_ram_gib": 2.237,
+      "estimates_bs1_mp": [
+        {
+          "seq_len": 512,
+          "batch_size": 1,
+          "gradient_checkpointing": true,
+          "mixed_precision": true,
+          "weights_gib": 0.28,
+          "grads_gib": 0.28,
+          "adamw_optimizer_gib": 1.677,
+          "logits_ce_gib": 0.114,
+          "activations_gib": 0.023,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 3.024,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        },
+        {
+          "seq_len": 1024,
+          "batch_size": 1,
+          "gradient_checkpointing": true,
+          "mixed_precision": true,
+          "weights_gib": 0.28,
+          "grads_gib": 0.28,
+          "adamw_optimizer_gib": 1.677,
+          "logits_ce_gib": 0.229,
+          "activations_gib": 0.046,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 3.161,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        },
+        {
+          "seq_len": 2048,
+          "batch_size": 1,
+          "gradient_checkpointing": true,
+          "mixed_precision": true,
+          "weights_gib": 0.28,
+          "grads_gib": 0.28,
+          "adamw_optimizer_gib": 1.677,
+          "logits_ce_gib": 0.458,
+          "activations_gib": 0.091,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 3.435,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        },
+        {
+          "seq_len": 3072,
+          "batch_size": 1,
+          "gradient_checkpointing": true,
+          "mixed_precision": true,
+          "weights_gib": 0.28,
+          "grads_gib": 0.28,
+          "adamw_optimizer_gib": 1.677,
+          "logits_ce_gib": 0.687,
+          "activations_gib": 0.137,
+          "cuda_overhead_gib": 0.65,
+          "total_estimated_gib": 3.71,
+          "fits_t4_15gib": true,
+          "fits_l4_24gib": true,
+          "fits_a100_40gib": true,
+          "fits_a100_80gib": true
+        }
+      ]
+    }
+  },
+  "training_pipelines": {
+    "stage_a": {
+      "script": "training/final_pretraining.py",
+      "status": "COMPLETE",
+      "validated_on_cpu_20m_smoke": true
+    },
+    "stage_b": {
+      "script": "training/continued_pretraining.py",
+      "status": "COMPLETE",
+      "distinct_from_instruction_tuning": true,
+      "preserves_stage_a": true
+    },
+    "cpu_20m_stage_runs": {
+      "v1_20m_stage_a_fresh": {
+        "schema_version": "brainstine_stage_a_summary_v1",
+        "training_stage": "stage_a_base_pretraining",
+        "generated_at_utc": "2026-12-26T13:35:56.511141+00:00",
+        "model_id": "brainstine_v1_20m",
+        "model_family": "v1",
+        "num_parameters": 20025376,
+        "run_mode": "fresh",
+        "continuation_type": "fresh_random_init",
+        "device": "cpu",
+        "precision": "none",
+        "seq_len": 64,
+        "batch_size": 1,
+        "grad_accum_steps": 2,
+        "start_step": 0,
+        "end_step": 4,
+        "tokens_seen_total": 512,
+        "tokens_per_sec": 161.82,
+        "elapsed_seconds": 3.164,
+        "peak_rss_mib": 1014.27,
+        "init_val": {
+          "loss": 9.794168,
+          "perplexity": 17928.8696,
+          "batches": 2
+        },
+        "final_val": {
+          "loss": 7.046562,
+          "perplexity": 1148.902,
+          "batches": 2
+        },
+        "best_val_loss": 7.046562,
+        "latest_checkpoint": "/tmp/brainstine_ckpts/v1_20m_stage_a/brainstine_v1_20m_stage_a_latest.pt",
+        "best_checkpoint": "/tmp/brainstine_ckpts/v1_20m_stage_a/brainstine_v1_20m_stage_a_latest.pt",
+        "tokenizer_id": "tokenizer_v3_15k",
+        "tokenizer_vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
+        "external_ai_apis_used": false,
+        "history_tail": [
+          {
+            "stage": "stage_a",
+            "step": 1,
+            "tokens_seen": 128,
+            "train_loss": 9.815718,
+            "grad_norm": 41.6159,
+            "lr": 0.0003
+          },
+          {
+            "stage": "stage_a",
+            "step": 2,
+            "tokens_seen": 256,
+            "train_loss": 8.397213,
+            "grad_norm": 15.9479,
+            "lr": 0.0003
+          },
+          {
+            "stage": "stage_a",
+            "step": 3,
+            "tokens_seen": 384,
+            "train_loss": 8.080742,
+            "grad_norm": 6.2984,
+            "lr": 0.000165
+          },
+          {
+            "stage": "stage_a",
+            "step": 4,
+            "tokens_seen": 512,
+            "train_loss": 7.135669,
+            "grad_norm": 7.7373,
+            "lr": 2.9999999999999997e-05,
+            "val_loss": 7.046562,
+            "val_perplexity": 1148.902
+          }
+        ]
+      },
+      "v1_20m_stage_a_resume": {
+        "schema_version": "brainstine_stage_a_summary_v1",
+        "training_stage": "stage_a_base_pretraining",
+        "generated_at_utc": "2026-12-26T13:36:09.650174+00:00",
+        "model_id": "brainstine_v1_20m",
+        "model_family": "v1",
+        "num_parameters": 20025376,
+        "run_mode": "resume",
+        "continuation_type": "exact_continuation",
+        "device": "cpu",
+        "precision": "none",
+        "seq_len": 64,
+        "batch_size": 1,
+        "grad_accum_steps": 2,
+        "start_step": 4,
+        "end_step": 8,
+        "tokens_seen_total": 1024,
+        "tokens_per_sec": 179.15,
+        "elapsed_seconds": 2.858,
+        "peak_rss_mib": 1036.98,
+        "init_val": {
+          "loss": 7.046562,
+          "perplexity": 1148.902,
+          "batches": 2
+        },
+        "final_val": {
+          "loss": 6.867758,
+          "perplexity": 960.7919,
+          "batches": 2
+        },
+        "best_val_loss": 6.867758,
+        "latest_checkpoint": "/tmp/brainstine_ckpts/v1_20m_stage_a/brainstine_v1_20m_stage_a_latest.pt",
+        "best_checkpoint": "/tmp/brainstine_ckpts/v1_20m_stage_a/brainstine_v1_20m_stage_a_latest.pt",
+        "tokenizer_id": "tokenizer_v3_15k",
+        "tokenizer_vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
+        "external_ai_apis_used": false,
+        "history_tail": [
+          {
+            "stage": "stage_a",
+            "step": 5,
+            "tokens_seen": 640,
+            "train_loss": 6.996452,
+            "grad_norm": 7.4774,
+            "lr": 0.000165
+          },
+          {
+            "stage": "stage_a",
+            "step": 6,
+            "tokens_seen": 768,
+            "train_loss": 7.330804,
+            "grad_norm": 6.0628,
+            "lr": 9.750000000000003e-05
+          },
+          {
+            "stage": "stage_a",
+            "step": 7,
+            "tokens_seen": 896,
+            "train_loss": 7.552676,
+            "grad_norm": 5.1077,
+            "lr": 4.808657048910077e-05
+          },
+          {
+            "stage": "stage_a",
+            "step": 8,
+            "tokens_seen": 1024,
+            "train_loss": 6.771846,
+            "grad_norm": 7.1397,
+            "lr": 2.9999999999999997e-05,
+            "val_loss": 6.867758,
+            "val_perplexity": 960.7919
+          }
+        ]
+      },
+      "v1_20m_stage_b": {
+        "schema_version": "brainstine_stage_b_summary_v1",
+        "training_stage": "stage_b_continued_pretraining",
+        "not_instruction_tuning": true,
+        "generated_at_utc": "2026-12-26T13:36:23.073565+00:00",
+        "model_id": "brainstine_v1_20m",
+        "model_family": "v1",
+        "num_parameters": 20025376,
+        "parent_stage_a_checkpoint": "/tmp/brainstine_ckpts/v1_20m_stage_a/brainstine_v1_20m_stage_a_latest.pt",
+        "parent_stage_a_sha256": "ceb299eda7d8403d18c3397b6e1638d3db9dbf860945686005d90d506c5e49fd",
+        "stage_a_preserved_intact": true,
+        "device": "cpu",
+        "precision": "none",
+        "base_step": 8,
+        "end_step": 12,
+        "tokens_seen_total": 1536,
+        "stage_b_tokens_processed": 512,
+        "elapsed_seconds": 2.901,
+        "peak_rss_mib": 1034.13,
+        "init_val": {
+          "loss": 6.867758,
+          "perplexity": 960.7919,
+          "batches": 2
+        },
+        "final_val": {
+          "loss": 6.805932,
+          "perplexity": 903.1888,
+          "batches": 2
+        },
+        "best_val_loss": 6.805932,
+        "latest_checkpoint": "/tmp/brainstine_ckpts/v1_20m_stage_b/brainstine_v1_20m_stage_b_latest.pt",
+        "best_checkpoint": "/tmp/brainstine_ckpts/v1_20m_stage_b/brainstine_v1_20m_stage_b_latest.pt",
+        "external_ai_apis_used": false,
+        "history_tail": [
+          {
+            "stage": "stage_b_continued_pretraining",
+            "local_step": 1,
+            "global_step": 9,
+            "tokens_seen": 1152,
+            "train_loss": 6.837828,
+            "grad_norm": 7.1363,
+            "lr": 0.0001
+          },
+          {
+            "stage": "stage_b_continued_pretraining",
+            "local_step": 2,
+            "global_step": 10,
+            "tokens_seen": 1280,
+            "train_loss": 6.943217,
+            "grad_norm": 6.87,
+            "lr": 7.75e-05
+          },
+          {
+            "stage": "stage_b_continued_pretraining",
+            "local_step": 3,
+            "global_step": 11,
+            "tokens_seen": 1408,
+            "train_loss": 7.627999,
+            "grad_norm": 5.1653,
+            "lr": 3.250000000000001e-05
+          },
+          {
+            "stage": "stage_b_continued_pretraining",
+            "local_step": 4,
+            "global_step": 12,
+            "tokens_seen": 1536,
+            "train_loss": 7.418664,
+            "grad_norm": 5.6549,
+            "lr": 1e-05,
+            "val_loss": 6.805932,
+            "val_perplexity": 903.1888
+          }
+        ]
+      },
+      "v2_comp_20m_stage_a_fresh": {
+        "schema_version": "brainstine_stage_a_summary_v1",
+        "training_stage": "stage_a_base_pretraining",
+        "generated_at_utc": "2026-12-26T13:36:52.376077+00:00",
+        "model_id": "brainstine_v2_comparable_20m",
+        "model_family": "v2",
+        "num_parameters": 20050240,
+        "run_mode": "fresh",
+        "continuation_type": "fresh_random_init",
+        "device": "cpu",
+        "precision": "none",
+        "seq_len": 64,
+        "batch_size": 1,
+        "grad_accum_steps": 2,
+        "start_step": 0,
+        "end_step": 4,
+        "tokens_seen_total": 512,
+        "tokens_per_sec": 130.48,
+        "elapsed_seconds": 3.924,
+        "peak_rss_mib": 960.14,
+        "init_val": {
+          "loss": 10.397192,
+          "perplexity": 32767.5009,
+          "batches": 2
+        },
+        "final_val": {
+          "loss": 10.093346,
+          "perplexity": 24181.5601,
+          "batches": 2
+        },
+        "best_val_loss": 10.093346,
+        "latest_checkpoint": "/tmp/brainstine_ckpts/v2_comp_20m_stage_a/brainstine_v2_comparable_20m_stage_a_latest.pt",
+        "best_checkpoint": "/tmp/brainstine_ckpts/v2_comp_20m_stage_a/brainstine_v2_comparable_20m_stage_a_latest.pt",
+        "tokenizer_id": "tokenizer_v2_30k",
+        "tokenizer_vocab_sha256": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5",
+        "external_ai_apis_used": false,
+        "history_tail": [
+          {
+            "stage": "stage_a",
+            "step": 1,
+            "tokens_seen": 128,
+            "train_loss": 10.373886,
+            "grad_norm": 15.3613,
+            "lr": 0.0003
+          },
+          {
+            "stage": "stage_a",
+            "step": 2,
+            "tokens_seen": 256,
+            "train_loss": 10.294398,
+            "grad_norm": 18.491,
+            "lr": 0.0003
+          },
+          {
+            "stage": "stage_a",
+            "step": 3,
+            "tokens_seen": 384,
+            "train_loss": 10.468869,
+            "grad_norm": 20.0306,
+            "lr": 0.000165
+          },
+          {
+            "stage": "stage_a",
+            "step": 4,
+            "tokens_seen": 512,
+            "train_loss": 10.334569,
+            "grad_norm": 36.4139,
+            "lr": 2.9999999999999997e-05,
+            "val_loss": 10.093346,
+            "val_perplexity": 24181.5601
+          }
+        ]
+      },
+      "v2_comp_20m_stage_a_resume": {
+        "schema_version": "brainstine_stage_a_summary_v1",
+        "training_stage": "stage_a_base_pretraining",
+        "generated_at_utc": "2026-12-26T13:37:06.858937+00:00",
+        "model_id": "brainstine_v2_comparable_20m",
+        "model_family": "v2",
+        "num_parameters": 20050240,
+        "run_mode": "resume",
+        "continuation_type": "exact_continuation",
+        "device": "cpu",
+        "precision": "none",
+        "seq_len": 64,
+        "batch_size": 1,
+        "grad_accum_steps": 2,
+        "start_step": 4,
+        "end_step": 8,
+        "tokens_seen_total": 1024,
+        "tokens_per_sec": 129.65,
+        "elapsed_seconds": 3.949,
+        "peak_rss_mib": 968.5,
+        "init_val": {
+          "loss": 10.093346,
+          "perplexity": 24181.5601,
+          "batches": 2
+        },
+        "final_val": {
+          "loss": 10.014281,
+          "perplexity": 22343.2887,
+          "batches": 2
+        },
+        "best_val_loss": 10.014281,
+        "latest_checkpoint": "/tmp/brainstine_ckpts/v2_comp_20m_stage_a/brainstine_v2_comparable_20m_stage_a_latest.pt",
+        "best_checkpoint": "/tmp/brainstine_ckpts/v2_comp_20m_stage_a/brainstine_v2_comparable_20m_stage_a_latest.pt",
+        "tokenizer_id": "tokenizer_v2_30k",
+        "tokenizer_vocab_sha256": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5",
+        "external_ai_apis_used": false,
+        "history_tail": [
+          {
+            "stage": "stage_a",
+            "step": 5,
+            "tokens_seen": 640,
+            "train_loss": 9.555218,
+            "grad_norm": 5.2928,
+            "lr": 0.000165
+          },
+          {
+            "stage": "stage_a",
+            "step": 6,
+            "tokens_seen": 768,
+            "train_loss": 9.606227,
+            "grad_norm": 6.0876,
+            "lr": 9.750000000000003e-05
+          },
+          {
+            "stage": "stage_a",
+            "step": 7,
+            "tokens_seen": 896,
+            "train_loss": 9.839694,
+            "grad_norm": 5.1401,
+            "lr": 4.808657048910077e-05
+          },
+          {
+            "stage": "stage_a",
+            "step": 8,
+            "tokens_seen": 1024,
+            "train_loss": 9.761433,
+            "grad_norm": 4.2374,
+            "lr": 2.9999999999999997e-05,
+            "val_loss": 10.014281,
+            "val_perplexity": 22343.2887
+          }
+        ]
+      },
+      "v2_comp_20m_stage_b": {
+        "schema_version": "brainstine_stage_b_summary_v1",
+        "training_stage": "stage_b_continued_pretraining",
+        "not_instruction_tuning": true,
+        "generated_at_utc": "2026-12-26T13:37:25.392637+00:00",
+        "model_id": "brainstine_v2_comparable_20m",
+        "model_family": "v2",
+        "num_parameters": 20050240,
+        "parent_stage_a_checkpoint": "/tmp/brainstine_ckpts/v2_comp_20m_stage_a/brainstine_v2_comparable_20m_stage_a_latest.pt",
+        "parent_stage_a_sha256": "40c79af3d6a330eb1da00980579d190bf1fc716a1597db57e4416b464d6ca98d",
+        "stage_a_preserved_intact": true,
+        "device": "cpu",
+        "precision": "none",
+        "base_step": 8,
+        "end_step": 12,
+        "tokens_seen_total": 1536,
+        "stage_b_tokens_processed": 512,
+        "elapsed_seconds": 4.091,
+        "peak_rss_mib": 968.12,
+        "init_val": {
+          "loss": 10.014281,
+          "perplexity": 22343.2887,
+          "batches": 2
+        },
+        "final_val": {
+          "loss": 9.937986,
+          "perplexity": 20702.0162,
+          "batches": 2
+        },
+        "best_val_loss": 9.937986,
+        "latest_checkpoint": "/tmp/brainstine_ckpts/v2_comp_20m_stage_b/brainstine_v2_comparable_20m_stage_b_latest.pt",
+        "best_checkpoint": "/tmp/brainstine_ckpts/v2_comp_20m_stage_b/brainstine_v2_comparable_20m_stage_b_latest.pt",
+        "external_ai_apis_used": false,
+        "history_tail": [
+          {
+            "stage": "stage_b_continued_pretraining",
+            "local_step": 1,
+            "global_step": 9,
+            "tokens_seen": 1152,
+            "train_loss": 10.027921,
+            "grad_norm": 23.3859,
+            "lr": 0.0001
+          },
+          {
+            "stage": "stage_b_continued_pretraining",
+            "local_step": 2,
+            "global_step": 10,
+            "tokens_seen": 1280,
+            "train_loss": 9.799759,
+            "grad_norm": 15.9071,
+            "lr": 7.75e-05
+          },
+          {
+            "stage": "stage_b_continued_pretraining",
+            "local_step": 3,
+            "global_step": 11,
+            "tokens_seen": 1408,
+            "train_loss": 9.877913,
+            "grad_norm": 12.2159,
+            "lr": 3.250000000000001e-05
+          },
+          {
+            "stage": "stage_b_continued_pretraining",
+            "local_step": 4,
+            "global_step": 12,
+            "tokens_seen": 1536,
+            "train_loss": 10.219988,
+            "grad_norm": 43.0787,
+            "lr": 1e-05,
+            "val_loss": 9.937986,
+            "val_perplexity": 20702.0162
+          }
+        ]
+      }
+    },
+    "gpu_sustained_training": {
+      "status": "NOT TESTED",
+      "reason": "No CUDA GPU on container host (CPU-only; requires Colab GPU runtime)."
+    }
+  },
+  "capability_evaluation_3_condition": {
+    "schema_version": "brainstine_3condition_11capability_eval_v2",
+    "domains_count": 11,
+    "condition_a_neural_alone": {
+      "v1_step80": {
+        "global_step": 80,
+        "tokens_seen": 20480,
+        "passed": "0/11",
+        "overall_score_pct": 0.0
+      },
+      "v2_comp_step80": {
+        "global_step": 80,
+        "tokens_seen": 20480,
+        "passed": "0/11",
+        "overall_score_pct": 0.0
+      }
+    },
+    "condition_b_kb_alone": {
+      "passed": "8/11",
+      "overall_score_pct": 72.73
+    },
+    "condition_c_hybrid_with_quality_gate": {
+      "passed": "11/11",
+      "overall_score_pct": 100.0,
+      "raw_garbled_neural_outputs_blocked": 11
+    }
+  },
+  "colab_drive_storage_estimates_gb": {
+    "brainstine_v1_20m_single_ckpt_fp32_adamw_gb": 0.24,
+    "brainstine_v2_comparable_20m_single_ckpt_fp32_adamw_gb": 0.24,
+    "brainstine_v2_150m_single_ckpt_fp32_adamw_gb": 1.8,
+    "recommended_drive_free_space_gb": 10.0
+  }
+}

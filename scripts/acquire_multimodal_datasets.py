@@ -48,7 +48,7 @@ from brainstine.multimodal_data import (
 )
 
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
-USER_AGENT = "BrainstineModelLab/2.1 (https://example.org; research@brainstine.local)"
+USER_AGENT = "BrainstineModelLab/2.2 (https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab; research@brainstine.local)"
 DEFAULT_DATA_DIR = ROOT / "data" / "multimodal_datasets_v1"
 
 IMAGE_CATEGORIES = [
@@ -60,20 +60,26 @@ IMAGE_CATEGORIES = [
     ("Category:Geological_diagrams", "earth_science"),
     ("Category:Mathematical_diagrams", "mathematics"),
     ("Category:Architecture_diagrams", "design"),
+    ("Category:Computer_science_diagrams", "computer_science"),
 ]
 
 AUDIO_CATEGORIES = [
-    ("Category:Spoken_Wikipedia_-_English", "speech_transcripts"),
+    ("Category:Audio_files_in_English", "speech_transcripts"),
+    ("Category:British_English_pronunciation", "speech_transcripts"),
+    ("Category:Sound_effects", "audio"),
     ("Category:Audio_files_of_classical_music", "music"),
-    ("Category:Nature_sounds", "audio"),
     ("Category:Musical_instrument_audio_files", "music"),
+    ("Category:Nature_sounds", "audio"),
 ]
 
 VIDEO_CATEGORIES = [
-    ("Category:NASA_videos", "astronomy"),
+    ("Category:Videos_of_science", "research_methodology"),
+    ("Category:Videos_of_astronomy", "astronomy"),
+    ("Category:WebM_videos", "everyday_science"),
     ("Category:Time-lapse_videos", "everyday_science"),
-    ("Category:Physics_videos", "physics"),
-    ("Category:Animations_of_science", "research_methodology"),
+    ("Category:Animations_of_physics", "physics"),
+    ("Category:Animations_of_biology", "biology"),
+    ("Category:NASA_videos", "astronomy"),
 ]
 
 _LAST_REQ_TS = 0.0
@@ -281,6 +287,43 @@ def acquire_multimodal_datasets(
     seen_file_sha: Set[str] = set()
     rejected = 0
 
+    # Pre-seed already existing media on disk so acquisition never duplicates existing assets
+    for prev_jf in sorted(out_dir.rglob("*.jsonl")):
+        for line in prev_jf.read_text(encoding="utf-8", errors="replace").splitlines():
+            if not line.strip():
+                continue
+            try:
+                prev_obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            psha = str(prev_obj.get("sha256") or prev_obj.get("content_sha256") or "")
+            if psha:
+                seen_file_sha.add(psha)
+            pdh = prev_obj.get("dhash64")
+            if isinstance(pdh, int):
+                seen_img_dhash.append(pdh)
+    for existing_p in sorted(out_dir.rglob("*")):
+        if not existing_p.is_file() or "frames" in existing_p.parts or existing_p.name.startswith("tmp_"):
+            continue
+        if existing_p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".wav", ".ogg", ".mp3", ".flac", ".mp4", ".webm", ".ogv"):
+            seen_file_sha.add(hashlib.sha256(existing_p.read_bytes()).hexdigest())
+            if existing_p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+                try:
+                    with Image.open(existing_p) as ex_im:
+                        seen_img_dhash.append(_dhash64(ex_im.convert("RGB")))
+                except Exception:
+                    pass
+    if (splits_dir).is_dir():
+        for sj in sorted(splits_dir.glob("*.jsonl")):
+            for line in sj.read_text(encoding="utf-8", errors="replace").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                    jsonl_records[sj.stem].append(row)
+                except json.JSONDecodeError:
+                    continue
+
     # =========================================================================
     # 1. IMAGES + IMAGE-TEXT PAIRS
     # =========================================================================
@@ -288,7 +331,7 @@ def acquire_multimodal_datasets(
     for cat, domain in IMAGE_CATEGORIES:
         if img_count >= target_images:
             break
-        files = _list_commons_files(cat, limit=25)
+        files = _list_commons_files(cat, limit=30)
         for off in range(0, len(files), 10):
             if img_count >= target_images:
                 break
@@ -388,7 +431,7 @@ def acquire_multimodal_datasets(
     for cat, sub_mod in AUDIO_CATEGORIES:
         if aud_count >= target_audio:
             break
-        files = _list_commons_files(cat, limit=25)
+        files = _list_commons_files(cat, limit=70)
         for off in range(0, len(files), 10):
             if aud_count >= target_audio:
                 break
@@ -428,7 +471,7 @@ def acquire_multimodal_datasets(
                         pcm = np.frombuffer(wf.readframes(nframes), dtype=np.int16).astype(np.float32) / 32768.0
                     dur = float(nframes) / float(max(1, sr))
                     rms = float(np.sqrt(np.mean(pcm ** 2))) if len(pcm) > 0 else 0.0
-                    if dur < 1.0 or rms < 1e-4:
+                    if dur < 0.35 or rms < 1e-4:
                         wav_path.unlink(missing_ok=True)
                         tmp_in.unlink(missing_ok=True)
                         rejected += 1
@@ -496,7 +539,7 @@ def acquire_multimodal_datasets(
     for cat, domain in VIDEO_CATEGORIES:
         if vid_count >= target_videos:
             break
-        files = _list_commons_files(cat, limit=25)
+        files = _list_commons_files(cat, limit=70)
         for off in range(0, len(files), 10):
             if vid_count >= target_videos:
                 break
@@ -504,13 +547,13 @@ def acquire_multimodal_datasets(
             for info in infos:
                 if vid_count >= target_videos:
                     break
-                if info["size"] > 5_500_000 or not info["orig_url"].startswith("https://"):
+                if info["size"] > 8_500_000 or not info["orig_url"].startswith("https://"):
                     continue
                 mime = info["mime"].lower()
                 if not any(x in mime for x in ("video", "webm", "ogg", "mp4")):
                     continue
                 try:
-                    raw = _http_get_bytes(info["orig_url"], max_bytes=5_500_000)
+                    raw = _http_get_bytes(info["orig_url"], max_bytes=8_500_000)
                 except Exception:
                     rejected += 1
                     continue

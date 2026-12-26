@@ -48,7 +48,7 @@ PHASE19_MANIFEST = PHASE19_DIR / "shards" / "manifest.json"
 PHASE19_LEDGER = PHASE19_DIR / "shards" / ".dedup_ledger.sqlite"
 DEFAULT_OUT_DIR = ROOT / "data" / "corpus_1b_v1"
 DEFAULT_TOK_PATH = ROOT / "data" / "corpus_phase10" / "tokenizer_v3.json"
-USER_AGENT = "BrainstineModelLab/2.0 (https://example.org; research@brainstine.local)"
+USER_AGENT = "BrainstineModelLab/2.2 (https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab; research@brainstine.local)"
 
 # High-value educational categories spanning STEM, programming, engineering, humanities,
 # economics, logic/reasoning, language, history, geography, literature, and general knowledge.

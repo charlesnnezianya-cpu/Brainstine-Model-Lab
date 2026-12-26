@@ -1,0 +1,60 @@
+{
+  "schema_version": "brainstine_v3_15k_meta_v1",
+  "created_at_utc": "2026-12-25T15:27:56.214675+00:00",
+  "tokenizer_id": "tokenizer_v3_15k",
+  "artifact_path": "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
+  "artifact_sha256": "39ebde122df65b19549600226a279e12a72fa6ce5be35f7c4e972e831fe5108b",
+  "artifact_bytes": 844408,
+  "vocab_size": 15000,
+  "target_vocab_size": 15000,
+  "learned_merges": 14342,
+  "special_tokens": {
+    "<PAD>": 0,
+    "<UNK>": 1,
+    "<BOS>": 2,
+    "<EOS>": 3,
+    "[SYSTEM]": 4,
+    "[USER]": 5,
+    "[ASSISTANT]": 6,
+    "[END_TURN]": 7
+  },
+  "byte_fallback": true,
+  "vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
+  "train_split_only_verified": true,
+  "training_docs_sampled": 2000,
+  "training_chars_sampled": 8969457,
+  "bpe_train_seconds": 10.82,
+  "shard_encode_seconds": 27.72,
+  "reload_verified": true,
+  "roundtrip_verification": {
+    "all_passed": true,
+    "total_cases": 13,
+    "passed_cases": 13,
+    "special_tags_preserved_when_skip_false": true,
+    "failures": [],
+    "total_tokens": 445,
+    "total_chars": 668,
+    "chars_per_token": 1.5011,
+    "byte_fallback_tokens_used": 77,
+    "vocab_size": 15000,
+    "vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553"
+  },
+  "shards_dir": "data/phase8_3/shards_v3_15k",
+  "shard_summary": {
+    "train": {
+      "num_documents": 5833,
+      "total_tokens": 23607047,
+      "num_shards": 12
+    },
+    "val": {
+      "num_documents": 199,
+      "total_tokens": 509554,
+      "num_shards": 1
+    },
+    "test": {
+      "num_documents": 263,
+      "total_tokens": 738473,
+      "num_shards": 1
+    }
+  }
+}

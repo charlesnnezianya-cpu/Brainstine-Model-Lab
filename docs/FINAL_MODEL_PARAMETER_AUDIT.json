@@ -1,0 +1,261 @@
+{
+  "schema_version": "brainstine_model_parameter_audit_v1",
+  "generated_at_utc": "2026-12-26T13:34:58.009170+00:00",
+  "all_analytical_match_meta": true,
+  "models": {
+    "brainstine_v1_starter": {
+      "model_id": "brainstine_v1_starter",
+      "display_name": "Brainstine V1 Starter (Preserved Baseline)",
+      "model_family": "v1",
+      "architecture_class": "BrainstineLM",
+      "target_parameters": 5853184,
+      "analytical_parameters": 5853184,
+      "meta_instantiated_unique_parameters": 5853184,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 101,
+      "delta_vs_target": 0,
+      "delta_pct_vs_target": 0.0,
+      "dimensions": {
+        "n_layers": 6,
+        "n_heads": 8,
+        "n_kv_heads": 8,
+        "d_model": 256,
+        "d_head": 32,
+        "d_ff": 1024,
+        "vocab_size": 4096,
+        "context_length": 256,
+        "pos_encoding": "learned",
+        "norm": "LayerNorm",
+        "ffn_type": "gelu",
+        "bias": true,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 1048576,
+        "positional_embeddings": 65536,
+        "per_block_params": 789760,
+        "all_transformer_blocks": 4738560,
+        "final_norm": 512,
+        "lm_head_untied": 0,
+        "non_embedding_params": 4739072
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 22.33,
+        "weights_bf16_mib": 11.16,
+        "static_adamw_state_gib": 0.087,
+        "amp_static_plus_opt_gib": 0.087
+      }
+    },
+    "brainstine_v2_comparable_starter": {
+      "model_id": "brainstine_v2_comparable_starter",
+      "display_name": "Brainstine V2-Comparable Starter (Preserved)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 5770496,
+      "analytical_parameters": 5770496,
+      "meta_instantiated_unique_parameters": 5770496,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 57,
+      "delta_vs_target": 0,
+      "delta_pct_vs_target": 0.0,
+      "dimensions": {
+        "n_layers": 6,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_model": 256,
+        "d_head": 32,
+        "d_ff": 768,
+        "vocab_size": 4096,
+        "context_length": 256,
+        "pos_encoding": "RoPE",
+        "norm": "RMSNorm",
+        "ffn_type": "swiglu",
+        "bias": false,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 1048576,
+        "positional_embeddings": 0,
+        "per_block_params": 786944,
+        "all_transformer_blocks": 4721664,
+        "final_norm": 256,
+        "lm_head_untied": 0,
+        "non_embedding_params": 4721920
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 22.01,
+        "weights_bf16_mib": 11.01,
+        "bf16_bs1_grad_ckpt_est_gib": null
+      }
+    },
+    "brainstine_v2_100m": {
+      "model_id": "brainstine_v2_100m",
+      "display_name": "Brainstine V2-100M (Preserved Phase 8.2)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 100000000,
+      "analytical_parameters": 99306240,
+      "meta_instantiated_unique_parameters": 99306240,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 111,
+      "delta_vs_target": -693760,
+      "delta_pct_vs_target": -0.694,
+      "dimensions": {
+        "n_layers": 12,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_model": 768,
+        "d_head": 96,
+        "d_ff": 2368,
+        "vocab_size": 16384,
+        "context_length": 2048,
+        "pos_encoding": "RoPE",
+        "norm": "RMSNorm",
+        "ffn_type": "swiglu",
+        "bias": false,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 12582912,
+        "positional_embeddings": 0,
+        "per_block_params": 7226880,
+        "all_transformer_blocks": 86722560,
+        "final_norm": 768,
+        "lm_head_untied": 0,
+        "non_embedding_params": 86723328
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 378.82,
+        "weights_bf16_mib": 189.41,
+        "bf16_bs1_grad_ckpt_est_gib": null
+      }
+    },
+    "brainstine_v1_20m": {
+      "model_id": "brainstine_v1_20m",
+      "display_name": "Brainstine V1 Expanded (20.03M)",
+      "model_family": "v1",
+      "architecture_class": "BrainstineLM",
+      "target_parameters": 20000000,
+      "analytical_parameters": 20025376,
+      "meta_instantiated_unique_parameters": 20025376,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 197,
+      "delta_vs_target": 25376,
+      "delta_pct_vs_target": 0.127,
+      "dimensions": {
+        "n_layers": 12,
+        "n_heads": 10,
+        "n_kv_heads": 10,
+        "d_model": 320,
+        "d_head": 32,
+        "d_ff": 1208,
+        "vocab_size": 15000,
+        "context_length": 3072,
+        "pos_encoding": "learned",
+        "norm": "LayerNorm",
+        "ffn_type": "gelu",
+        "bias": true,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 4800000,
+        "positional_embeddings": 983040,
+        "per_block_params": 1186808,
+        "all_transformer_blocks": 14241696,
+        "final_norm": 640,
+        "lm_head_untied": 0,
+        "non_embedding_params": 14242336
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 76.39,
+        "weights_bf16_mib": 38.2,
+        "static_adamw_state_gib": 0.298,
+        "amp_static_plus_opt_gib": 0.298
+      }
+    },
+    "brainstine_v2_comparable_20m": {
+      "model_id": "brainstine_v2_comparable_20m",
+      "display_name": "Brainstine V2-Comparable Expanded (20.05M)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 20000000,
+      "analytical_parameters": 20050240,
+      "meta_instantiated_unique_parameters": 20050240,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 75,
+      "delta_vs_target": 50240,
+      "delta_pct_vs_target": 0.251,
+      "dimensions": {
+        "n_layers": 8,
+        "n_heads": 10,
+        "n_kv_heads": 5,
+        "d_model": 320,
+        "d_head": 32,
+        "d_ff": 1040,
+        "vocab_size": 30000,
+        "context_length": 3072,
+        "pos_encoding": "RoPE",
+        "norm": "RMSNorm",
+        "ffn_type": "swiglu",
+        "bias": false,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 9600000,
+        "positional_embeddings": 0,
+        "per_block_params": 1306240,
+        "all_transformer_blocks": 10449920,
+        "final_norm": 320,
+        "lm_head_untied": 0,
+        "non_embedding_params": 10450240
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 76.49,
+        "weights_bf16_mib": 38.24,
+        "bf16_bs1_grad_ckpt_est_gib": null
+      }
+    },
+    "brainstine_v2_150m": {
+      "model_id": "brainstine_v2_150m",
+      "display_name": "Brainstine V2 Expanded (150.09M)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 150000000,
+      "analytical_parameters": 150093440,
+      "meta_instantiated_unique_parameters": 150093440,
+      "exact_match_analytical_vs_meta": true,
+      "tensor_count": 183,
+      "delta_vs_target": 93440,
+      "delta_pct_vs_target": 0.062,
+      "dimensions": {
+        "n_layers": 20,
+        "n_heads": 20,
+        "n_kv_heads": 10,
+        "d_model": 640,
+        "d_head": 32,
+        "d_ff": 2768,
+        "vocab_size": 30000,
+        "context_length": 3072,
+        "pos_encoding": "RoPE",
+        "norm": "RMSNorm",
+        "ffn_type": "swiglu",
+        "bias": false,
+        "tie_weights": true
+      },
+      "component_breakdown": {
+        "token_embeddings": 19200000,
+        "positional_embeddings": 0,
+        "per_block_params": 6544640,
+        "all_transformer_blocks": 130892800,
+        "final_norm": 640,
+        "lm_head_untied": 0,
+        "non_embedding_params": 130893440
+      },
+      "memory_estimates": {
+        "weights_fp32_mib": 572.56,
+        "weights_bf16_mib": 286.28,
+        "bf16_bs1_grad_ckpt_est_gib": null
+      }
+    }
+  }
+}

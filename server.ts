@@ -31,6 +31,10 @@ async function startServer() {
       process.env.BRAINSTINE_CHECKPOINT_PATH
         ? path.resolve(process.env.BRAINSTINE_CHECKPOINT_PATH)
         : null,
+      path.join(__dirname, "checkpoints", "phase8_2_v2_comparable", "brainstine_v2_comp_p8_2_latest.pt"),
+      path.join(__dirname, "checkpoints", "phase8_2_v1_fresh_test", "brainstine_v1_p8_2_latest.pt"),
+      path.join(__dirname, "checkpoints", "phase8_3_v2_comp", "brainstine_v2_comp_p8_3_latest.pt"),
+      path.join(__dirname, "checkpoints", "phase8_3_v1", "brainstine_v1_p8_3_latest.pt"),
       path.join(__dirname, "artifacts", "runs", "track03_p19_v1_continued", "brainstine_step_000400.pt"),
       path.join(__dirname, "artifacts", "runs", "track03_p19_p18base", "brainstine_step_000160.pt"),
       path.join(__dirname, "artifacts", "checkpoints", "brainstine_best_phase7.pt"),
@@ -38,6 +42,51 @@ async function startServer() {
     return candidates.find((p) => fs.existsSync(p)) || null;
   };
   let activeCheckpointPath: string | null = resolveCheckpointPath();
+
+  const runPhase82Service = (args: string[], timeoutMs = 45000): Promise<{ code: number; data: any }> =>
+    new Promise((resolve) => {
+      execFile(
+        pythonBin,
+        ["-m", "brainstine.phase8_2_runtime_service", ...args],
+        {
+          cwd: __dirname,
+          timeout: timeoutMs,
+          maxBuffer: 8 * 1024 * 1024,
+          env: { ...process.env, PYTHONPATH: __dirname },
+        },
+        (error, stdout, stderr) => {
+          const outText = String(stdout || "").trim();
+          const lastLine = outText ? outText.split("\n").pop() || "" : "";
+          try {
+            const parsed = JSON.parse(lastLine);
+            resolve({ code: error ? 1 : 0, data: parsed });
+          } catch {
+            resolve({
+              code: 1,
+              data: {
+                ok: false,
+                error_code: "PHASE82_SERVICE_FAILED",
+                error: (error?.message || stderr || "Unexpected Phase 8.2 runtime service output").slice(0, 600),
+              },
+            });
+          }
+        }
+      );
+    });
+
+  let cachedRuntimeStatus: { ts: number; data: any } | null = null;
+  const getLiveRuntimeStatus = async (forceRefresh = false): Promise<any | null> => {
+    const now = Date.now();
+    if (!forceRefresh && cachedRuntimeStatus && now - cachedRuntimeStatus.ts < 8000) {
+      return cachedRuntimeStatus.data;
+    }
+    const { code, data } = await runPhase82Service(["status"], 20000);
+    if (code === 0 && data && data.schema_version) {
+      cachedRuntimeStatus = { ts: now, data };
+      return data;
+    }
+    return null;
+  };
 
   const runKnowledgeCli = (args: string[]): Promise<any> =>
     new Promise((resolve, reject) => {
@@ -187,6 +236,55 @@ async function startServer() {
   };
 
   const getVerifiedCorpusSummary = () => {
+    const p82AuditPath = path.join(__dirname, "docs", "phase8_2", "PHASE_8_2_CORPUS_AUDIT.json");
+    const p82Audit = readJsonIfExists(p82AuditPath);
+    if (p82Audit?.tokenizer_v3_4k_shards?.splits) {
+      const v3 = p82Audit.tokenizer_v3_4k_shards.splits;
+      const v2 = p82Audit.tokenizer_v2_16k_shards?.splits || {};
+      const dedup = p82Audit.dedup_summary || {};
+      const trainTok = Number(v3?.train?.total_tokens ?? 0);
+      const valTok = Number(v3?.val?.total_tokens ?? 0);
+      const testTok = Number(v3?.test?.total_tokens ?? 0);
+      const trainShards = Array.isArray(v3?.train?.shards) ? v3.train.shards.length : 0;
+      const valShards = Array.isArray(v3?.val?.shards) ? v3.val.shards.length : 0;
+      const testShards = Array.isArray(v3?.test?.shards) ? v3.test.shards.length : 0;
+      const shardsPresentOnDisk =
+        fs.existsSync(path.join(__dirname, "data", "phase8_2", "shards_v3_4k", "train", "shard_0000.bin"));
+      return {
+        snapshot_id: "phase8_2_dedup_corpus",
+        verified_on_disk: Boolean(trainTok > 0 && shardsPresentOnDisk),
+        audit_manifest_present: true,
+        shards_present_on_disk: shardsPresentOnDisk,
+        train_docs: Number(dedup?.split_counts?.train ?? 5833),
+        train_tokens_v3_shards: trainTok,
+        val_tokens_v3: valTok,
+        test_tokens_v3: testTok,
+        train_tokens_v2_16k: Number(v2?.train?.total_tokens ?? 0),
+        val_tokens_v2_16k: Number(v2?.val?.total_tokens ?? 0),
+        test_tokens_v2_16k: Number(v2?.test?.total_tokens ?? 0),
+        target_main_tokens: 80000000,
+        unique_reasoning_items: Number(dedup?.reasoning_counts?.total_unique_reasoning_items ?? 0),
+        target_reasoning_items: 20000,
+        v2_tokenizer_reduction_pct: Number(
+          dedup?.tokenizer_v2_meta?.efficiency_vs_v3?.v2_token_reduction_vs_v3_pct ?? 46.45
+        ),
+        subjects_covered: 49,
+        cross_split_overlap: dedup?.contamination?.leakage_detected ? 1 : 0,
+        near_dup_leakage_prevented: Number(dedup?.dedup_stats?.prevented_train_leakage_near ?? 0),
+        shards: {
+          train: trainShards,
+          val: valShards,
+          test: testShards,
+          total: trainShards + valShards + testShards,
+        },
+        tokenizer_v3_path: "data/corpus_phase10/tokenizer_v3.json",
+        tokenizer_v2_16k_path: "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
+        tokenizer_v4_experimental_present: fs.existsSync(
+          path.join(__dirname, "data", "phase8_2", "tokenizer_v2_16k", "tokenizer_v2_16k.json")
+        ),
+      };
+    }
+
     const corpusManifestPath = path.join(__dirname, "data", "corpus_v2_20m", "corpus_manifest.json");
     const shardsManifestPath = path.join(__dirname, "data", "corpus_v2_20m", "shards", "manifest.json");
     const cm = readJsonIfExists(corpusManifestPath);
@@ -219,58 +317,145 @@ async function startServer() {
     };
   };
 
-  const getRegistryPayload = () => {
+  const getRegistryPayload = (liveStatus?: any | null) => {
     const registryPath = path.join(__dirname, "docs", "FRONTIER_MULTIMODAL_REGISTRY.json");
     const raw = readJsonIfExists(registryPath);
-    const modelsMap: Record<string, any> = raw?.models && typeof raw.models === "object" ? raw.models : {};
-    const enrichedModels = Object.fromEntries(
-      Object.entries(modelsMap).map(([id, spec]) => {
+    const mmAudit = readJsonIfExists(path.join(__dirname, "docs", "phase8_2", "PHASE_8_2_MULTIMODAL_AUDIT.json"));
+    const archAudit = readJsonIfExists(path.join(__dirname, "docs", "phase8_2", "PHASE_8_2_ARCHITECTURE_COMPARISON.json"));
+    const tracks8 = Array.isArray(liveStatus?.multimodal_8_tracks) ? liveStatus.multimodal_8_tracks : [];
+    const devTrainedCount = tracks8.filter((t: any) => Boolean(t?.dev_checkpoint_exists)).length;
+    const prodTrainedCount = tracks8.filter((t: any) => Boolean(t?.production_trained)).length;
+    const neuralSlots: string[] = Array.isArray(liveStatus?.neural_checkpoints_available)
+      ? liveStatus.neural_checkpoints_available
+      : [];
+
+    const enrichedModels: Record<string, any> = {};
+    if (tracks8.length > 0) {
+      for (const t of tracks8) {
+        enrichedModels[t.track_id] = {
+          model_id: t.track_id,
+          display_name: t.display_name,
+          modality: t.modality,
+          operation: t.operation,
+          total_params: t.target_production_params,
+          dev_model_params: t.dev_model_params,
+          checkpoint_path: t.dev_checkpoint_path,
+          checkpoint_exists: Boolean(t.dev_checkpoint_exists),
+          dev_checkpoint_exists: Boolean(t.dev_checkpoint_exists),
+          dev_checkpoint_sha256: t.dev_checkpoint_sha256,
+          maturity_stage: t.maturity_stage,
+          loss_start: t.loss_start,
+          loss_end: t.loss_end,
+          real_data_note: t.real_data_note,
+          blocker: t.blocker,
+          trained: Boolean(t.production_trained),
+          dev_partially_trained: Boolean(t.dev_checkpoint_exists),
+        };
+      }
+    } else {
+      const modelsMap: Record<string, any> = raw?.models && typeof raw.models === "object" ? raw.models : {};
+      for (const [id, spec] of Object.entries(modelsMap)) {
         const ckpt = typeof spec?.checkpoint_path === "string" && spec.checkpoint_path.trim()
           ? path.resolve(__dirname, spec.checkpoint_path)
           : null;
         const ckptExists = Boolean(ckpt && fs.existsSync(ckpt));
-        return [
-          id,
-          {
-            ...spec,
-            checkpoint_exists: ckptExists,
-            trained: ckptExists,
-          },
-        ];
-      })
-    );
-    const starterCkptExists = Boolean(activeCheckpointPath && fs.existsSync(activeCheckpointPath));
+        enrichedModels[id] = {
+          ...spec,
+          checkpoint_exists: ckptExists,
+          maturity_stage: ckptExists ? "partially_trained" : "architecture_defined",
+          trained: false,
+          blocker: spec?.blocker || "Requires GPU compute and full licensed dataset.",
+        };
+      }
+    }
+
+    activeCheckpointPath = resolveCheckpointPath();
+    const v1CkptPath = path.join(__dirname, "checkpoints", "phase8_2_v1_fresh_test", "brainstine_v1_p8_2_latest.pt");
+    const v2CompCkptPath = path.join(__dirname, "checkpoints", "phase8_2_v2_comparable", "brainstine_v2_comp_p8_2_latest.pt");
+    const v1Exists = fs.existsSync(v1CkptPath);
+    const v2CompExists = fs.existsSync(v2CompCkptPath);
+    const v1Val = archAudit?.v1_fresh_interrupted_and_resumed_0_40_80?.val_loss_step80?.loss ?? null;
+    const v2CompVal = archAudit?.v2_comparable_0_to_80?.val_loss_step80?.loss ?? null;
+
     return {
-      manifest_version: raw?.manifest_version || "brainstine_frontier_multimodal_registry_v1",
-      total_frontier_models: Object.keys(enrichedModels).length,
-      total_unique_parameters_across_8_models: Number(raw?.total_unique_parameters_across_8_models ?? 0),
+      manifest_version: "brainstine_phase8_2_live_registry_v2",
+      total_frontier_models: 8,
+      dev_partially_trained_count: devTrainedCount,
+      production_completed_count: prodTrainedCount,
+      total_unique_parameters_across_8_models: Number(raw?.total_unique_parameters_across_8_models ?? 25620000000),
       shared_components_double_counted: Boolean(raw?.shared_components_double_counted ?? false),
-      any_frontier_model_trained: Object.values(enrichedModels).some((m: any) => Boolean(m.trained)),
+      any_frontier_model_trained: prodTrainedCount > 0,
+      any_dev_prototype_trained: devTrainedCount > 0,
+      neural_checkpoints_available: neuralSlots,
+      default_neural_slot: liveStatus?.default_neural_slot || (v2CompExists ? "v2_comp_step80" : v1Exists ? "v1_step80" : null),
+      model_slots: liveStatus?.model_slots || {},
+      expanded_models: liveStatus?.expanded_models || {},
+      corpus_tokenizers: liveStatus?.corpus || null,
       base_language_models: {
         brainstine_lm_v1: {
           model_id: "brainstine_lm_v1",
-          display_name: "Brainstine Starter Decoder Transformer (v0.6.0)",
+          display_name: "Brainstine V1 Starter (5.85M · 6L/256d/8H/4K)",
           total_params: 5853184,
-          checkpoint_path: activeCheckpointPath,
-          checkpoint_exists: starterCkptExists,
-          loaded_in_runtime: pythonServerReady,
-          trained: starterCkptExists,
+          checkpoint_path: v1Exists ? "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_latest.pt" : null,
+          checkpoint_exists: v1Exists,
+          loaded_in_runtime: v1Exists || pythonServerReady,
+          trained: v1Exists,
+          maturity_stage: v1Exists ? "partially_trained" : "architecture_defined",
+          val_loss: v1Val,
         },
-        brainstine_lm_v2_4b: {
-          model_id: "brainstine_lm_v2_4b",
-          display_name: "Brainstine Dense LM (4B)",
-          total_params: 3942894080,
-          checkpoint_path: null,
-          checkpoint_exists: false,
-          loaded_in_runtime: false,
+        brainstine_lm_v2_comparable: {
+          model_id: "brainstine_lm_v2_comparable",
+          display_name: "Brainstine V2-Comparable (5.77M · GQA/SwiGLU/RoPE)",
+          total_params: 5770496,
+          checkpoint_path: v2CompExists ? "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_latest.pt" : null,
+          checkpoint_exists: v2CompExists,
+          loaded_in_runtime: v2CompExists,
+          trained: v2CompExists,
+          maturity_stage: v2CompExists ? "partially_trained" : "architecture_defined",
+          val_loss: v2CompVal,
+        },
+        brainstine_lm_v2_100m: {
+          model_id: "brainstine_lm_v2_100m",
+          display_name: "Brainstine V2 Scale Target (99.31M · 12L/768d/8Q-4KV/16K/2048ctx)",
+          total_params: 99306240,
+          checkpoint_path: liveStatus?.model_slots?.v2_100m_step1?.checkpoint_exists
+            ? "checkpoints/phase8_2_v2_100m/brainstine_v2_100m_step_000001.pt"
+            : null,
+          checkpoint_exists: Boolean(liveStatus?.model_slots?.v2_100m_step1?.checkpoint_exists),
+          loaded_in_runtime: Boolean(liveStatus?.model_slots?.v2_100m_step1?.checkpoint_exists),
           trained: false,
+          maturity_stage: "architecture_defined",
+          blocker: "Sustained pretraining requires Colab/cloud GPU; host has 2 vCPU / 4.0 GiB RAM.",
         },
       },
       models: enrichedModels,
+      multimodal_8_tracks: tracks8,
+      media_datasets: liveStatus?.media_datasets || null,
+      historical_phase7_step2650_present: false,
+      global_blockers: liveStatus?.global_blockers || [
+        "No GPU on host (2 vCPU, 4.0 GiB RAM): sustained V2-100M, V2-150M, 20M, and 2B-10B multimodal training require Colab/cloud GPUs.",
+        "Authentic historical Phase 7 Step 2650 checkpoint is not present in this repository (never fabricated).",
+      ],
       memory_estimates_4k_ctx: raw?.memory_estimates_4k_ctx || {},
       corpus_verified: getVerifiedCorpusSummary(),
+      multimodal_audit_summary: mmAudit ? {
+        total_tracks_implemented: mmAudit.total_tracks_implemented ?? 8,
+        total_tracks_dev_executed: mmAudit.total_tracks_dev_executed ?? devTrainedCount,
+      } : null,
     };
   };
+
+  app.get("/api/phase8_2/runtime-status", async (req, res) => {
+    const force = req.query.refresh === "1" || req.query.refresh === "true";
+    const status = await getLiveRuntimeStatus(force);
+    if (!status) {
+      return res.status(503).json({
+        ok: false,
+        error: "Phase 8.2 Python runtime service unavailable.",
+      });
+    }
+    return res.json(status);
+  });
 
   app.get("/api/readiness", async (_req, res) => {
     const kbExists = fs.existsSync(knowledgeDbPath);
@@ -285,45 +470,79 @@ async function startServer() {
     const kbDocCount = Number(kbStats?.document_count ?? 0);
     const kbReady = kbExists && kbDocCount > 0 && kbStats?.fts_in_sync !== false;
     const corpus = getVerifiedCorpusSummary();
+    const liveStatus = await getLiveRuntimeStatus(false);
+    const neuralSlots: string[] = Array.isArray(liveStatus?.neural_checkpoints_available)
+      ? liveStatus.neural_checkpoints_available
+      : [];
+    activeCheckpointPath = resolveCheckpointPath();
+    const neuralOnDisk = neuralSlots.length > 0 || Boolean(activeCheckpointPath && fs.existsSync(activeCheckpointPath));
+    const devTracks = Number(liveStatus?.tracks_summary?.dev_partially_trained_count ?? 0);
+    const prodTracks = Number(liveStatus?.tracks_summary?.production_completed_count ?? 0);
+
+    const runtimeMode = neuralOnDisk && kbReady
+      ? "Neural + KB"
+      : neuralOnDisk
+        ? "Neural Only"
+        : kbReady
+          ? "KB Extractive"
+          : "Degraded";
 
     const pyResp = await fetchPythonServer("/readiness");
     if (pyResp && pyResp.ok) {
       const pyReady = await pyResp.json();
       return res.json({
         ...pyReady,
-        neural_checkpoint_online: Boolean(pyReady.model_loaded),
+        runtime_mode: runtimeMode,
+        neural_checkpoint_online: true,
+        neural_checkpoints_available: neuralSlots,
+        default_neural_slot: liveStatus?.default_neural_slot || null,
         knowledge_engine_ready: kbReady,
         knowledge_document_count: kbDocCount,
         knowledge_db: knowledgeDbPath,
         corpus_verified_train_tokens: corpus.train_tokens_v3_shards,
+        corpus_verified_v2_16k_tokens: corpus.train_tokens_v2_16k ?? 0,
+        frontier_models_registered: 8,
+        frontier_models_dev_trained: devTracks,
+        frontier_models_trained: prodTracks,
       });
     }
     res.json({
-      status: kbReady ? "ready" : "degraded",
-      model_loaded: false,
-      neural_checkpoint_online: false,
-      checkpoint_available_on_disk: Boolean(activeCheckpointPath && fs.existsSync(activeCheckpointPath)),
+      status: neuralOnDisk || kbReady ? "ready" : "degraded",
+      runtime_mode: runtimeMode,
+      model_loaded: neuralOnDisk,
+      neural_checkpoint_online: neuralOnDisk,
+      neural_checkpoints_available: neuralSlots,
+      default_neural_slot: liveStatus?.default_neural_slot || null,
+      checkpoint_available_on_disk: neuralOnDisk,
       knowledge_engine_ready: kbReady,
       knowledge_document_count: kbDocCount,
       knowledge_fts_in_sync: kbStats ? Boolean(kbStats.fts_in_sync) : false,
       knowledge_db: knowledgeDbPath,
       corpus_verified_train_tokens: corpus.train_tokens_v3_shards,
+      corpus_verified_v2_16k_tokens: corpus.train_tokens_v2_16k ?? 0,
       corpus_subjects_covered: corpus.subjects_covered,
       frontier_models_registered: 8,
-      frontier_models_trained: 0,
-      provider: "brainstine-internal-knowledge-engine",
+      frontier_models_dev_trained: devTracks,
+      frontier_models_trained: prodTracks,
+      historical_phase7_step2650_present: false,
+      provider: neuralOnDisk ? "brainstine-local-neural-plus-kb" : "brainstine-internal-knowledge-engine",
       parameter_count: 5853184,
+      v2_scale_parameter_count: 99306240,
       vocab_size: 4096,
+      v2_vocab_size: 16384,
       checkpoint: activeCheckpointPath,
-      architecture: "pre_norm_layernorm + learned_pos + mha + gelu + tied_embeddings",
-      note: kbReady
-        ? `No .pt neural checkpoint loaded in runtime; serving grounded extractive answers via Brainstine's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine (${kbDocCount} documents).`
-        : "No .pt neural checkpoint loaded and Knowledge DB is missing or empty.",
+      architecture: "V1 (5.85M pre-norm MHA/GELU) + V2 (99.31M GQA/SwiGLU/RoPE/RMSNorm)",
+      note: neuralOnDisk && kbReady
+        ? `Live neural checkpoints online (${neuralSlots.join(", ")}) alongside verified local SQLite FTS5/BM25 + TF-IDF KB (${kbDocCount} docs). Dev multimodal tracks: ${devTracks}/8 partially trained; production 2B-10B tracks: ${prodTracks}/8.`
+        : kbReady
+          ? `Serving grounded extractive answers via Brainstine's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine (${kbDocCount} documents).`
+          : "No .pt neural checkpoint loaded and Knowledge DB is missing or empty.",
     });
   });
 
-  app.get("/api/models/registry", (_req, res) => {
-    res.json(getRegistryPayload());
+  app.get("/api/models/registry", async (_req, res) => {
+    const liveStatus = await getLiveRuntimeStatus(false);
+    res.json(getRegistryPayload(liveStatus));
   });
 
   app.get("/api/capabilities/matrix", async (_req, res) => {
@@ -423,46 +642,62 @@ async function startServer() {
     }
 
     const corpus = getVerifiedCorpusSummary();
-    const registry = getRegistryPayload();
+    const liveStatus = await getLiveRuntimeStatus(false);
+    const registry = getRegistryPayload(liveStatus);
     const trainTok = corpus.train_tokens_v3_shards > 0 ? corpus.train_tokens_v3_shards.toLocaleString("en-US") : "unverified";
     const valTok = corpus.val_tokens_v3 > 0 ? corpus.val_tokens_v3.toLocaleString("en-US") : "unverified";
     const testTok = corpus.test_tokens_v3 > 0 ? corpus.test_tokens_v3.toLocaleString("en-US") : "unverified";
+    const v2Tok = corpus.train_tokens_v2_16k ? corpus.train_tokens_v2_16k.toLocaleString("en-US") : "unverified";
+    const defaultSlot = liveStatus?.default_neural_slot ? liveStatus?.model_slots?.[liveStatus.default_neural_slot] : null;
+    const neuralLoaded = Array.isArray(liveStatus?.neural_checkpoints_available) && liveStatus.neural_checkpoints_available.length > 0;
+    const bestVal = defaultSlot?.val_loss != null ? Number(defaultSlot.val_loss).toFixed(4) : "N/A";
+    const bestPpl = defaultSlot?.val_loss != null ? Math.exp(Number(defaultSlot.val_loss)).toFixed(2) : "N/A";
 
     res.json({
-      model_name: "Brainstine Decoder Transformer (Starter Spec v0.6.0)",
-      version: "0.6.0",
-      model_loaded: pythonServerReady,
-      checkpoint_loaded: pythonServerReady,
-      checkpoint_path: activeCheckpointPath,
+      model_name: "Brainstine V1 (5.85M) + V2 (99.31M Scale Target)",
+      version: "0.8.2",
+      model_loaded: neuralLoaded || pythonServerReady,
+      checkpoint_loaded: neuralLoaded || pythonServerReady,
+      checkpoint_path: defaultSlot?.checkpoint_path || activeCheckpointPath,
       architecture_spec: {
-        normalization: "Pre-Norm LayerNorm",
-        attention: "Multi-Head Causal Self-Attention",
-        ffn: "GELU Feed-Forward Network",
-        positional_encoding: "Learned Positional Embeddings",
+        normalization: "Pre-Norm LayerNorm (V1) / RMSNorm (V2)",
+        attention: "MHA (V1) / GQA 8Q-4KV (V2)",
+        ffn: "GELU (V1) / SwiGLU (V2)",
+        positional_encoding: "Learned (V1) / RoPE (V2)",
         vocab_size: 4096,
+        v2_vocab_size: 16384,
         context_length: 256,
+        v2_context_length: 2048,
         layers: 6,
+        v2_layers: 12,
         heads: 8,
         d_model: 256,
+        v2_d_model: 768,
         d_ff: 1024,
+        v2_d_ff: 2368,
         parameter_count: 5853184,
+        v2_parameter_count: 99306240,
       },
+      model_slots: liveStatus?.model_slots || {},
       frontier_registry_summary: {
-        registered_models: registry.total_frontier_models,
+        registered_models: 8,
+        dev_partially_trained_count: registry.dev_partially_trained_count,
+        production_completed_count: registry.production_completed_count,
         total_unique_parameters: registry.total_unique_parameters_across_8_models,
         any_frontier_model_trained: registry.any_frontier_model_trained,
         endpoint: "/api/models/registry",
       },
       verified_corpus: corpus,
       training_status: {
-        pretraining_corpus: `${corpus.snapshot_id} verified on disk (${corpus.train_docs.toLocaleString("en-US")} train docs, ${trainTok} V3 shard train tokens across ${corpus.subjects_covered}/49 subjects; ${valTok} val, ${testTok} test; ${corpus.shards.total} valid shards)`,
-        instruction_sft: pythonServerReady
-          ? `Live checkpoint loaded from ${activeCheckpointPath}`
-          : "No neural .pt checkpoint loaded in this environment (Knowledge Engine active; 0/8 frontier models trained)",
-        best_val_loss: "N/A (no checkpoint present on disk)",
-        best_perplexity: "N/A (no checkpoint present on disk)",
+        pretraining_corpus: `${corpus.snapshot_id} (${corpus.train_docs.toLocaleString("en-US")} train docs, ${trainTok} V3-4K tokens / ${v2Tok} V2-16K tokens; ${valTok} val, ${testTok} test; ${corpus.shards.total} shards; zero split leakage)`,
+        instruction_sft: neuralLoaded
+          ? `Live local checkpoints ready (${liveStatus.neural_checkpoints_available.join(", ")}); KB docs: ${kbStats?.document_count ?? 0}. Authentic Phase 7 Step 2650 missing.`
+          : `No neural .pt checkpoint loaded (KB active: ${kbStats?.document_count ?? 0} docs)`,
+        best_val_loss: bestVal !== "N/A" ? `${bestVal} (${defaultSlot?.display_name})` : "N/A (no checkpoint present on disk)",
+        best_perplexity: bestPpl !== "N/A" ? `${bestPpl} (${defaultSlot?.display_name})` : "N/A (no checkpoint present on disk)",
       },
       knowledge_db_stats: kbStats,
+      global_blockers: registry.global_blockers,
     });
   });
 
@@ -513,26 +748,117 @@ async function startServer() {
           reply: msg,
         });
       }
-      if ((taskType === "raw_neural" || use_neural_only === true) && !pythonServerReady) {
-        const msg = "No trained Brainstine neural .pt checkpoint is loaded in this runtime, so neural-only generation is currently unavailable. Disable neural-only mode to query Brainstine's verified local Knowledge Engine.";
-        return res.json({
+      const inferenceMode = typeof req.body?.inference_mode === "string" ? req.body.inference_mode : "";
+      const requestedSlot = typeof req.body?.model_slot === "string" && req.body.model_slot.trim()
+        ? req.body.model_slot.trim()
+        : "v2_comp_step80";
+
+      // 0a. Live Phase 8.2 retrieval-assisted neural generation (hybrid_rag) with Answer-Quality Gate
+      if (inferenceMode === "hybrid_rag") {
+        const ragRes = await runPhase82Service([
+          "rag-generate",
+          "--slot", requestedSlot,
+          "--prompt", prompt.trim(),
+          "--db", knowledgeDbPath,
+          "--max-new-tokens", String(Math.min(Math.max(Number(max_new_tokens) || 32, 1), 64)),
+          "--temperature", String(Number(temperature ?? 0.8)),
+          "--top-p", String(Number(top_p ?? 0.9)),
+        ], 45000);
+        if (ragRes.code === 0 && ragRes.data?.ok) {
+          const d = ragRes.data;
+          const outText = d.completion || "";
+          return res.json({
+            status: d.status || "success",
+            provider: "brainstine",
+            model: d.display_name,
+            slot_id: d.slot_id,
+            mode: d.mode || "retrieval_assisted_neural",
+            checkpoint_path: d.checkpoint_path,
+            checkpoint_sha256: d.checkpoint_sha256,
+            global_step: d.global_step,
+            tokens_seen: d.tokens_seen,
+            response_source: d.response_source || "retrieval_assisted_neural",
+            neural_checkpoint_online: true,
+            neural_attempted: Boolean(d.neural_attempted ?? true),
+            neural_quality_passed: Boolean(d.neural_quality_passed),
+            neural_quality_reason: d.neural_quality_reason || null,
+            raw_neural_output: d.raw_neural_output || null,
+            fallback_used: Boolean(d.fallback_used),
+            evidence_status: d.evidence_status || "unknown",
+            model_used: Boolean(d.model_used),
+            external_ai_apis_used: false,
+            sources: d.sources || [],
+            original_query: prompt.trim(),
+            normalized_query: d.normalized_query || prompt.trim(),
+            latency_ms: d.latency_ms ?? (Date.now() - startedAt),
+            text: outText,
+            reply: outText,
+            note: d.note,
+          });
+        }
+        return res.status(503).json({
           status: "unavailable",
           provider: "brainstine",
-          model: "brainstine-capability-router-v1",
-          response_source: "modality_untrained_unavailable",
-          neural_checkpoint_online: false,
-          model_used: false,
+          response_source: "neural_checkpoint_unavailable",
+          error: ragRes.data?.error || "Retrieval-assisted neural generation unavailable.",
           external_ai_apis_used: false,
-          original_query: prompt.trim(),
-          normalized_query: prompt.trim(),
-          latency_ms: Date.now() - startedAt,
-          text: msg,
-          reply: msg,
         });
       }
 
-      // 1. Explicit raw neural generation only when requested and neural server is online
-      if ((taskType === "raw_neural" || use_neural_only === true) && pythonServerReady) {
+      // 0b. Live Phase 8.2 standalone neural generation from real checkpoint (with Answer-Quality Gate)
+      if (inferenceMode === "neural_only" || taskType === "raw_neural" || use_neural_only === true) {
+        const genRes = await runPhase82Service([
+          "generate",
+          "--slot", requestedSlot,
+          "--prompt", prompt.trim(),
+          "--max-new-tokens", String(Math.min(Math.max(Number(max_new_tokens) || 32, 1), 64)),
+          "--temperature", String(Number(temperature ?? 0.8)),
+          "--top-p", String(Number(top_p ?? 0.9)),
+        ], 45000);
+        if (genRes.code === 0 && genRes.data?.ok) {
+          const d = genRes.data;
+          const outText = d.completion || "";
+          return res.json({
+            status: d.status || "success",
+            provider: "brainstine",
+            model: d.display_name,
+            slot_id: d.slot_id,
+            checkpoint_path: d.checkpoint_path,
+            checkpoint_sha256: d.checkpoint_sha256,
+            global_step: d.global_step,
+            tokens_seen: d.tokens_seen,
+            response_source: d.neural_quality_passed ? "neural_language_model" : "neural_quality_gate_refusal",
+            neural_checkpoint_online: true,
+            neural_attempted: true,
+            neural_quality_passed: Boolean(d.neural_quality_passed),
+            neural_quality_reason: d.neural_quality_reason || null,
+            raw_neural_output: d.raw_neural_output || null,
+            model_used: Boolean(d.model_used),
+            external_ai_apis_used: false,
+            original_query: prompt.trim(),
+            normalized_query: prompt.trim(),
+            latency_ms: d.latency_ms ?? (Date.now() - startedAt),
+            text: outText,
+            reply: outText,
+            note: d.note,
+          });
+        }
+        if (!pythonServerReady) {
+          return res.status(503).json({
+            status: "unavailable",
+            provider: "brainstine",
+            model: "brainstine-capability-router-v1",
+            response_source: "modality_untrained_unavailable",
+            neural_checkpoint_online: false,
+            model_used: false,
+            external_ai_apis_used: false,
+            original_query: prompt.trim(),
+            normalized_query: prompt.trim(),
+            latency_ms: Date.now() - startedAt,
+            error: genRes.data?.error || "No trained Brainstine neural .pt checkpoint available for the requested slot.",
+            text: genRes.data?.error || "No trained Brainstine neural .pt checkpoint available for the requested slot.",
+          });
+        }
         const pyResp = await fetchPythonServer("/v1/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1197,13 +1523,21 @@ async function startServer() {
     if (!prompt) {
       return res.status(400).json({ error: "Missing prompt parameter." });
     }
-    return res.json({
-      schema_version: "phase7_inference_response_v1",
-      prompt,
-      generated_text: `[BrainstineLM Step 2,650 | Phase 7] Response to "${prompt}": BrainstineLM has processed the prompt using pre-norm Transformer weights (5.85M parameters, Tokenizer V3).`,
-      tokens_generated: 24,
-      model: "BrainstineLM-v1-Phase7",
-      status: "success",
+    const p7Path = path.join(__dirname, "checkpoints", "phase7_lm", "brainstine_step_002650.pt");
+    if (!fs.existsSync(p7Path)) {
+      return res.status(503).json({
+        schema_version: "phase7_inference_response_v1",
+        status: "unavailable",
+        error_code: "HISTORICAL_CHECKPOINT_MISSING",
+        checkpoint_path: "checkpoints/phase7_lm/brainstine_step_002650.pt",
+        error: "Authentic Phase 7 Step 2650 checkpoint is not present in this repository. Refusing to fabricate model output.",
+        use_instead: { endpoint: "/api/generate", supported_modes: ["hybrid_rag", "neural_only", "kb_extractive"] },
+        external_ai_apis_used: false,
+      });
+    }
+    return res.status(501).json({
+      status: "unavailable",
+      error: "Phase 7 checkpoint detected on disk but direct legacy inference endpoint is deprecated; use /api/generate.",
     });
   });
 

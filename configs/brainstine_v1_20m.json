@@ -1,0 +1,36 @@
+{
+  "model_id": "brainstine_v1_20m",
+  "display_name": "Brainstine V1 Expanded (20.03M)",
+  "model_family": "v1",
+  "architecture_class": "BrainstineLM",
+  "preserves_baseline": "Brainstine V1 Starter (5,853,184 params, 101 tensors, V3-4K tokenizer) untouched",
+  "target_parameters": 20000000,
+  "exact_parameters": 20025376,
+  "tensor_count": 197,
+  "architecture_config": {
+    "vocab_size": 15000,
+    "context_length": 3072,
+    "d_model": 320,
+    "n_layers": 12,
+    "n_heads": 10,
+    "d_ff": 1208,
+    "dropout": 0.1,
+    "bias": true,
+    "tie_weights": true,
+    "norm_eps": 1e-5,
+    "pos_encoding": "learned",
+    "pad_token_id": 0,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "init_std": 0.02
+  },
+  "dimension_adjustment_rationale": "Starting d_ff=1280 with 12L/10H/320d/ctx=3072/vocab=15000 yields 20,579,200 params (+2.90%). Adjusting d_ff from 1280 to 1208 brings exact parameter count to 20,025,376 (+0.13% from 20M target).",
+  "tokenizer_id": "tokenizer_v3_15k",
+  "tokenizer_config_path": "configs/tokenizer_v3_15k.json",
+  "tokenizer_path": "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
+  "shards_dir": "data/phase8_3/shards_v3_15k",
+  "corpus_targets": {
+    "immediate_train_tokens_target": 60000000,
+    "long_term_scale_tokens_target": 1000000000
+  }
+}

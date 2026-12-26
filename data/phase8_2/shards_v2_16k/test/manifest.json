@@ -1,0 +1,22 @@
+{
+  "schema_version": "brainstine_phase8_2_shard_manifest_v1",
+  "tokenizer_label": "v2_16k",
+  "tokenizer_vocab_size": 16384,
+  "tokenizer_vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+  "tokenizer_format_version": 4,
+  "split": "test",
+  "num_documents": 263,
+  "total_tokens": 463669,
+  "eos_boundary_tokens": 263,
+  "content_tokens_excl_eos": 463406,
+  "shards": [
+    {
+      "filename": "shard_0000.bin",
+      "path": "/app/applet/data/phase8_2/shards_v2_16k/test/shard_0000.bin",
+      "num_tokens": 463669,
+      "size_bytes": 927338,
+      "sha256": "40e687bc2e62f5c6ac45c5d7eec03a8167167524e4230b975f9cbfc856554cb0",
+      "dtype": "uint16"
+    }
+  ]
+}

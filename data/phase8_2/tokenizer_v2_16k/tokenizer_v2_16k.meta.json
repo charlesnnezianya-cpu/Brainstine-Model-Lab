@@ -1,0 +1,55 @@
+{
+  "schema_version": "brainstine_tokenizer_v2_16k_meta_v1",
+  "created_at_utc": "2026-12-25T11:33:02.813006+00:00",
+  "artifact_path": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
+  "artifact_sha256": "60062bb9552e606ad013d8c5d85ffe61751302cdbfeeb84ab952105287b0856a",
+  "artifact_bytes": 945826,
+  "tokenizer_type": "brainstine_bpe_v4",
+  "format_version": 4,
+  "vocab_size": 16384,
+  "max_vocab_size": 16384,
+  "learned_merges": 15846,
+  "unused_padding_slots": 0,
+  "byte_fallback": true,
+  "vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+  "training_docs_used": 750,
+  "training_chars_used": 2276593,
+  "source_note": "approved_local_train_split_only",
+  "compatible_with_v1_checkpoints": false,
+  "roundtrip_verification": {
+    "all_passed": true,
+    "total_cases": 13,
+    "passed_cases": 13,
+    "special_tags_preserved_when_skip_false": true,
+    "failures": [],
+    "total_tokens": 395,
+    "total_chars": 668,
+    "chars_per_token": 1.6911,
+    "byte_fallback_tokens_used": 117,
+    "vocab_size": 16384,
+    "vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+    "format_version": 4,
+    "tokenizer_type": "brainstine_bpe_v4"
+  },
+  "efficiency_vs_v3": {
+    "num_docs": 60,
+    "total_chars": 116600,
+    "total_utf8_bytes": 116734,
+    "v3_4k": {
+      "vocab_size": 4096,
+      "total_tokens": 49445,
+      "chars_per_token": 2.3582,
+      "bytes_per_token": 2.3609,
+      "standalone_space_share_pct": 35.52
+    },
+    "v2_16k": {
+      "vocab_size": 16384,
+      "total_tokens": 26480,
+      "chars_per_token": 4.4033,
+      "bytes_per_token": 4.4084,
+      "standalone_space_share_pct": 0.06
+    },
+    "v2_token_reduction_vs_v3_pct": 46.45,
+    "effective_context_gain_multiplier": 1.867
+  }
+}

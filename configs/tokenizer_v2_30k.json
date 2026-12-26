@@ -1,0 +1,28 @@
+{
+  "tokenizer_id": "tokenizer_v2_30k",
+  "display_name": "Brainstine Tokenizer V2-30K (Leading-Space V4 Format)",
+  "tokenizer_class": "BrainstineTokenizerV4",
+  "format_version": 4,
+  "vocab_size": 30000,
+  "byte_fallback": true,
+  "min_pair_freq": 2,
+  "special_tokens": {
+    "<PAD>": 0,
+    "<UNK>": 1,
+    "<BOS>": 2,
+    "<EOS>": 3,
+    "[SYSTEM]": 4,
+    "[USER]": 5,
+    "[ASSISTANT]": 6,
+    "[END_TURN]": 7
+  },
+  "byte_fallback_range": [8, 263],
+  "compatible_models": ["brainstine_v2_comparable_20m", "brainstine_v2_150m"],
+  "train_corpus_source": "data/phase8_2/dedup/train_docs.jsonl",
+  "val_corpus_source": "data/phase8_2/dedup/val_docs.jsonl",
+  "test_corpus_source": "data/phase8_2/dedup/test_docs.jsonl",
+  "output_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
+  "meta_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.meta.json",
+  "shards_dir": "data/phase8_3/shards_v2_30k",
+  "preserves_legacy_tokenizer": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json (vocab_size=16384) untouched"
+}

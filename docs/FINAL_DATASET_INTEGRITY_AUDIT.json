@@ -1,0 +1,3011 @@
+{
+  "schema_version": "brainstine_dataset_integrity_audit_v1",
+  "generated_at_utc": "2026-12-26T13:35:04.950742+00:00",
+  "checkpoint_recovery": {
+    "historical_recovery_candidates": {
+      "/content/drive/MyDrive/BrainstineLM/Phase1": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase1_lm": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase5_lm": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase7_lm": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase7_lm/step_2650.pt": {
+        "exists": false,
+        "status": "MISSING"
+      },
+      "checkpoints/phase7_lm/best_val.pt": {
+        "exists": false,
+        "status": "MISSING"
+      }
+    },
+    "authentic_phase1_5_7_recovered": false,
+    "actual_checkpoints_on_disk_count": 10,
+    "actual_checkpoints_on_disk": [
+      {
+        "path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_best_val.pt",
+        "bytes": 70375749,
+        "sha256": "19ec0a1fa0ff914bb30018702c33e29d198bc4a146278e5b6afd20e57ef42541"
+      },
+      {
+        "path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_latest.pt",
+        "bytes": 70374871,
+        "sha256": "bafefbfd87cfcfe112faeadaaa8e10a60b003a0f4d490a727b06c2c8a7088a02"
+      },
+      {
+        "path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000000_init.pt",
+        "bytes": 23462101,
+        "sha256": "b90ee054f4701ac5e7063dd2b5ce5d3cc00d283535185c6644161fc8e3ef0e46"
+      },
+      {
+        "path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000040.pt",
+        "bytes": 70376778,
+        "sha256": "c1a87e2d21514da9a54a6dbdae24734f70daf385c77a3b9896ab7aeb0b166ccc"
+      },
+      {
+        "path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_step_000080.pt",
+        "bytes": 70376906,
+        "sha256": "b637884f4f86ea06340059e96d1cdede7fb240267d00960a7f34ba2d28ded4ff"
+      },
+      {
+        "path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_best_val.pt",
+        "bytes": 69332264,
+        "sha256": "ec7e4192b1d28d566b6d28cf8e16604bbe08fbcf7fb6e8521a27062131418688"
+      },
+      {
+        "path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_latest.pt",
+        "bytes": 69331738,
+        "sha256": "9defa7ac0a7b6176edd3aad9ccee91f0ac1ccc0556bc1f1bd0bdfee966e1cc35"
+      },
+      {
+        "path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_step_000000_init.pt",
+        "bytes": 23117651,
+        "sha256": "58e4177ad24fe65e3bcc3cb32778d220cd70070282f0c0c0649d47c731cc0a5d"
+      },
+      {
+        "path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_step_000040.pt",
+        "bytes": 69332893,
+        "sha256": "e1c2be2a9ec494ee8af31a2d12029a4b507cc0cb54be50f017919e1a636df2a6"
+      },
+      {
+        "path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_step_000080.pt",
+        "bytes": 69332893,
+        "sha256": "49b75a05fb1cbe0be9675f9db2529f5e987b6ec15eb91c92fe5c9f42405d768b"
+      }
+    ]
+  },
+  "text_corpus_splits": {
+    "train": {
+      "exists": true,
+      "path": "data/phase8_2/dedup/train_docs.jsonl",
+      "sha256": "38735ab7fcd5a7292cc5c2f33c582ea35459dd0c2203fcb02649a4ba0153d163",
+      "bytes": 79516072,
+      "docs": 7517,
+      "chars": 73885862,
+      "licenses": {
+        "CC-BY-SA-4.0": 4184,
+        "Public Domain": 1088,
+        "CC0-1.0": 621,
+        "Public-Domain": 1624
+      },
+      "domains": {
+        "general": 7517
+      }
+    },
+    "val": {
+      "exists": true,
+      "path": "data/phase8_2/dedup/val_docs.jsonl",
+      "sha256": "bb729aa21972b32fec5b7ca6d16bb51268ff4209390574cccac3728dcdb9feff",
+      "bytes": 1481462,
+      "docs": 199,
+      "chars": 1357179,
+      "licenses": {
+        "Public Domain": 10,
+        "CC0-1.0": 44,
+        "CC-BY-SA-4.0": 145
+      },
+      "domains": {
+        "general": 199
+      }
+    },
+    "test": {
+      "exists": true,
+      "path": "data/phase8_2/dedup/test_docs.jsonl",
+      "sha256": "4ab33fdba0c9f01f7d30b958a59265f5694e106110afce7bfde12c830ccfc7a5",
+      "bytes": 2032593,
+      "docs": 263,
+      "chars": 1847828,
+      "licenses": {
+        "Public Domain": 96,
+        "CC0-1.0": 13,
+        "CC-BY-SA-4.0": 154
+      },
+      "domains": {
+        "general": 263
+      }
+    },
+    "total_unique_docs": 7979,
+    "total_unique_chars": 77090869,
+    "leakage_checks": {
+      "train_val_id_overlap": 0,
+      "train_test_id_overlap": 0,
+      "val_test_id_overlap": 0,
+      "train_val_exact_text_hash_overlap": 0,
+      "train_test_exact_text_hash_overlap": 0,
+      "val_test_exact_text_hash_overlap": 0,
+      "leakage_free": true
+    }
+  },
+  "tokenizers_and_shards": {
+    "v3_4k": {
+      "tokenizer_id": "v3_4k",
+      "exists": true,
+      "path": "data/corpus_phase10/tokenizer_v3.json",
+      "file_sha256": "bc1b6d05ea11f2f90e5ebc7fcffd2294221d61e3162eb4c30416cae8067f78d4",
+      "vocab_size": 4096,
+      "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "special_tokens": {
+        "<PAD>": 0,
+        "<UNK>": 1,
+        "<BOS>": 2,
+        "<EOS>": 3,
+        "[SYSTEM]": 4,
+        "[USER]": 5,
+        "[ASSISTANT]": 6,
+        "[END_TURN]": 7
+      },
+      "roundtrip_ok": true,
+      "shards": {
+        "exists": true,
+        "path": "data/phase8_2/shards_v3_4k",
+        "splits": {
+          "train": {
+            "num_shards": 18,
+            "total_tokens": 34354689,
+            "total_bytes": 68709378,
+            "shards": [
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0000.bin",
+                "bytes": 4012440,
+                "tokens": 2006220,
+                "sha256": "623f6059a922b58a605e0a89b4154b499aa3b39297ff6a272b1d516562b78810"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0001.bin",
+                "bytes": 4002688,
+                "tokens": 2001344,
+                "sha256": "11a7417ab811a2a259fc347f290d27a5a2b04f512858bcb4933a5e1391b01f50"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0002.bin",
+                "bytes": 4007128,
+                "tokens": 2003564,
+                "sha256": "97eb8ce0784391c811e0274e7b380f60ee6755e91584eb5d3893e402ad393f25"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0003.bin",
+                "bytes": 4001020,
+                "tokens": 2000510,
+                "sha256": "08b295bee966d76129f053ca8c24f54600b9d543f342768cb6c42ba950518093"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0004.bin",
+                "bytes": 4008314,
+                "tokens": 2004157,
+                "sha256": "d0888edbc98cf9253234a40a3a01169f116883c298cb25b221ceb29c37f86fe7"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0005.bin",
+                "bytes": 4006898,
+                "tokens": 2003449,
+                "sha256": "4a6d8745fd422e6a30b6a8a4e1f38c4ecf28b8a4159ecdec6eb4be2c06b0b9e2"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0006.bin",
+                "bytes": 4010482,
+                "tokens": 2005241,
+                "sha256": "940585d0f2bfa7140d417666a036803c3453a780be976823c99332d4c9204148"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0007.bin",
+                "bytes": 4007516,
+                "tokens": 2003758,
+                "sha256": "6ed6fc6953573de0597e753827589f7215595d2fa78d26b1f6722d0ad719355f"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0008.bin",
+                "bytes": 4012824,
+                "tokens": 2006412,
+                "sha256": "93c674442eddf4949ee5bf910d7ec41a05d110c7d4b4a5f0cc4df321e33709b2"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0009.bin",
+                "bytes": 4012288,
+                "tokens": 2006144,
+                "sha256": "96d9375eee07a177802b6371a69d6ed280d6bb185b3f96f127f67853c3cacb89"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0010.bin",
+                "bytes": 4001226,
+                "tokens": 2000613,
+                "sha256": "bd0fa55b855f8a05d38d9ce2c7c65b4a98f3d727d1909cb53c909869b3879610"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0011.bin",
+                "bytes": 4014906,
+                "tokens": 2007453,
+                "sha256": "298f1404300deadd046eba8fae39fa5a23f04c07e118a7c5a4d30a48ee54983f"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0012.bin",
+                "bytes": 4001748,
+                "tokens": 2000874,
+                "sha256": "d16e417bd74edbb84a58bc11513252b52b7f2c4a2bb7dd7750c37c31f1599f90"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0013.bin",
+                "bytes": 4000012,
+                "tokens": 2000006,
+                "sha256": "04b5f6aba2d2a6f27b289698a56aabac61fbfe28f8302a0e7c8cad6b4e0ddff7"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0014.bin",
+                "bytes": 4013210,
+                "tokens": 2006605,
+                "sha256": "184aa4f6fb6cf543e1b27290c6500d25096f6a128a1989dca93d1e253cf4f981"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0015.bin",
+                "bytes": 4001210,
+                "tokens": 2000605,
+                "sha256": "955202a926898046472dab60072f99d862002c4554fcd46118432e922ac85455"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0016.bin",
+                "bytes": 4001540,
+                "tokens": 2000770,
+                "sha256": "2882e642aa0d736c8b8602d86d9316e3fd201447d009a3b77f78ccd54a0de130"
+              },
+              {
+                "file": "data/phase8_2/shards_v3_4k/train/shard_0017.bin",
+                "bytes": 593928,
+                "tokens": 296964,
+                "sha256": "c7ae64706ff8670e70dfaf12dfee96c7d9b02ea64e785785a176dbe90d568a8f"
+              }
+            ]
+          },
+          "val": {
+            "num_shards": 1,
+            "total_tokens": 583735,
+            "total_bytes": 1167470,
+            "shards": [
+              {
+                "file": "data/phase8_2/shards_v3_4k/val/shard_0000.bin",
+                "bytes": 1167470,
+                "tokens": 583735,
+                "sha256": "1ad3fe09da1db222ae446525dd788ff2cabd026db782ebfc66377eba534de4d3"
+              }
+            ]
+          },
+          "test": {
+            "num_shards": 1,
+            "total_tokens": 845890,
+            "total_bytes": 1691780,
+            "shards": [
+              {
+                "file": "data/phase8_2/shards_v3_4k/test/shard_0000.bin",
+                "bytes": 1691780,
+                "tokens": 845890,
+                "sha256": "79b252730d01fa1419c180a01619eb26c19b803c8c34f48a437fb62a9a3da024"
+              }
+            ]
+          }
+        }
+      },
+      "actual_train_tokens": 34354689,
+      "actual_val_tokens": 583735,
+      "actual_test_tokens": 845890,
+      "immediate_train_target": 80000000,
+      "shortfall_vs_immediate_target": 45645311,
+      "shortfall_vs_1b_target": 965645311,
+      "shortfall_vs_50b_target": 49965645311
+    },
+    "v2_16k": {
+      "tokenizer_id": "v2_16k",
+      "exists": true,
+      "path": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
+      "file_sha256": "60062bb9552e606ad013d8c5d85ffe61751302cdbfeeb84ab952105287b0856a",
+      "vocab_size": 16384,
+      "vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+      "special_tokens": {
+        "<PAD>": 0,
+        "<UNK>": 1,
+        "<BOS>": 2,
+        "<EOS>": 3,
+        "[SYSTEM]": 4,
+        "[USER]": 5,
+        "[ASSISTANT]": 6,
+        "[END_TURN]": 7
+      },
+      "roundtrip_ok": true,
+      "shards": {
+        "exists": true,
+        "path": "data/phase8_2/shards_v2_16k",
+        "splits": {
+          "train": {
+            "num_shards": 10,
+            "total_tokens": 18730818,
+            "total_bytes": 37461636,
+            "shards": [
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0000.bin",
+                "bytes": 4002678,
+                "tokens": 2001339,
+                "sha256": "a107b84790cd8549ba0b8cc1000253263dd96392fbec7a8fdc54276d46932fcf"
+              },
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0001.bin",
+                "bytes": 4000296,
+                "tokens": 2000148,
+                "sha256": "9c716adaa35f727f595df69ae39270c8a3cb2080de8c11b9ee892af934c3025f"
+              },
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0002.bin",
+                "bytes": 4000420,
+                "tokens": 2000210,
+                "sha256": "758bc2ef7856c99455e09bab6d4ed9c3c99624cbc0a7fbf6f17e52d133f23fa6"
+              },
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0003.bin",
+                "bytes": 4005976,
+                "tokens": 2002988,
+                "sha256": "8652029b2a26e54906e9991768c5e6d4ba45a9b1fbbf34151ce7301b80de0d6d"
+              },
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0004.bin",
+                "bytes": 4014156,
+                "tokens": 2007078,
+                "sha256": "2ea9b5594f4e2642c4e1db9363f547424731d41540e420c08ced509e19739f32"
+              },
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0005.bin",
+                "bytes": 4010288,
+                "tokens": 2005144,
+                "sha256": "a8a4ce710b49ba597b9017f7ca9e9d286e30b9edd1774627e4d07ef8c4d1118c"
+              },
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0006.bin",
+                "bytes": 4039614,
+                "tokens": 2019807,
+                "sha256": "93f16af03ed48a9cc090bd5cd1f58f4b3a1b957daba2f0dbc93d845c16d69710"
+              },
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0007.bin",
+                "bytes": 4001256,
+                "tokens": 2000628,
+                "sha256": "7ca79d1271348f32bb583c0fac2f82ec217d965363f83e1350096b8614ad77e8"
+              },
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0008.bin",
+                "bytes": 4008316,
+                "tokens": 2004158,
+                "sha256": "0d520f2ceb276c540273a52d272541bb25fc6e9e0ad0c78a47d454d3330c80b8"
+              },
+              {
+                "file": "data/phase8_2/shards_v2_16k/train/shard_0009.bin",
+                "bytes": 1378636,
+                "tokens": 689318,
+                "sha256": "530c22a440437ae88516c893836fd0f3e4e78c174e7ae9187189983715a00028"
+              }
+            ]
+          },
+          "val": {
+            "num_shards": 1,
+            "total_tokens": 310411,
+            "total_bytes": 620822,
+            "shards": [
+              {
+                "file": "data/phase8_2/shards_v2_16k/val/shard_0000.bin",
+                "bytes": 620822,
+                "tokens": 310411,
+                "sha256": "34236b0cbca045b9bdfd6d661e62630f2b7fd3690aa033ba295a6cfb02d9d043"
+              }
+            ]
+          },
+          "test": {
+            "num_shards": 1,
+            "total_tokens": 463669,
+            "total_bytes": 927338,
+            "shards": [
+              {
+                "file": "data/phase8_2/shards_v2_16k/test/shard_0000.bin",
+                "bytes": 927338,
+                "tokens": 463669,
+                "sha256": "40e687bc2e62f5c6ac45c5d7eec03a8167167524e4230b975f9cbfc856554cb0"
+              }
+            ]
+          }
+        }
+      },
+      "actual_train_tokens": 18730818,
+      "actual_val_tokens": 310411,
+      "actual_test_tokens": 463669,
+      "immediate_train_target": 80000000,
+      "shortfall_vs_immediate_target": 61269182,
+      "shortfall_vs_1b_target": 981269182,
+      "shortfall_vs_50b_target": 49981269182
+    },
+    "v3_15k": {
+      "tokenizer_id": "v3_15k",
+      "exists": true,
+      "path": "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
+      "file_sha256": "39ebde122df65b19549600226a279e12a72fa6ce5be35f7c4e972e831fe5108b",
+      "vocab_size": 15000,
+      "vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
+      "special_tokens": {
+        "<PAD>": 0,
+        "<UNK>": 1,
+        "<BOS>": 2,
+        "<EOS>": 3,
+        "[SYSTEM]": 4,
+        "[USER]": 5,
+        "[ASSISTANT]": 6,
+        "[END_TURN]": 7
+      },
+      "roundtrip_ok": true,
+      "shards": {
+        "exists": true,
+        "path": "data/phase8_3/shards_v3_15k",
+        "splits": {
+          "train": {
+            "num_shards": 15,
+            "total_tokens": 28723021,
+            "total_bytes": 57446042,
+            "shards": [
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0000.bin",
+                "bytes": 4008706,
+                "tokens": 2004353,
+                "sha256": "4f610dba82d3387f0f1d681c0db922fab8c3667866635a053ad1dde0f5ee92dd"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0001.bin",
+                "bytes": 4005830,
+                "tokens": 2002915,
+                "sha256": "c670dbef44705e7a2d8579d6550d8096a86e6a391680303c3c3af7c6ffb6ab01"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0002.bin",
+                "bytes": 4003524,
+                "tokens": 2001762,
+                "sha256": "ffaded955f11f12f7bfd0ade466bfbfbcfd07aa20100df0c939acff8123aa4d7"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0003.bin",
+                "bytes": 4007508,
+                "tokens": 2003754,
+                "sha256": "24aa46510ff8b409df069e1c5886fe7bdfd78363b438cc518f86ba1065e6a61b"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0004.bin",
+                "bytes": 4001672,
+                "tokens": 2000836,
+                "sha256": "7c3875182328234048681fa546882c5857ae025ea29d90bf4e6851558d481931"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0005.bin",
+                "bytes": 4004228,
+                "tokens": 2002114,
+                "sha256": "9ee24912515dc212f3e1b2d7c7620d278696c70ccb3431794e10fa7c9880b5d2"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0006.bin",
+                "bytes": 4001362,
+                "tokens": 2000681,
+                "sha256": "6cccbfe6bbb76be8e7b162b06e0b89db403f137bfb92eeb86658577c745cced6"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0007.bin",
+                "bytes": 4002114,
+                "tokens": 2001057,
+                "sha256": "996ddbc72cdc3e450bab8bec2d68118ce08b8812940c566f1d2157317c95a4f7"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0008.bin",
+                "bytes": 4008644,
+                "tokens": 2004322,
+                "sha256": "cd85a0ee612583e4e3e085e61282604808a0cc1bb13c7f1e8974cdc8224c7376"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0009.bin",
+                "bytes": 4000108,
+                "tokens": 2000054,
+                "sha256": "559c654a9c3611239472dfa5601cfe52d27bf3e58dc631289702c6d6e1c4785f"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0010.bin",
+                "bytes": 4003520,
+                "tokens": 2001760,
+                "sha256": "8f5683cca12ce93857bfa6903b1c6f2245a9d2e333b8ba539416895e00cecb0d"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0011.bin",
+                "bytes": 4009856,
+                "tokens": 2004928,
+                "sha256": "c853ac30d9284b2723ec915780d82abfe3df1ec062a18d38da035779316ea1bf"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0012.bin",
+                "bytes": 4004270,
+                "tokens": 2002135,
+                "sha256": "b7a49241736f00d54ca71e01d6e4be77599bfc1cf7ee60987c9da40e008c62c0"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0013.bin",
+                "bytes": 4012512,
+                "tokens": 2006256,
+                "sha256": "bc20d4893b73730a65f346f890de6fe2fa01939a186eb6338289a564596e73e7"
+              },
+              {
+                "file": "data/phase8_3/shards_v3_15k/train/shard_0014.bin",
+                "bytes": 1372188,
+                "tokens": 686094,
+                "sha256": "0655b453f1a825306d6d4802a3277acb61abd5a967248eccd9392a105e65edea"
+              }
+            ]
+          },
+          "val": {
+            "num_shards": 1,
+            "total_tokens": 509554,
+            "total_bytes": 1019108,
+            "shards": [
+              {
+                "file": "data/phase8_3/shards_v3_15k/val/shard_0000.bin",
+                "bytes": 1019108,
+                "tokens": 509554,
+                "sha256": "03fb79aba0cc54fc172492c8a36eaae299ae6949260e9342ff7e41f470089f48"
+              }
+            ]
+          },
+          "test": {
+            "num_shards": 1,
+            "total_tokens": 738473,
+            "total_bytes": 1476946,
+            "shards": [
+              {
+                "file": "data/phase8_3/shards_v3_15k/test/shard_0000.bin",
+                "bytes": 1476946,
+                "tokens": 738473,
+                "sha256": "0aed1d3c323642623ae68070db675778664e516ee62ce2d2d77fcaf655d581ce"
+              }
+            ]
+          }
+        }
+      },
+      "actual_train_tokens": 28723021,
+      "actual_val_tokens": 509554,
+      "actual_test_tokens": 738473,
+      "immediate_train_target": 60000000,
+      "shortfall_vs_immediate_target": 31276979,
+      "shortfall_vs_1b_target": 971276979,
+      "shortfall_vs_50b_target": 49971276979
+    },
+    "v2_30k": {
+      "tokenizer_id": "v2_30k",
+      "exists": true,
+      "path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
+      "file_sha256": "e9c3334336b9f99e8f27f7bf9d86dc8dd9954063ee2519fbe021b4a314739a18",
+      "vocab_size": 30000,
+      "vocab_sha256": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5",
+      "special_tokens": {
+        "<PAD>": 0,
+        "<UNK>": 1,
+        "<BOS>": 2,
+        "<EOS>": 3,
+        "[SYSTEM]": 4,
+        "[USER]": 5,
+        "[ASSISTANT]": 6,
+        "[END_TURN]": 7
+      },
+      "roundtrip_ok": true,
+      "shards": {
+        "exists": true,
+        "path": "data/phase8_3/shards_v2_30k",
+        "splits": {
+          "train": {
+            "num_shards": 9,
+            "total_tokens": 17033988,
+            "total_bytes": 34067976,
+            "shards": [
+              {
+                "file": "data/phase8_3/shards_v2_30k/train/shard_0000.bin",
+                "bytes": 4018400,
+                "tokens": 2009200,
+                "sha256": "5d41872044766dda2196a4d1c365273a1fac4af885cec664956fc6ce6f8de6ce"
+              },
+              {
+                "file": "data/phase8_3/shards_v2_30k/train/shard_0001.bin",
+                "bytes": 4005986,
+                "tokens": 2002993,
+                "sha256": "55f792fb90dbd8c202196b200a6dbb9e8f7b80331b3d04715f6350619436e8fd"
+              },
+              {
+                "file": "data/phase8_3/shards_v2_30k/train/shard_0002.bin",
+                "bytes": 4003502,
+                "tokens": 2001751,
+                "sha256": "5f418b564937c4a1333bbae32674897fb7b1d75b74a5b54e8aff0a0fec914cc1"
+              },
+              {
+                "file": "data/phase8_3/shards_v2_30k/train/shard_0003.bin",
+                "bytes": 4001556,
+                "tokens": 2000778,
+                "sha256": "ab618dfd6a3279d4cf1713aaa858e6d0c3c0dfa271b3bf8cd15f7329b6cb0906"
+              },
+              {
+                "file": "data/phase8_3/shards_v2_30k/train/shard_0004.bin",
+                "bytes": 4004122,
+                "tokens": 2002061,
+                "sha256": "c31eb247ae56d62b62f7269b9760c53c3a20f9da8a8c4cd3a896f2af8950c08b"
+              },
+              {
+                "file": "data/phase8_3/shards_v2_30k/train/shard_0005.bin",
+                "bytes": 4009770,
+                "tokens": 2004885,
+                "sha256": "232d19ee29e1aa74e0ff229180fd29ff46d78db870ae0ddff33c0b5f1368fe5f"
+              },
+              {
+                "file": "data/phase8_3/shards_v2_30k/train/shard_0006.bin",
+                "bytes": 4017906,
+                "tokens": 2008953,
+                "sha256": "1c051164a459eef83c73f35fc4ec901306e914c1cf756248d138ca9dd6789677"
+              },
+              {
+                "file": "data/phase8_3/shards_v2_30k/train/shard_0007.bin",
+                "bytes": 4001834,
+                "tokens": 2000917,
+                "sha256": "d3b09fbe787595e92fdb8d459b8277781ea3cb428ada7d2dfc07ab7ec0baefdc"
+              },
+              {
+                "file": "data/phase8_3/shards_v2_30k/train/shard_0008.bin",
+                "bytes": 2004900,
+                "tokens": 1002450,
+                "sha256": "6d47494d0d3699c85b69c4a11f59e7c8ad86499fd9a7e49e2bd5b7423fc28fce"
+              }
+            ]
+          },
+          "val": {
+            "num_shards": 1,
+            "total_tokens": 293954,
+            "total_bytes": 587908,
+            "shards": [
+              {
+                "file": "data/phase8_3/shards_v2_30k/val/shard_0000.bin",
+                "bytes": 587908,
+                "tokens": 293954,
+                "sha256": "922bb3a310221ac1e67d450ca7b2e97c2a2e80f1ac545e29e7bd640c89cd5167"
+              }
+            ]
+          },
+          "test": {
+            "num_shards": 1,
+            "total_tokens": 431554,
+            "total_bytes": 863108,
+            "shards": [
+              {
+                "file": "data/phase8_3/shards_v2_30k/test/shard_0000.bin",
+                "bytes": 863108,
+                "tokens": 431554,
+                "sha256": "277b3e288c752660e0bb4f7e3d1e64eabcf938edc3e6db36694c457bc1bd8673"
+              }
+            ]
+          }
+        }
+      },
+      "actual_train_tokens": 17033988,
+      "actual_val_tokens": 293954,
+      "actual_test_tokens": 431554,
+      "immediate_train_target": 40000000,
+      "shortfall_vs_immediate_target": 22966012,
+      "shortfall_vs_1b_target": 982966012,
+      "shortfall_vs_50b_target": 49982966012
+    }
+  },
+  "knowledge_base": {
+    "exists": true,
+    "bytes": 7684096,
+    "documents": 255,
+    "chunks": 1788
+  },
+  "multimodal": {
+    "images": 50,
+    "audio": 50,
+    "videos": 50,
+    "total_unique_media_samples": 150,
+    "decode_failures": 0,
+    "split_isolation": {
+      "train_unique_hashes": 105,
+      "val_unique_hashes": 29,
+      "test_unique_hashes": 16,
+      "cross_split_hash_overlap": 0,
+      "leakage_free": true
+    },
+    "targets_phase_consolidation": {
+      "images": 50,
+      "audio": 50,
+      "videos": 50
+    },
+    "shortfalls_vs_50_50_50": {
+      "images": 0,
+      "audio": 0,
+      "videos": 0
+    },
+    "counted_as_text_tokens": false,
+    "entries": {
+      "images": [
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_0552aaa5140fa618.png",
+          "sha256": "473d821aa2ca97900a6c352d87d39bf2eb9cb730ddb89764eb02b887f0281628",
+          "bytes": 136761,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 236,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Abbildung von Rosen, Butten- (Rosa canina)"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_0fb7c632130a6e06.png",
+          "sha256": "647b980ae17af719c05ce0a8b3bd959d0a65ab37cb48ff83c4a8f021e20e5960",
+          "bytes": 236398,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 551,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] VDS pg517 Fleur & Fruit du Bamia des deux esprices"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_1664bb68a7bcfc7c.png",
+          "sha256": "897d781c78baa14b4f997a1998cbe3f6d9bbbda8e806dcf7509d23065a4160e9",
+          "bytes": 107040,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 368,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A compleat body of husbandry. Containing rules for performing, in the most profitable manner, the whole business of the farmer and c"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_21d5f5ce91e39ca3.png",
+          "sha256": "7e25aba1046ad60858224757d0ae8fa93072664182596295bac41444dc4176d8",
+          "bytes": 151790,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 543,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A new gardener's dictionary; or the whole art of gardening, fully and accurately displayed; containing the most approved methods of "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_2eed05d42562214c.png",
+          "sha256": "dd26638ee8eb5d20962e6feb2f6387384e9c76dc084946478fc151c72469d97b",
+          "bytes": 91624,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 312,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A new gardener's dictionary; or the whole art of gardening, fully and accurately displayed; containing the most approved methods of "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_2fe98bc3ddf35d16.png",
+          "sha256": "3abdc14c27b4ddf5c22e8c6521a6e909ee9d81f854b7f963949a816a269ed88c",
+          "bytes": 170662,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 437,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Title: \"Unknown fruit\", Brazil Abstract/medium: 1 print : engraving."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_378da96d311b12ed.png",
+          "sha256": "f3adb8de773634a45a5faf5e845f45078e6e4ed5703d8dfbc3b906ea11bcebb4",
+          "bytes": 183149,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 559,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A complete body of planting and gardening. Containing the natural history, culture, and management of deciduous and evergreen forest"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_65e76ea6a5a1aaf1.png",
+          "sha256": "749c4abf150ae88538f3c5285e0bcc038db7eb1ec6e55091480a329735495293",
+          "bytes": 115894,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 363,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A compleat body of husbandry. Containing, rules for performing, in the most profitable manner, the whole business of the farmer and "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_6e15da7a9a85d18f.png",
+          "sha256": "f3382e80c4d48c50508b0d37d4544412133e6a33cc6d3c0cd51b22676732d53a",
+          "bytes": 118812,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 367,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A new gardener's dictionary; or the whole art of gardening, fully and accurately displayed; containing the most approved methods of "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_781b97ac11f7f672.png",
+          "sha256": "86f2e07b9536cc8d9a68af3f6485d41032dff4560f6651795756c77413c02690",
+          "bytes": 87571,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 301,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A new gardener's dictionary; or the whole art of gardening, fully and accurately displayed; containing the most approved methods of "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_8f30ac2dc5392c58.png",
+          "sha256": "144b7ba982df24b039bc3075f003e8f853f912464582ce85c04e4847aa35374e",
+          "bytes": 162789,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 380,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A compleat body of husbandry. Containing rules for performing, in the most profitable manner, the whole business of the farmer, and "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_9d3debd823238d1b.png",
+          "sha256": "187c4a32be2f91aa3aa74b6be7c519a2f1e3dcc3c6f98577063950dc060f2e7f",
+          "bytes": 146478,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 381,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Title: \"Mapou Pear\", Brazil Abstract/medium: 1 print : engraving."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_a02ca4299eb7de77.png",
+          "sha256": "f53458a889bd36d147edcb25a26b54c822be409eb96cb73be3f7fbd6b8b5bfca",
+          "bytes": 179785,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 424,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Title: \"Balaso [xylophone] and instrument of the Negroes; the sticks; a Brazil cherry Abstract/medium: 1 print : engraving."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_ab6a1e4d0255fc1a.png",
+          "sha256": "1ea6ab3d01d8d0de9fc0a3eb138ff1ae8bec6e3c7a92b79f9362e03b018ce9ae",
+          "bytes": 118631,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 346,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A complete body of planting and gardening. Containing the natural history, culture, and management of deciduous and evergreen forest"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_b33cbfbafa2e35f8.png",
+          "sha256": "57969db894a77bed8edd93998d514942951ade0519f0e1f2c18d75cc00a7beea",
+          "bytes": 102044,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 217,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A compleat body of husbandry. Containing rules for performing, in the most profitable manner, the whole business of the farmer, and "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_c50522ab34fde1a6.png",
+          "sha256": "fd657b9ac9dc888a56b2bf9290ecebbb1506b8c17d9f103062abd6cdab80cc0d",
+          "bytes": 120824,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 327,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A compleat body of husbandry. Containing, rules for performing, in the most profitable manner, the whole business of the farmer and "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_d72e7a429d619569.png",
+          "sha256": "b9d4b47f8f360d27536ffe4142f8ad20592bc58104e35c7b9898871b7e5f8d6c",
+          "bytes": 106716,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 355,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A compleat body of husbandry. Containing rules for performing, in the most profitable manner, the whole business of the farmer and c"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_d7ce8ade7d39817b.png",
+          "sha256": "d779ba166e845ac2b6435064d1996f4410bb18075706aa7ab162d00a93f5f243",
+          "bytes": 87661,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 310,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A new gardener's dictionary; or the whole art of gardening, fully and accurately displayed; containing the most approved methods of "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_df37384c2724bf59.png",
+          "sha256": "90131dffeb9ecccaae239da7686397be3658085abfc8f6188fe72afc4f76645e",
+          "bytes": 186348,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 340,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A compleat body of husbandry. Containing, rules for performing, in the most profitable manner, the whole business of the farmer and "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_ea6bfbe1366f0ba8.png",
+          "sha256": "2b80a89b03fe74c03cb25faf0cd60304ba3877953e83182628232da05679c8de",
+          "bytes": 188429,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 452,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A curious herbal, containing five hundred cuts, of the most useful plants, which are now used in the practice of physick. Engraved o"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_f333199e82fdad9b.png",
+          "sha256": "96d3aa89b6365a87b19e4efb43276a12bc9c715e3f7e2c8fca2b80748185cab3",
+          "bytes": 192470,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 448,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Title: \"Capivard at the foot of a Bananier\" Abstract/medium: 1 print : engraving."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_botany_fc5d2cbf978a0402.png",
+          "sha256": "69ff3cfaeb3ab57c9100da5d558b57239fe5ed1491caa3cf153465f886b35fdd",
+          "bytes": 109444,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 314,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[botany] Fleuron from book: A new gardener's dictionary; or the whole art of gardening, fully and accurately displayed; containing the most approved methods of "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_010f7c0f06b84033.png",
+          "sha256": "499bcd43f6a2119fc6300ab3b1c796fa5d8cf70f6c13acf0b58ea1c754898745",
+          "bytes": 91881,
+          "license": "CC-BY-SA-3.0",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 205,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Cross-section of a subduction zone and back-arc basin. Made by zyzzy2 the formula to solve a subduction zone current is s=l+a(9)(6)"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_1e3f3fedf78bceec.png",
+          "sha256": "1f92a1516479bba97d8efc77ecfe84a9e510af97ee9838f2dcb795a559501220",
+          "bytes": 11141,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 124,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] For more information, see Help:SVG ."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_294f0b333e4759c0.png",
+          "sha256": "ca4e98b7e467d3f16f67c889c829f65d600df8d6e912e77a38a26d17259d14a4",
+          "bytes": 83986,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 337,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] The figure shows the formation of dilation, which does not involve movement of grains. The dilation band enhances permeability."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_2e3c3c0eea3cb667.png",
+          "sha256": "cf4005eb912f5886be04f5e502dfa2797c9c581dca5668e18fe11fc74764523f",
+          "bytes": 45261,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 256,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Schematic model showing the different facies. The typical transition from subaerial to marine environment is illustrated in the upper panel. The"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_3bf1a1e907829f6f.png",
+          "sha256": "88647748f6ca6cd8a88d50e8184597c0fa98f85a15b3d26ec92b1a9e7c3f8442",
+          "bytes": 90201,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 330,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Integrated interpretation"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_3df58c02eb670215.png",
+          "sha256": "fec8b910e4418c887a229f23cb996a0dee0beaee28757250cc0b15a6adbf61f2",
+          "bytes": 35114,
+          "license": "CC-BY-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 183,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Decompression melting"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_43a2088be89ac20d.png",
+          "sha256": "cc55211b1f3481c72d9c0b6ebe871a6e1304fe8a05391705883d050bed2c3342",
+          "bytes": 198929,
+          "license": "CC-BY-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 493,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Examples of depositional and erosional features identified across different contourite- and mixed systems: Nova Scotia; SE Greenland; Mauritania"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_565d8a8e18b973dd.png",
+          "sha256": "96237cb9ed43c38a44af87eaf13bbebcfc40820a9cc0221f26bb5b2a1dd4c544",
+          "bytes": 102596,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 230,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Subdukzio eremuen arroak. Bertan, eskumatik ezkerrea, fosa ozeaniko arroa (trench sediments), arkuaurreko arroa eta arkuosteko arroa ikusten dir"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_584490389530e4e9.png",
+          "sha256": "841c5b0e5d5da8eee1acc5fc2ccf6d0c7a97fb6a930265ca53a6deeef54474f0",
+          "bytes": 96955,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 139,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Alexander von Humboldt, diagram of a cross-section of the earth's crust, 1841. From Heinrich Berghaus, Physikalischer Atlas (Gotha: J. Perthes, "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_5c305ca0a9e5fe50.png",
+          "sha256": "3da7231fb58b576a2f9e60c4ad9802401401155d7f7b09fc8070b6ff6702c42c",
+          "bytes": 97964,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 245,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] 3D visualization of the remnants of the Farallon Plate in the Earth\u2019s mantle, based on a geodynamic (continuum mechanic) computer model using th"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_60fcd3474febfbae.png",
+          "sha256": "4c160f235b98f7c9c72ec04f90b9ffb4a557a72f71a1e2d8f54b716ea3cdb123",
+          "bytes": 73634,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 278,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] \u0413\u0435\u043e\u043b\u043e\u0433\u0438\u044f \u0441\u0440\u0435\u0434\u0438 \u0434\u0440\u0443\u0433\u0438\u0445 \u043d\u0430\u0443\u043a"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_746e4bc97a696f39.png",
+          "sha256": "db533e9722d771c805b747b03f44645682ef4d5af637c15fee3fd7fdbc725041",
+          "bytes": 73660,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 281,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Schematic cross section showing examples of chemical, mechanical, and thermal geologic energy storage methods in potential underground settings "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_7c8dabc9cf8eb9b9.png",
+          "sha256": "cf9256d4fdbfaff9af35cdeb9d6cb482d7bfe4ceefd53fd763f2f8296280b170",
+          "bytes": 47356,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 284,
+            "height": 233,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] ladnslide triggering by gas hydrate dissociation, produced by a sea level change"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_8a9a64ed4c7f2d9c.png",
+          "sha256": "3120b173ea33e91eb62c89da8da026f7b00d0d4f583bc1f42e097e7d1cc24963",
+          "bytes": 61895,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 167,
+            "height": 299,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Simulation g\u00e9ostatistique d'un gisement de nodules polym\u00e9talliques dans le Pacifique \u00e9quatorial nord"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_a621bc45f2cc72a7.png",
+          "sha256": "c78d48ca1332467220e4ffdb0b70fbc9f9961109dfdc83941278ada82cd30247",
+          "bytes": 36411,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 258,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Haites perspective correlation"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_ae4c1ccaf3d41402.png",
+          "sha256": "261dbb1a3ef05610f06a588bb357646fc8acb38f0faf3b67e10efa930621dbc5",
+          "bytes": 76218,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 217,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Schematic cross-section of the subsurface illustrating types of natural gas deposits"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/images/img_earth_science_c21242c1d4798ce3.png",
+          "sha256": "8c614fe2fce3a33ea40a001d506ba3d7a96a923f34f04f64041b2c32047d8b84",
+          "bytes": 22780,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 294,
+            "height": 164,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "[earth_science] Fan pattern"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_00.png",
+          "sha256": "4a91100eb86890097829c476cc2e7d8c4f7b6cd8b4609f61ba596f5d6f3ac538",
+          "bytes": 5820,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 330,
+            "format": "PNG",
+            "mode": "L"
+          },
+          "caption": "Sistema solar"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_01.png",
+          "sha256": "4d766125f482ce69e523f63595c74b942eafdb18a9921dca63c96afddb180279",
+          "bytes": 39861,
+          "license": "CC-BY-SA-4.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 238,
+            "format": "PNG",
+            "mode": "RGBA"
+          },
+          "caption": "This is a recreation and redesign of the Occultation data chart for 19521 Chaos, This was done to avoid any potential copyright issues. Sources: <a rel=\"nofollo"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_02.jpg",
+          "sha256": "4f334ab930d59ec796aa821804e63577340a8d8774388b3f37cd3af301cf1e5b",
+          "bytes": 1559,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 186,
+            "format": "JPEG",
+            "mode": "RGB"
+          },
+          "caption": "Animation des Sonnensystems in Blender"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase3_starter/image_text_pairs/image_text_pairs_03.jpg",
+          "sha256": "86b894feff9a4fe998bcc3c0479e9176f97f0558fa42f225c2e2785aa2d9b79c",
+          "bytes": 20139,
+          "license": "CC-BY-SA-4.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 185,
+            "format": "JPEG",
+            "mode": "RGB"
+          },
+          "caption": "Automatic Soiling Sensor installed at a photovoltaic power plant, used to continuously measure soiling losses by comparing clean and soiled reference surfaces."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_00.png",
+          "sha256": "23b6791478073c0f2eeacdbd1c86bec5493c61a355eef35bcc3ca24e463dfe55",
+          "bytes": 21528,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 171,
+            "format": "PNG",
+            "mode": "RGBA"
+          },
+          "caption": "A diagram of the original coherent Ising machine implemented by Yamamoto"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_01.jpg",
+          "sha256": "7363085de9f2e535c94099b42f7c3855c455fe5c76952918619eef605c6abb06",
+          "bytes": 16381,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 247,
+            "format": "JPEG",
+            "mode": "L"
+          },
+          "caption": "\u041c\u043e\u0434\u044b \u043e\u043f\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0433\u043e \u0440\u0435\u0437\u043e\u043d\u0430\u0442\u043e\u0440\u0430"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_02.jpg",
+          "sha256": "a834002b8f985b44e13500d425cc9451275f8b49aff044476e660f7322c71956",
+          "bytes": 7772,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 427,
+            "format": "JPEG",
+            "mode": "RGB"
+          },
+          "caption": "The path of the electron beam in a gun."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase5_expansion/image_text_pairs/image_text_pairs_03.png",
+          "sha256": "23edb60e522e73de5790c47baec638e7167ba63b979edf6d85b33d1426516800",
+          "bytes": 33385,
+          "license": "CC-BY-SA-3.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 201,
+            "format": "PNG",
+            "mode": "RGB"
+          },
+          "caption": "Dose for 10,000 EUV photons within different diameters. An estimated 2000 photons would be expected in the outermost 10% of the feature width. The table display"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_earth.jpg",
+          "sha256": "27f1e962b444029c0f0924161c486ccad397f4011dbeedcad3355a0049b121be",
+          "bytes": 38481,
+          "license": "Public-Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 330,
+            "format": "JPEG",
+            "mode": "RGB"
+          },
+          "caption": "The Blue Marble photograph of Earth from Apollo 17."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_moon.jpg",
+          "sha256": "b29efaafab1710aa94dbe6505af7e9612682a61e8cc552c4ee290be79418c3f7",
+          "bytes": 24607,
+          "license": "Public-Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 314,
+            "format": "JPEG",
+            "mode": "RGB"
+          },
+          "caption": "Full Moon photographed from Earth."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_sun.jpg",
+          "sha256": "bcfd3cd43f7ce279b46f0a1e27c2c720209db1f059ec3f86e0637e36b15aba72",
+          "bytes": 35673,
+          "license": "Public-Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 330,
+            "height": 315,
+            "format": "JPEG",
+            "mode": "RGB"
+          },
+          "caption": "The Sun observed in extreme ultraviolet by NASA SDO."
+        }
+      ],
+      "audio": [
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_music_04db40a8cfa7060d.wav",
+          "sha256": "48010e5051c4115e611d42b4f0ad05fb59dd6ec834f61295197dc07530b4af82",
+          "bytes": 192078,
+          "license": "CC0-1.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "\u00ab Symphonie no 29 en la majeur \u00bb, KV 201-186- WA Mozart - 30 secondes du premier mouvement."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_music_13b44148c8783013.wav",
+          "sha256": "71b7945bfb58515c5fcb83774bd00260d362e8e17a33035618529aa2c5d70e4e",
+          "bytes": 192078,
+          "license": "CC0-1.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Les trentes premi\u00e8res secondes de l'oeuvre"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_music_1fe433ddb8f9c60f.wav",
+          "sha256": "cabdc9373253d3aae471a188956445f3ad17a947d12b1f8f40822a4466dc478b",
+          "bytes": 192078,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Juan del Encina // Fata la parte"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_music_c1a8ee251c914135.wav",
+          "sha256": "3742c379977b70d367cf9bf444b4499a083075e85c33d98439a833af7366a654",
+          "bytes": 192078,
+          "license": "CC0-1.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "30 secondes de \u00ab L'Art de toucher le clavecin \u00bb ( Fran\u00e7ois Couperin , 1716)."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_music_e8c6466d96d45135.wav",
+          "sha256": "50b5604a034ee53f4bc199cb517d9d3f07e933edd76d17553e366b0a3104dd87",
+          "bytes": 192078,
+          "license": "CC0-1.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "La \u00ab Danse infernale de tous les sujets de Kachtche\u00ef \u00bb (N\u00ba XIX du Premier tableau de \u00ab L'Oiseau de Feu \u00bb de Stravinsky )."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_04f9940b446fae4a.wav",
+          "sha256": "9ab78e9ed3c6d7d6eadb5e7518e116bbf69e183bd3e283e924e0b5b552f6c8f6",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Wax cylinder recording made in 1889 by Otto von Bismarck; the only known record of his voice. Restored in January 2012 by The Cylinder Archive ( www.cylinder.de"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_067f747d15c92d05.wav",
+          "sha256": "9d905e7480a52a1f6ea016793330cc8313753aba43c1b9aafdcb869fae43b34f",
+          "bytes": 192078,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Anselm Hollo recording 'Why there is a Cat Curfew in my House\"."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_13677024751a1140.wav",
+          "sha256": "63f225b5f4f065b5e62473625d89d52d4ecce086e0f19607abafdcab3c7de5cb",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "1941 Roosevelt speech pearlharbor p2"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_14ec4153480a4cba.wav",
+          "sha256": "32e156125fa7adf1972e4201bb67ec9ec27101ee02a45432a2f60883aee719f7",
+          "bytes": 192078,
+          "license": "CC-BY-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Audio Wikinews Newsbriefs July 18th, 2006, 23:00 UTC"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_1ee1cee686bd5019.wav",
+          "sha256": "98fe7e5be7480a7d018b9af95d3d449deded56e4335caec459a8fab9691739c9",
+          "bytes": 191752,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 5.99,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "It is the audio files related to the wikibook http://en.wikibooks.org/wiki/Development_Cooperation_Handbook"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_20cf874945d835e5.wav",
+          "sha256": "efb1e5883d63820f9b2319057035451e8018d2413e040c89c076f523d6a77022",
+          "bytes": 192078,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Discover a hidden gem from 1956, \"I Shit on Your Lawn,\" by Lisa Simms is an intense and raw song about the bitter breakup between the singer and her unfaithful "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_278c8a80efe688bf.wav",
+          "sha256": "a2c28324b68b16eaeb110e24fbaa4b11cb8635b1611959a3419421446efbfb47",
+          "bytes": 48144,
+          "license": "CC-BY-3.0",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.502,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Pronunciation of word \"absent\" in English language. Female voice. Speaker from London, England."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_2a4fcfdb73b83cb5.wav",
+          "sha256": "f99919da61a36d0c6cfe35682efc530c3deff04f446d22144b6090c4cf8d08df",
+          "bytes": 191752,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 5.99,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Robert Ferdinand Pries, the 1853 forger in The Chronicles of Newgate vol. 2, pp. 375-377, by Arthur Griffiths (1884)"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_33b4060dd657e769.wav",
+          "sha256": "3975c365745603b78c0b3bcaeb3583f01e3ae1d772c681588e2a7c008ff73297",
+          "bytes": 58360,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.821,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Pronunciation of abacinates for Wiktionary definition."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_402b5064eede8b12.wav",
+          "sha256": "fb27876239d1de1f55a37d57c5c8fb1afd3d26073c86e9297d9d92044efb2996",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "George Barrington (1755 \u2013 1804), a pickpocket who was transported to Australia, in The Chronicles of Newgate (1735), vol 2, pp. 33 - 35, ed. Arthur Griffiths ."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_48a0834a734c0c0a.wav",
+          "sha256": "de00301203943453825bb51036339acc5378c177f155eebb037f928ddf6eefe3",
+          "bytes": 191982,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 5.997,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Sarah Malcolm in The Chronicles of Newgate by Arthur Griffiths"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_49dd0c3f210f7639.wav",
+          "sha256": "f3e79b93a0529bc73cff6c237a58d23b6e8b50df3e426ba4d0556b4cb7b0681c",
+          "bytes": 39878,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.244,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "British pronunciation of abeyant ."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_5569c9d3a6e292b2.wav",
+          "sha256": "5b5ddf8204babbe8658a73b587d6758247891246776384e5a439aec00efb6811",
+          "bytes": 38392,
+          "license": "CC-BY-SA-3.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.197,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Pronunciation of the term in UK English, recorded by GilbertoSilvaFan , 4 November 2006"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_55acd10ed9c9d8a0.wav",
+          "sha256": "ffc1ca84375ec6c31758638025297e6343fe951d93c9d72820320e67a2a59ab8",
+          "bytes": 47494,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.482,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "En-uk-abhor"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_569b359a04a9305d.wav",
+          "sha256": "e36553a8c2fd66296a579425d7bfae9b30b34f26c340ce8d483e26eb732b2836",
+          "bytes": 47780,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.491,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Audio pronunciation file from the Lingua Libre project."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_65dd86ed642ee10f.wav",
+          "sha256": "32519a09f0f149b3cfb6e731b41739b5cbb0f62eab70189303f523f61bf47c3c",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "22 seconds of the announcement of the New York Philharmonic's concert under Leonard Bernstein at Carnegie Hall on 14 November 1943"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_6a3f75960be6998e.wav",
+          "sha256": "c1f98c300e37bd741e901eb5a75cfecf87f2b3465a4c4cb828c82f6d7d4338ef",
+          "bytes": 51488,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.607,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "En-uk-abscess"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_6be4b7706ea7fb1c.wav",
+          "sha256": "ac8c894a9add9ac815291f72ab13e8d1e8b9262db4caaf277fad02a43f114008",
+          "bytes": 52974,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.653,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Pronunciation of abacinate for Wiktionary definition."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_71a4ca3e0a81707c.wav",
+          "sha256": "7aee7838d9f0180b859c32b0b58a8e1a3223753938606ef4335bf71216addc5f",
+          "bytes": 59568,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.859,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "This file was uploaded with Commonist ."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_7f1d68672af32744.wav",
+          "sha256": "fa68fab370a2e3084c6f6594cb854e44738268dab227e9e1351d3090179a8e56",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Robert Marley, the murderer of Richard Cope, in The Chronicles of Newgate vol. 2, pp. 367-369, by Arthur Griffiths"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_8603de23cf9a3e22.wav",
+          "sha256": "c0a03e252a8bd8986aa1a0153562d39bce98764e61efad5b4d4f0e772bdce67e",
+          "bytes": 18608,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 0.579,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "The word \"a\" (stressed) - said with a standard Received Pronunciation English accent."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_87672bd442f95acb.wav",
+          "sha256": "4430501bb3b1934465e455dbf0aa460dea9cc9d3c6815f27a7832ede31fc0c4a",
+          "bytes": 192078,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "A short excerpt from \"Terrence - April Fool\" by Carolyn Sherwin Bailey from her book \"Stories For Every Holiday\" published (1918)."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_8b1cadf289c6decc.wav",
+          "sha256": "41cdeab88d5a9efda1ca870ec3d3e18a7e0a30892317a4694e3b2535f2e4491f",
+          "bytes": 33004,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.029,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "The english pronunciation of 420"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_914f1c1924940140.wav",
+          "sha256": "fad011ec7cea168b0fd84b05d52d5ac2123b362c6214f80be5b24271fff6de82",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "1941 , Franklin Delano Roosevelt speech of Attack on Pearl Harbor , part 1 File extension: Ogg File type: Media, Audio (110kbit/s, 44kHz Stereo Vorbis) Size: 35"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_915e10f683917d9a.wav",
+          "sha256": "6af1fac5de3d3338dada55a17eb40751c75341eaf042b620d5c5e0f348b72270",
+          "bytes": 192078,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "This is a free audio recording of \"America\" written by Samuel Francis Smith (1831). This poem was recorded in July 2008 by Grant Raymond Barrett."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_930d82f36680e20c.wav",
+          "sha256": "e7854e3918b5cd5928420ac0a62da3aa4aaba4856ae300f87ffae03ed403ce07",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Messrs. Strahan, Paul, and Bates 1850s fraud in The Chronicles of Newgate vol. 2, pp. 379-382, by Arthur Griffiths"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_bec68bdf2f2b2ec7.wav",
+          "sha256": "dff16b35148dc57d29f2cc9e862375a7165a3ea058550058fab0781fd76f2c41",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Joseph Windle Cole, the forger in The Chronicles of Newgate vol. 2, pp. 377-378, by Arthur Griffiths"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_c46d5473748313eb.wav",
+          "sha256": "1d20c55ad0908da58c44292fc17811ababebeed86e591c209fb5e900a61ce570",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "The pirate John Gow (1698 - 1725) alias Captain Smith, in The Chronicles of Newgate (1735), ed. Arthur Griffiths"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_c6b41ccf5e3b2fd4.wav",
+          "sha256": "cedfdcb0ac0c5f875373c3b3fe94275f227ab13f2b1d278db91a45a3c00f3024",
+          "bytes": 39246,
+          "license": "CC-BY-SA-4.0",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.224,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Audio pronunciation file from the Lingua Libre project."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_ca1de24e080f484c.wav",
+          "sha256": "c9ebd517f44f323ecbea1fa5015692f9fba2204a14c196b661023db1253dda09",
+          "bytes": 192078,
+          "license": "CC-BY-4.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Newsreader: Phillip Hong"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_ce55ffe9389c51a6.wav",
+          "sha256": "99bb7ff9ae4dc335a15baa2b6dd50f62bc74614b4ded58295315ac4bc6cd6e9c",
+          "bytes": 24042,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 0.749,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Pronunciation of the term in UK English, recorded by Tomhannen , 14 June 2006"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_d23dcf249028f4eb.wav",
+          "sha256": "507cc3e688f5c15b1b7271f253faeff09c44a13d239f7a252f0ec90ca45e4753",
+          "bytes": 192078,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Quality 10, Nanotechnology lead reading"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_d2a17dc99d2538b3.wav",
+          "sha256": "682e70d52fb1f79ddc0a96a3683fca0ea48d312dd7d29808e8a7cdbfe4e852f7",
+          "bytes": 39246,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.224,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Audio pronunciation file from the Lingua Libre project."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_d66f46021df5ac09.wav",
+          "sha256": "dd6881347ef062c0eeee296852a67a15ff987e716f819dbd00b8bdeef305a978",
+          "bytes": 48236,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.505,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Pronunciation of abacinated for Wiktionary definition."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_dd9ea55643d931fc.wav",
+          "sha256": "9d514e3f3350c3ceace1a08bbcef24a4f9303188b4b3d7f7c63db3002700c475",
+          "bytes": 52044,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 1.624,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "En-uk-aboriginal"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_e68bbd07007d0bb9.wav",
+          "sha256": "fcb6f7d62caeca99d6062e0941127f936420277b987c20befdb4bf045e0a5695",
+          "bytes": 192078,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Das Erste Englische Lesebuch fur Anfanger Stufen A1 und A2 zweisprachig mit englisch-deutscher Ubersetzung by Lisa Katharina May"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_e8ae52756e146551.wav",
+          "sha256": "47d7fb242b8e27be8a7d7ff1b809774f74451fbdc5521cbd4e8bac7c89a76374",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "Damaris Cudworth Masham in Women of History (chapter 52). Lady Masham was an English writer, philosopher and theologian."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_f6d0a62b9dfbfe4d.wav",
+          "sha256": "ee7f6700576118727b18740eeaa6dfd52e9352c908065334dc7ca6d407ab6eed",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "James Cannon's violent assault in 1852 on Michael Dwyer, and his subsequent death sentence commuted to transportation in The Chronicles of Newgate vol. 2, pp. 3"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/audio/aud_speech_transcripts_fa9afa1b26ee072c.wav",
+          "sha256": "4c5825ea9eefddce9cc148f5f6ac8998748317efe5c83916de14d369004d48de",
+          "bytes": 192078,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 6.0,
+            "sample_rate_hz": 16000,
+            "channels": 1
+          },
+          "caption": "\"Expanding Universe\" -- Bill Nye for NSF50 Our universe is expanding--faster than ever. We don't know why, but Bill explains how. Credit: NSF Audio Transcript: "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase3_starter/speech_transcripts/speech_transcripts_00.ogg",
+          "sha256": "e5056f37f80296f7300a5206f710beccc924ca827a49b534ede8231a616c9d67",
+          "bytes": 13875,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 0.604,
+            "sample_rate_hz": 44100,
+            "channels": 2
+          },
+          "caption": "Pronunciation of the term in US English"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase3_starter/speech_transcripts/speech_transcripts_01.ogg",
+          "sha256": "ade8485f1cfd454e27ec1bb93cc0234d3187b2507230f72e96f46ac686e82972",
+          "bytes": 9036,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 0.488,
+            "sample_rate_hz": 44100,
+            "channels": 1
+          },
+          "caption": "Pronunciation of the word 'hello' in US English"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase5_expansion/speech_transcripts/speech_transcripts_00.wav",
+          "sha256": "5538a45ec5050e0702ff8a614932b92643b933c832e27638e2baac1263b18359",
+          "bytes": 323630,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 3.669,
+            "sample_rate_hz": 44100,
+            "channels": 1
+          },
+          "caption": "/\u02c8d\u0292a\u026a\u0279o\u028a/, a common pronunciation of the English word \"gyro\" as in \"gyro sandwich\". Often proscribed due to ambiguity with \"gyro\" as in \"gyroscope\"."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase5_expansion/speech_transcripts/speech_transcripts_01.ogg",
+          "sha256": "3dc04be59c0c1efb9ac627d75c9668cd5cc9ab8d530307fbde08d2580127bae3",
+          "bytes": 24221,
+          "license": "CC-BY-SA-3.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 2.101,
+            "sample_rate_hz": 44100,
+            "channels": 1
+          },
+          "caption": "me saying \"a boy\""
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_en_science.ogg",
+          "sha256": "e6983c4e2f2c8526138eea156cdfe26518eac1310b0654b7b9cd2fbd06ae1f58",
+          "bytes": 11179,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 0.685,
+            "sample_rate_hz": 44100,
+            "channels": 1
+          },
+          "caption": "Spoken English pronunciation of the word science."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_en_water.ogg",
+          "sha256": "1f6e054a40d51813308dc0a15c5b5268b249b9c1d3f7c461d52f9380b1951910",
+          "bytes": 15782,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "duration_seconds": 0.766,
+            "sample_rate_hz": 44100,
+            "channels": 2
+          },
+          "caption": "Spoken English pronunciation of the word water."
+        }
+      ],
+      "videos": [
+        {
+          "path": "data/multimodal_datasets_v1/phase8_2_acquired/p82_sarychev_eruption_iss.ogv",
+          "sha256": "6e813d37c79c1425cd591acbe33b0faedab57c37d4e2bce70560e5a702088b56",
+          "bytes": 2206699,
+          "license": "Public-Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 720,
+            "height": 720,
+            "fps": 30.0,
+            "duration_seconds": 8.0,
+            "has_audio_track": false
+          },
+          "caption": "NASA ISS oblique satellite video of the Sarychev Peak volcanic eruption on 12 June 2009."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_02f29c4e737c27d9/clip.webm",
+          "sha256": "02f29c4e737c27d95a5478c8d297da5859ddc0f8db3dfdd277e6140e08960412",
+          "bytes": 793899,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 720,
+            "height": 480,
+            "fps": 15.0,
+            "duration_seconds": 6.667,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] Copyright: James A. DeYoung Taken: 20116 December 30 Details: https://apod.nasa.gov/apod/ap170116.html"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_1aa27170df5499fc/clip.webm",
+          "sha256": "1aa27170df5499fc3e49eefb956ba8b9e3566376c979335f2ddd54d69cd3cb6a",
+          "bytes": 2456488,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 416,
+            "height": 480,
+            "fps": 30.0,
+            "duration_seconds": 40.057,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] Fly-through Venus's plasma regions along the Venus Express (VEX) spacecraft orbit on November 20, 2006, as simulated by the HYB model (Jarvinen et a"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_267f2b2772cf403d/clip.webm",
+          "sha256": "267f2b2772cf403d9c3fd3b74dfacd41d71b1c49d2c7e0710a9b71f6beffae9b",
+          "bytes": 4170445,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 3060,
+            "height": 2160,
+            "fps": 30.0,
+            "duration_seconds": 10.87,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] Credit: SOHO Consortium, LASCO, ESA, NASA Details: https://sohowww.nascom.nasa.gov/hotshots/2003_10_28/ Details: https://apod.nasa.gov/apod/ap031029"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_2861ee2967ac761c/clip.webm",
+          "sha256": "2861ee2967ac761c51455849fa94fe860e1c84d12b3ce04ead85b81de03c1136",
+          "bytes": 8441478,
+          "license": "CC-BY-3.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 30.0,
+            "duration_seconds": 48.068,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] Credit: NASA/Goddard Space Flight Center Scientific Visualization Studio The Blue Marble data is courtesy of Reto Stockli (NASA/GSFC). Details: http"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_48422ba414881403/clip.webm",
+          "sha256": "48422ba414881403fc12c4ddea696428b028f16455281b242719340aa458c2e3",
+          "bytes": 1507528,
+          "license": "CC-BY-SA-4.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1080,
+            "height": 1920,
+            "fps": 29.97,
+            "duration_seconds": 5.673,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] Balls of Light running along a track at the Clark Planetarium in Salt Lake City, Utah."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_4dda248c1a56bd36/clip.ogv",
+          "sha256": "4dda248c1a56bd36bc1ec27c6bd4609bd870307551892437128439549c779ffc",
+          "bytes": 1565089,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 320,
+            "height": 240,
+            "fps": 30.0,
+            "duration_seconds": 42.933,
+            "has_audio_track": false
+          },
+          "caption": "[astronomy] High-speed digital sequence of a vertical impact by a copper sphere traveling at 4.5 km/sec into porous pumice (density of about 1g/cc). A side-view"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_6db2e10ffc79902e/clip.ogv",
+          "sha256": "6db2e10ffc79902ea7d1c5635de0fed609f50ab385c35169098c05a894535f8d",
+          "bytes": 865219,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 25.0,
+            "duration_seconds": 10.0,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] Inscriptions \" Cerap \" et \" Astro400 \" (lightpainting)."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_771bae89b604637e/clip.ogv",
+          "sha256": "771bae89b604637e0b5d63c559884c1dde6725eafcf65cbb4f9f4e72b1ba2c5b",
+          "bytes": 2650377,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 640,
+            "fps": 30.0,
+            "duration_seconds": 25.2,
+            "has_audio_track": false
+          },
+          "caption": "[astronomy] Doomed neutron stars whirl toward their demise in this animation. Gravitational waves (pale arcs) bleed away orbital energy, causing the stars to mo"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_7e09565fdf2ee812/clip.webm",
+          "sha256": "7e09565fdf2ee8121986086af653bcb073ca7bf0827edca9a1f30c6979e395e0",
+          "bytes": 195569,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 320,
+            "height": 240,
+            "fps": 30.0,
+            "duration_seconds": 16.048,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] This illustration video shows one possible scenario for the hot, rocky exoplanet called 55 Cancri e, which is nearly two times as wide as Earth. Ima"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_831cce47fa356aad/clip.webm",
+          "sha256": "831cce47fa356aad9e7b6e2f9bea579f5560692d17ca27debd54dd2d24ec64bf",
+          "bytes": 2361831,
+          "license": "CC-BY-3.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 25.0,
+            "duration_seconds": 10.294,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] Did you know that astronomers can use ultraviolet light to explore and study some of the most energetic stars and galaxies in the universe? Tune in "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_a193dbdb0b5fd3c4/clip.ogv",
+          "sha256": "a193dbdb0b5fd3c49d04e3ec7bbc11e5ffb40afcf98e070892112f2c4b71e9fc",
+          "bytes": 5251290,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1364,
+            "height": 768,
+            "fps": 50.42,
+            "duration_seconds": 56.529,
+            "has_audio_track": false
+          },
+          "caption": "[astronomy] Illustration of the observed effect of axial tilt."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_b26ebfd146740e98/clip.ogv",
+          "sha256": "b26ebfd146740e982d98486bba99f0a6f0499e51c663e95fe045c55fe2da1f04",
+          "bytes": 2914046,
+          "license": "Public Domain",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 440,
+            "fps": 30.0,
+            "duration_seconds": 24.033,
+            "has_audio_track": false
+          },
+          "caption": "[astronomy] Io rotating"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_d93c86259b587634/clip.webm",
+          "sha256": "d93c86259b58763400318d0770aaee727e45c1654761547616343268d3ec158a",
+          "bytes": 7435802,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 24.0,
+            "duration_seconds": 42.82,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] June 21, 2016 18\u00b1 hours Starfield on 2 billion mile radius sphere"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_e5d86df1e26dd8d0/clip.ogv",
+          "sha256": "e5d86df1e26dd8d0a40f862f9522f4d785ee4112a8365b8edad58f58dddbf2d4",
+          "bytes": 2671086,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 480,
+            "fps": 25.0,
+            "duration_seconds": 28.88,
+            "has_audio_track": false
+          },
+          "caption": "[astronomy] Io rotating 2"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_ecbcb454301915c1/clip.webm",
+          "sha256": "ecbcb454301915c1d705855e691aa894d51f2d352aab178ff754346796f98562",
+          "bytes": 755739,
+          "license": "CC-BY-3.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 480,
+            "height": 480,
+            "fps": 24.0,
+            "duration_seconds": 13.261,
+            "has_audio_track": true
+          },
+          "caption": "[astronomy] Credit: NASA, SOHO Observatory Occurred in 2014 November. Details: http://sohowww.nascom.nasa.gov/hotshots/2013_11_28/"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_astronomy_ee72c68bb9d1d9e5/clip.ogv",
+          "sha256": "ee72c68bb9d1d9e5f261626d3b8a89e0a31c49f27b3be56ec2017b3d4a162240",
+          "bytes": 3320303,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 480,
+            "fps": 30.0,
+            "duration_seconds": 24.033,
+            "has_audio_track": false
+          },
+          "caption": "[astronomy] Iorotateing1day"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_03385551c41f842e/clip.webm",
+          "sha256": "03385551c41f842e510539fd593de15994ff3557b9444821791d1d9d1a86f9c1",
+          "bytes": 6006509,
+          "license": "CC-BY-3.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 360,
+            "fps": 25.0,
+            "duration_seconds": 56.69,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] This is \"\"El dios pie\" - stopmotion\" by Anna P Masachs on Vimeo, the home for high quality videos and the people who love them."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_0903e200cb9552c0/clip.webm",
+          "sha256": "0903e200cb9552c0b742c82afc4101c875f2ffe85ffe681e9b2bd7c1934a84ab",
+          "bytes": 6585566,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 29.97,
+            "duration_seconds": 19.286,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] Establishing time-lapse of basket-type cotton picker harvesters unloading cotton bolls into a cotton module builder (stompers) where hydrauli"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_12fd9c7d1d195750/clip.webm",
+          "sha256": "12fd9c7d1d19575074e84e103668ceb7bb17040ce895b526f0a92ab7dbea1a7f",
+          "bytes": 4457962,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 29.97,
+            "duration_seconds": 33.811,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] Deck the Halls\", the Christmas standard, performed on the nose flute by Gurdonark. \"Deck the Halls\" is a traditional song in the public domai"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_2f38219855f3b57a/clip.webm",
+          "sha256": "2f38219855f3b57af76262438acd0b940ce5731c40dc36765bf77d87451f5b30",
+          "bytes": 4570793,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1080,
+            "height": 1920,
+            "fps": 23.98,
+            "duration_seconds": 37.088,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] \"As the President has said ad nauseam... Iran CANNOT have a nuclear weapon.\" - VP JD Vance \ud83c\uddfa\ud83c\uddf8"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_549f165a2026d060/clip.webm",
+          "sha256": "549f165a2026d0600a36945cbd371bb2a41c4bb36a4137fb258cfb33db94cd68",
+          "bytes": 5394401,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 426,
+            "height": 240,
+            "fps": 30.0,
+            "duration_seconds": 180.021,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] Entrevista com Coque Mukuta em Luanda, por ocasi\u00e3o dos 40 anos de independ\u00eancia de Angola Originally published at - http://www.voaportugues.c"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_59c5856e5dcd445a/clip.webm",
+          "sha256": "59c5856e5dcd445ab6978de204aea5476ee0e19401220ed5c84486f0683dee09",
+          "bytes": 2678343,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 854,
+            "height": 480,
+            "fps": 25.0,
+            "duration_seconds": 65.901,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] American Forces Network commercial for airing overseas."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_64390946e94dd307/clip.webm",
+          "sha256": "64390946e94dd3072c73536fe4ababc07c19328168909b4f56b751eccc964a5a",
+          "bytes": 2950975,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 480,
+            "fps": 30.0,
+            "duration_seconds": 30.661,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] Aired on the AFN - American Forces Network - AFRTS network Be sure to Subscribe to my channel and hit that Like button Check out my other pla"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_797b9d645877a71e/clip.webm",
+          "sha256": "797b9d645877a71e7ac47d679165ebcdb6bc7883c0c57bb19860dfb5f9ec7fee",
+          "bytes": 497598,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 30.0,
+            "duration_seconds": 2.0,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] A timelapse sequence of four infrared images of the HH212 protostellar jet spanning 22 years, all taken in the 2.12 micron emission line of s"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_7e330a373b5a0f40/clip.webm",
+          "sha256": "7e330a373b5a0f40a83f534839cd5a933682cf37aa845ed93eacdf8d5a457f7d",
+          "bytes": 2163129,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 852,
+            "height": 480,
+            "fps": 25.0,
+            "duration_seconds": 12.763,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] \"Don't Boo, vote\", Barack Obama said in his speech to the 2016 DNC"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_862a7c071b9da1e1/clip.webm",
+          "sha256": "862a7c071b9da1e1b5e4169e3edf61fdd301b677d51da4565e6324b25afa1f41",
+          "bytes": 5389178,
+          "license": "CC-BY-3.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 480,
+            "fps": 29.97,
+            "duration_seconds": 114.961,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] O violonista Rog\u00e9rio Caetano conta que todos os violonistas de sete cordas foram influenciados por Horondino Jos\u00e9 da Silva, o Dino 7 Cordas. "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_c091b3f35528f234/clip.webm",
+          "sha256": "c091b3f35528f234ee70d8fb04e76314cdb35de3a441c1aa5dfd96a464f93cf9",
+          "bytes": 820127,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 854,
+            "height": 480,
+            "fps": 25.0,
+            "duration_seconds": 19.419,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] O cronista participou do programa Sem Censura, da TV Brasil, ao lado de Zuenir Ventura e Arthur Dapieve, para falar do livro \"Conversa sobre "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_cf046e608873bb21/clip.webm",
+          "sha256": "cf046e608873bb217644cac2af049b6544b238a228b0096c5c092e1895fe0f13",
+          "bytes": 4290386,
+          "license": "CC-BY-3.0",
+          "split": "test",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 29.97,
+            "duration_seconds": 25.364,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] Voc\u00ea sabia que o Rio Grande do Sul \u00e9 o estado com a maior diversidade religiosa do Brasil, segundo o censo do IBGE de 2010? \u00c9 por isso que a "
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_f1ee45f306d2f7c1/clip.webm",
+          "sha256": "f1ee45f306d2f7c1f4b8569da08593548aa9026a5d0c0c309c600c8a71e59072",
+          "bytes": 6755190,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 29.97,
+            "duration_seconds": 19.286,
+            "has_audio_track": true
+          },
+          "caption": "[everyday_science] Time-lapse of cotton builder area, during the Ernie Schirmer Farms cotton harvest where family, farmers and workers come together, in Batesvi"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_everyday_science_ff6a53a4500c8643/clip.webm",
+          "sha256": "ff6a53a4500c86434904a357bc3cfc16dd58738a500e45f6dc47a998233dd54f",
+          "bytes": 6377209,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 4096,
+            "height": 2160,
+            "fps": 30.0,
+            "duration_seconds": 30.0,
+            "has_audio_track": false
+          },
+          "caption": "[everyday_science] Mollweide projected animation of CO2 data from the OCO-2 mission. Data spans from September 2014 to August 2015. As the data cycles through t"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_0a9adbefb9bc3a30/clip.webm",
+          "sha256": "0a9adbefb9bc3a3083caccf472a0cd43420799f37967daddcbb1d7c08174ef60",
+          "bytes": 6119484,
+          "license": "CC-BY-SA-4.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 29.97,
+            "duration_seconds": 23.277,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] Estructura tridimensional CV-N"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_0aafad35d7c314fd/clip.webm",
+          "sha256": "0aafad35d7c314fd4028d317fae8d849aef28e9185eb9af5b1d96d4d8b27d64e",
+          "bytes": 5865783,
+          "license": "CC-BY-SA-4.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 30.0,
+            "duration_seconds": 7.809,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] Ouverture d'un disjoncteur ultra rapide \u00e0 courant continu sous 16000 A et 2 V (sans boite \u00e0 arc). Vid\u00e9o en ralentie."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_0c4cf4a9c1f50627/clip.webm",
+          "sha256": "0c4cf4a9c1f5062727cfd812c2f28fe95c9ccc7f5819b72774e6cd204d61b3d4",
+          "bytes": 234366,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 426,
+            "height": 214,
+            "fps": 15.0,
+            "duration_seconds": 15.799,
+            "has_audio_track": false
+          },
+          "caption": "[research_methodology] Dynamic simulation of a glossy liquid from a cone shaped source onto a checkerboard surface. Rendered with Mental Ray, created in Maya us"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_0f8bbf8202c0e80f/clip.webm",
+          "sha256": "0f8bbf8202c0e80f8a9a859eb6fdcb05b05056b141e78a66fba1f06ec76b2ec4",
+          "bytes": 1396256,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 320,
+            "height": 548,
+            "fps": 20.0,
+            "duration_seconds": 12.5,
+            "has_audio_track": false
+          },
+          "caption": "[research_methodology] animation(2)"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_15ed4be6ca09f4e4/clip.ogv",
+          "sha256": "15ed4be6ca09f4e4d631c3cb097eb3b6c5e12287c366c8844400547c1e5a6497",
+          "bytes": 110857,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 400,
+            "height": 304,
+            "fps": 25.0,
+            "duration_seconds": 8.04,
+            "has_audio_track": false
+          },
+          "caption": "[research_methodology] Example for reactor particles (rot), reacting to \"Near\" target particles (yellow)"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_20ce8c757e9938df/clip.webm",
+          "sha256": "20ce8c757e9938dfbfc46f53b10e9cd7a1eed9d39c62cf618c7cff42312a8bfb",
+          "bytes": 3336367,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 480,
+            "fps": 30.0,
+            "duration_seconds": 26.523,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] arcan_75_2-MA-Sutton"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_2246f9c0d73a1be3/clip.webm",
+          "sha256": "2246f9c0d73a1be36dc806e769802477ecf00d8eb2960c0747d8e2c1f9f2044f",
+          "bytes": 6559678,
+          "license": "Public Domain",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 29.97,
+            "duration_seconds": 151.727,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] Antibiotics treat certain infections caused by bacteria. They do not treat viruses like the cold or flu. When they are not needed, antibi"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_25f0792f551b70fb/clip.webm",
+          "sha256": "25f0792f551b70fbb3da1c34281adf3aca634eda537f8dde01cadc8d0171376e",
+          "bytes": 3269489,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 29.97,
+            "duration_seconds": 34.868,
+            "has_audio_track": false
+          },
+          "caption": "[research_methodology] The 2023 Antarctic ozone hole reached its maximum size at 10 million square miles, or 26 million square kilometers, on Sept. 21, which ra"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_2ad4d12f8383f0ff/clip.webm",
+          "sha256": "2ad4d12f8383f0ff66049999f34c5a4752715f9296261400394bdebee0441cbb",
+          "bytes": 8402221,
+          "license": "Public Domain",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 29.97,
+            "duration_seconds": 33.045,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] What's it like to be a CDC disease detective? Comments on this video are allowed in accordance with our comment policy: link This video c"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_4dc469da50e00e52/clip.webm",
+          "sha256": "4dc469da50e00e526dcbed47e49dd1ce1b2b38c2564f12744a8b9738b36164e4",
+          "bytes": 2758456,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 29.97,
+            "duration_seconds": 64.965,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] Acute vision loss video article"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_59d7b99047795bae/clip.webm",
+          "sha256": "59d7b99047795baed10345abc483491c05867e0efd25510cb74063d4517a7a23",
+          "bytes": 1473609,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 494,
+            "height": 358,
+            "fps": 24.0,
+            "duration_seconds": 42.209,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] CardioNetworks ECGpedia."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_9e96a97392320573/clip.ogv",
+          "sha256": "9e96a97392320573200f10bbd371f21208471524ff30ed51e66b7c23dc5cd2ed",
+          "bytes": 6763756,
+          "license": "CC-BY-SA-3.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 320,
+            "height": 240,
+            "fps": 25.0,
+            "duration_seconds": 173.48,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] I have done research on cam follower mechanism since 2008. I have made prototype for clean energy cheaper than coal. Cam and follower are"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_a21445b5660e9759/clip.ogv",
+          "sha256": "a21445b5660e9759c5d1a936bd752f43f44c8fc5e1791c1c3550301eae9fb1a2",
+          "bytes": 4012004,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 360,
+            "fps": 25.0,
+            "duration_seconds": 84.32,
+            "has_audio_track": false
+          },
+          "caption": "[research_methodology] visualization of thermal convection in water. Left hand side of the image: a beaker filled with water, with a shallow layer of ink. Right"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_a5ba0f647ecf1945/clip.webm",
+          "sha256": "a5ba0f647ecf1945fcbebebd3d4c7df4d1f415905b5a3e3c092eb56f18e473be",
+          "bytes": 1456540,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 29.97,
+            "duration_seconds": 20.02,
+            "has_audio_track": false
+          },
+          "caption": "[research_methodology] Animation de vulgarisation du fonctionnement d'une chambre de Debye-Scherrer, permettant en particulier de visualiser la mani\u00e8re dont son"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_c0834bcb2c0b72e4/clip.webm",
+          "sha256": "c0834bcb2c0b72e4f8bf5e524421eaa03d08c1fb39432d0f81eae08870bfe023",
+          "bytes": 770496,
+          "license": "CC-BY-SA-4.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 568,
+            "height": 320,
+            "fps": 30.0,
+            "duration_seconds": 4.473,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] Ouverture d'un disjoncteur ultra rapide \u00e0 courant continu sous 16000 A et 2 V (sans boite \u00e0 arc). Vid\u00e9o en ralentie."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_ce27c22e039394e8/clip.ogv",
+          "sha256": "ce27c22e039394e80182269905bd604c147b915a6efa179607913bd20e0e43d6",
+          "bytes": 642068,
+          "license": "CC-BY-SA-4.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1920,
+            "height": 1080,
+            "fps": 29.97,
+            "duration_seconds": 23.317,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] Estructura tridimensional de Cianovirina-N"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_e08d56213bf0b4df/clip.webm",
+          "sha256": "e08d56213bf0b4df7aa63f90c492892a8eb18eb68513685aec3933f8f28f752e",
+          "bytes": 722823,
+          "license": "CC-BY-SA-4.0",
+          "split": "val",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 640,
+            "height": 360,
+            "fps": 30.0,
+            "duration_seconds": 9.408,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] My Intro"
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_f1175e7ed0ecb0cf/clip.ogv",
+          "sha256": "f1175e7ed0ecb0cf09d0907fe8155c12ba678902744cb669b1c4c227130b6460",
+          "bytes": 2660530,
+          "license": "CC-BY-SA-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 426,
+            "height": 240,
+            "fps": 25.0,
+            "duration_seconds": 49.664,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] Complete Blood Count being performed in a hospital."
+        },
+        {
+          "path": "data/multimodal_datasets_v1/video/vid_research_methodology_f2ab847d16d30e7b/clip.webm",
+          "sha256": "f2ab847d16d30e7b2e99633adca79faf8edfd59a94090d39d611663e838349a5",
+          "bytes": 3038861,
+          "license": "CC-BY-3.0",
+          "split": "train",
+          "decodable": true,
+          "stream_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 30.0,
+            "duration_seconds": 99.078,
+            "has_audio_track": true
+          },
+          "caption": "[research_methodology] Brief overview to our introduction to complexity theory course For full courses, transcriptions & downloads please see: http://www.comple"
+        }
+      ]
+    }
+  }
+}
