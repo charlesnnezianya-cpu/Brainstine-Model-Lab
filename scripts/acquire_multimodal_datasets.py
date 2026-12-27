@@ -80,6 +80,8 @@ VIDEO_CATEGORIES = [
     ("Category:Animations_of_physics", "physics"),
     ("Category:Animations_of_biology", "biology"),
     ("Category:NASA_videos", "astronomy"),
+    ("Category:Videos_of_nature", "biology"),
+    ("Category:Videos_of_chemistry", "chemistry"),
 ]
 
 _LAST_REQ_TS = 0.0
@@ -324,10 +326,101 @@ def acquire_multimodal_datasets(
                 except json.JSONDecodeError:
                     continue
 
+    existing_img_ids: Set[str] = set()
+    existing_aud_ids: Set[str] = set()
+    existing_vid_ids: Set[str] = set()
+    for split_key, rows in jsonl_records.items():
+        for row in rows:
+            sp = str(row.get("split") or split_key.rsplit("_", 1)[-1] or "train")
+            lic = str(row.get("license") or "")
+            src_url = str(row.get("source_url") or "")
+            if lic not in ALLOWED_MEDIA_LICENSES:
+                continue
+            if split_key.startswith("images_"):
+                lp = Path(str(row.get("local_path") or ""))
+                if not lp.is_file():
+                    lp = img_dir / lp.name
+                if not lp.is_file():
+                    continue
+                raw_sha = str(row.get("sha256") or "")
+                caption = str(row.get("caption") or "")
+                w, h = int(row.get("width") or 256), int(row.get("height") or 256)
+                rec_img = MultimodalSampleRecord(
+                    sample_id=str(row.get("sample_id") or f"img_{raw_sha[:16]}"),
+                    modality_type="images", source_name="wikimedia_commons", source_url=src_url,
+                    license=lic, content_sha256=raw_sha, split=sp, storage_bytes=lp.stat().st_size,
+                    resolution_wh=(w, h), caption_or_transcript=caption,
+                )
+                rec_pair = MultimodalSampleRecord(
+                    sample_id=f"imgtxt_{raw_sha[:16]}", modality_type="image_text_pairs",
+                    source_name="wikimedia_commons", source_url=src_url, license=lic,
+                    content_sha256=raw_sha, split=sp, storage_bytes=lp.stat().st_size,
+                    resolution_wh=(w, h), caption_or_transcript=caption,
+                )
+                if reg.add_sample(rec_img):
+                    existing_img_ids.add(rec_img.sample_id)
+                reg.add_sample(rec_pair)
+            elif split_key.startswith("audio_"):
+                lp = Path(str(row.get("local_path") or ""))
+                if not lp.is_file():
+                    lp = aud_dir / lp.name
+                if not lp.is_file():
+                    continue
+                wav_sha = str(row.get("sha256") or "")
+                caption = str(row.get("transcript_or_description") or "")
+                dur = float(row.get("duration_seconds") or 1.0)
+                sub_mod = str(row.get("audio_kind") or "audio")
+                rec_aud = MultimodalSampleRecord(
+                    sample_id=str(row.get("sample_id") or f"aud_{wav_sha[:16]}"),
+                    modality_type="audio", source_name="wikimedia_commons", source_url=src_url,
+                    license=lic, content_sha256=wav_sha, split=sp, storage_bytes=lp.stat().st_size,
+                    duration_seconds=dur, sample_rate_hz=16000, caption_or_transcript=caption,
+                )
+                if reg.add_sample(rec_aud):
+                    existing_aud_ids.add(rec_aud.sample_id)
+                if sub_mod in ("speech_transcripts", "music"):
+                    reg.add_sample(MultimodalSampleRecord(
+                        sample_id=f"{sub_mod}_{wav_sha[:16]}", modality_type=sub_mod,  # type: ignore[arg-type]
+                        source_name="wikimedia_commons", source_url=src_url, license=lic,
+                        content_sha256=wav_sha, split=sp, storage_bytes=lp.stat().st_size,
+                        duration_seconds=dur, sample_rate_hz=16000, caption_or_transcript=caption,
+                    ))
+            elif split_key.startswith("video_"):
+                cp = Path(str(row.get("clip_path") or ""))
+                if not cp.is_file():
+                    cp = vid_dir / cp.parent.name / cp.name
+                if not cp.is_file():
+                    continue
+                orig_sha = str(row.get("sha256") or "")
+                caption = str(row.get("caption") or "")
+                dur = float(row.get("duration_seconds") or 2.0)
+                rec_vid = MultimodalSampleRecord(
+                    sample_id=str(row.get("sample_id") or f"vid_{orig_sha[:16]}"),
+                    modality_type="video", source_name="wikimedia_commons", source_url=src_url,
+                    license=lic, content_sha256=orig_sha, split=sp, storage_bytes=cp.stat().st_size,
+                    resolution_wh=(96, 96), duration_seconds=dur, caption_or_transcript=caption,
+                )
+                if reg.add_sample(rec_vid):
+                    existing_vid_ids.add(rec_vid.sample_id)
+                reg.add_sample(MultimodalSampleRecord(
+                    sample_id=f"vcap_{orig_sha[:16]}", modality_type="video_captions",
+                    source_name="wikimedia_commons", source_url=src_url, license=lic,
+                    content_sha256=orig_sha, split=sp, storage_bytes=cp.stat().st_size,
+                    resolution_wh=(96, 96), duration_seconds=dur, caption_or_transcript=caption,
+                ))
+                av_p = row.get("audio_wav_path")
+                if av_p and (Path(str(av_p)).is_file() or (cp.parent / "audio.wav").is_file()):
+                    reg.add_sample(MultimodalSampleRecord(
+                        sample_id=f"av_{orig_sha[:16]}", modality_type="audio_video_pairs",
+                        source_name="wikimedia_commons", source_url=src_url, license=lic,
+                        content_sha256=orig_sha, split=sp, storage_bytes=cp.stat().st_size,
+                        resolution_wh=(96, 96), duration_seconds=dur, sample_rate_hz=16000, caption_or_transcript=caption,
+                    ))
+
     # =========================================================================
     # 1. IMAGES + IMAGE-TEXT PAIRS
     # =========================================================================
-    img_count = 0
+    img_count = len(existing_img_ids)
     for cat, domain in IMAGE_CATEGORIES:
         if img_count >= target_images:
             break
@@ -427,7 +520,7 @@ def acquire_multimodal_datasets(
     # =========================================================================
     # 2. AUDIO + SPEECH TRANSCRIPTS + MUSIC
     # =========================================================================
-    aud_count = 0
+    aud_count = len(existing_aud_ids)
     for cat, sub_mod in AUDIO_CATEGORIES:
         if aud_count >= target_audio:
             break
@@ -535,7 +628,7 @@ def acquire_multimodal_datasets(
     # =========================================================================
     # 3. VIDEO + VIDEO CAPTIONS + AUDIO-VIDEO PAIRS
     # =========================================================================
-    vid_count = 0
+    vid_count = len(existing_vid_ids)
     for cat, domain in VIDEO_CATEGORIES:
         if vid_count >= target_videos:
             break

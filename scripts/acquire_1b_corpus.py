@@ -324,8 +324,10 @@ def strip_wikitext(raw: str) -> str:
     return s.strip()
 
 
-def _list_category_titles(host: str, category: str, limit: int = 80) -> List[str]:
+def _list_category_titles(host: str, category: str, limit: int = 80, include_subcats: bool = True) -> List[str]:
     titles: List[str] = []
+    subcats: List[str] = []
+    seen_titles: Set[str] = set()
     cmcontinue: Optional[str] = None
     while len(titles) < limit:
         batch_lim = min(500, max(1, limit - len(titles)))
@@ -333,8 +335,7 @@ def _list_category_titles(host: str, category: str, limit: int = 80) -> List[str
             "action": "query",
             "list": "categorymembers",
             "cmtitle": category,
-            "cmnamespace": "0",
-            "cmtype": "page",
+            "cmtype": "page|subcat" if include_subcats else "page",
             "cmlimit": str(batch_lim),
             "format": "json",
         }
@@ -345,14 +346,31 @@ def _list_category_titles(host: str, category: str, limit: int = 80) -> List[str
             data = _http_get_json(url)
             members = data.get("query", {}).get("categorymembers", [])
             for m in members:
+                ns = int(m.get("ns", 0))
                 t = m.get("title")
-                if t:
+                if not t:
+                    continue
+                if ns == 0 and t not in seen_titles:
+                    seen_titles.add(t)
                     titles.append(t)
+                elif ns == 14 and include_subcats and t not in subcats:
+                    subcats.append(t)
             cmcontinue = (data.get("continue") or {}).get("cmcontinue")
             if not cmcontinue or not members:
                 break
         except Exception:
             break
+    if include_subcats and len(titles) < limit and subcats:
+        for sc in subcats[:14]:
+            if len(titles) >= limit:
+                break
+            sub_pages = _list_category_titles(host, sc, limit=min(160, limit - len(titles)), include_subcats=False)
+            for t in sub_pages:
+                if t not in seen_titles:
+                    seen_titles.add(t)
+                    titles.append(t)
+                    if len(titles) >= limit:
+                        break
     return titles[:limit]
 
 
@@ -601,9 +619,9 @@ def acquire_batch(
         # Stop scanning categories once we have healthy coverage across requested categories
         if not round_robin and total_available >= max_new_docs * 2:
             break
-        if len(cat_candidate_lists) >= 48 and total_available >= max_new_docs * 2:
+        if len(cat_candidate_lists) >= 18 and total_available >= int(max_new_docs * 1.5):
             break
-        time.sleep(0.05)
+        time.sleep(0.02)
 
     # Pick titles round-robin across categories so every target subject gets represented!
     to_fetch: List[Tuple[str, str, str]] = []

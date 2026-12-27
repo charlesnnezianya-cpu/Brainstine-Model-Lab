@@ -295,14 +295,20 @@ class BrainstineTokenizerV4:
             cached = self._chunk_cache.get(chunk)
             if cached is not None:
                 return list(cached)
+        if len(chunk) == 1:
+            ids = self._encode_sym(chunk)
+            if len(self._chunk_cache) < 524288:
+                self._chunk_cache[chunk] = tuple(ids)
+            return ids
         syms = list(chunk)
-        if len(syms) > 1 and self._merge_ranks:
+        merge_ranks = self._merge_ranks
+        if len(syms) > 1 and merge_ranks:
             while len(syms) > 1:
                 best_rank: Optional[int] = None
                 best_pair: Optional[Tuple[str, str]] = None
                 for i in range(len(syms) - 1):
                     p = (syms[i], syms[i + 1])
-                    r = self._merge_ranks.get(p)
+                    r = merge_ranks.get(p)
                     if r is not None and (best_rank is None or r < best_rank):
                         best_rank = r
                         best_pair = p
@@ -311,8 +317,9 @@ class BrainstineTokenizerV4:
                 merged = best_pair[0] + best_pair[1]
                 out_s: List[str] = []
                 i = 0
-                while i < len(syms):
-                    if i < len(syms) - 1 and (syms[i], syms[i + 1]) == best_pair:
+                n_syms = len(syms)
+                while i < n_syms:
+                    if i < n_syms - 1 and (syms[i], syms[i + 1]) == best_pair:
                         out_s.append(merged)
                         i += 2
                     else:
@@ -320,9 +327,14 @@ class BrainstineTokenizerV4:
                         i += 1
                 syms = out_s
         ids: List[int] = []
+        tok_get = self.token_to_id.get
         for s in syms:
-            ids.extend(self._encode_sym(s))
-        if len(chunk) <= 64 and len(self._chunk_cache) < 65536:
+            tid = tok_get(s)
+            if tid is not None:
+                ids.append(tid)
+            else:
+                ids.extend(self._encode_sym(s))
+        if len(chunk) <= 64 and len(self._chunk_cache) < 524288:
             self._chunk_cache[chunk] = tuple(ids)
         return ids
 
@@ -332,14 +344,24 @@ class BrainstineTokenizerV4:
         ids: List[int] = []
         if add_bos:
             ids.append(self.bos_token_id)
+        cache_get = self._chunk_cache.get
+        enc_fn = self._encode_chunk
+        extend = ids.extend
+        special_tokens = self.special_tokens
+        findall = _PRETOKEN_PATTERN_V4.findall
         for seg in self._special_regex.split(text):
             if not seg:
                 continue
-            if seg in self.special_tokens:
-                ids.append(self.special_tokens[seg])
+            sp_id = special_tokens.get(seg)
+            if sp_id is not None:
+                ids.append(sp_id)
                 continue
-            for chunk in _PRETOKEN_PATTERN_V4.findall(seg):
-                ids.extend(self._encode_chunk(chunk))
+            for chunk in findall(seg):
+                cached = cache_get(chunk)
+                if cached is not None:
+                    extend(cached)
+                else:
+                    extend(enc_fn(chunk))
         if add_eos:
             ids.append(self.eos_token_id)
         return ids

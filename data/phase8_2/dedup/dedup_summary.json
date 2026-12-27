@@ -392,11 +392,11 @@
     }
   ],
   "dedup_stats": {
-    "normalized_duplicate": 836,
-    "exact_duplicate": 3051,
+    "normalized_duplicate": 1213,
+    "exact_duplicate": 3852,
     "too_short": 24,
-    "prevented_train_leakage_near": 42,
-    "near_duplicate_simhash": 371
+    "prevented_train_leakage_near": 66,
+    "near_duplicate_simhash": 914
   },
   "license_counts": {
     "Public Domain": 1194,
@@ -414,12 +414,12 @@
     "leakage_detected": false
   },
   "split_doc_counts": {
-    "train": 5833,
+    "train": 23799,
     "val": 199,
     "test": 263
   },
   "split_char_counts": {
-    "train": 60592376,
+    "train": 187987254,
     "val": 1357179,
     "test": 1847828
   },
@@ -529,5 +529,9 @@
       "v2_token_reduction_vs_v3_pct": 46.45,
       "effective_context_gain_multiplier": 1.867
     }
-  }
+  },
+  "updated_at_utc": "2026-12-26T23:03:42.754265+00:00",
+  "rebuilt_by": "dedup_step",
+  "prior_recorded_max_train_docs": 7517,
+  "allow_smaller_corpus_used": false
 }

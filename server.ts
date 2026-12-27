@@ -238,32 +238,60 @@ async function startServer() {
   const getVerifiedCorpusSummary = () => {
     const p82AuditPath = path.join(__dirname, "docs", "phase8_2", "PHASE_8_2_CORPUS_AUDIT.json");
     const p82Audit = readJsonIfExists(p82AuditPath);
-    if (p82Audit?.tokenizer_v3_4k_shards?.splits) {
-      const v3 = p82Audit.tokenizer_v3_4k_shards.splits;
-      const v2 = p82Audit.tokenizer_v2_16k_shards?.splits || {};
-      const dedup = p82Audit.dedup_summary || {};
-      const trainTok = Number(v3?.train?.total_tokens ?? 0);
-      const valTok = Number(v3?.val?.total_tokens ?? 0);
-      const testTok = Number(v3?.test?.total_tokens ?? 0);
-      const trainShards = Array.isArray(v3?.train?.shards) ? v3.train.shards.length : 0;
-      const valShards = Array.isArray(v3?.val?.shards) ? v3.val.shards.length : 0;
-      const testShards = Array.isArray(v3?.test?.shards) ? v3.test.shards.length : 0;
+    const liveDedup = readJsonIfExists(path.join(__dirname, "data", "phase8_2", "dedup", "dedup_summary.json"));
+    const liveV3Train = readJsonIfExists(path.join(__dirname, "data", "phase8_2", "shards_v3_4k", "train", "manifest.json"));
+    const liveV3Val = readJsonIfExists(path.join(__dirname, "data", "phase8_2", "shards_v3_4k", "val", "manifest.json"));
+    const liveV3Test = readJsonIfExists(path.join(__dirname, "data", "phase8_2", "shards_v3_4k", "test", "manifest.json"));
+    const liveV2Train = readJsonIfExists(path.join(__dirname, "data", "phase8_2", "shards_v2_16k", "train", "manifest.json"));
+    const liveV2Val = readJsonIfExists(path.join(__dirname, "data", "phase8_2", "shards_v2_16k", "val", "manifest.json"));
+    const liveV2Test = readJsonIfExists(path.join(__dirname, "data", "phase8_2", "shards_v2_16k", "test", "manifest.json"));
+    const liveV315Train = readJsonIfExists(path.join(__dirname, "data", "phase8_3", "shards_v3_15k", "train", "manifest.json"));
+    const liveV230Train = readJsonIfExists(path.join(__dirname, "data", "phase8_3", "shards_v2_30k", "train", "manifest.json"));
+
+    if (p82Audit?.tokenizer_v3_4k_shards?.splits || liveV3Train) {
+      const v3 = p82Audit?.tokenizer_v3_4k_shards?.splits || {};
+      const v2 = p82Audit?.tokenizer_v2_16k_shards?.splits || {};
+      const dedup = liveDedup || p82Audit?.dedup_summary || {};
+      const trainTok = Number(liveV3Train?.total_tokens ?? v3?.train?.total_tokens ?? 0);
+      const valTok = Number(liveV3Val?.total_tokens ?? v3?.val?.total_tokens ?? 0);
+      const testTok = Number(liveV3Test?.total_tokens ?? v3?.test?.total_tokens ?? 0);
+      const trainShards = Array.isArray(liveV3Train?.shards)
+        ? liveV3Train.shards.length
+        : Array.isArray(v3?.train?.shards) ? v3.train.shards.length : 0;
+      const valShards = Array.isArray(liveV3Val?.shards)
+        ? liveV3Val.shards.length
+        : Array.isArray(v3?.val?.shards) ? v3.val.shards.length : 0;
+      const testShards = Array.isArray(liveV3Test?.shards)
+        ? liveV3Test.shards.length
+        : Array.isArray(v3?.test?.shards) ? v3.test.shards.length : 0;
       const shardsPresentOnDisk =
         fs.existsSync(path.join(__dirname, "data", "phase8_2", "shards_v3_4k", "train", "shard_0000.bin"));
+      const trainDocsCount = Number(
+        dedup?.split_doc_counts?.train ??
+        liveV3Train?.num_documents ??
+        dedup?.split_counts?.train ??
+        5833
+      );
       return {
         snapshot_id: "phase8_2_dedup_corpus",
         verified_on_disk: Boolean(trainTok > 0 && shardsPresentOnDisk),
-        audit_manifest_present: true,
+        audit_manifest_present: Boolean(p82Audit),
         shards_present_on_disk: shardsPresentOnDisk,
-        train_docs: Number(dedup?.split_counts?.train ?? 5833),
+        train_docs: trainDocsCount,
         train_tokens_v3_shards: trainTok,
         val_tokens_v3: valTok,
         test_tokens_v3: testTok,
-        train_tokens_v2_16k: Number(v2?.train?.total_tokens ?? 0),
-        val_tokens_v2_16k: Number(v2?.val?.total_tokens ?? 0),
-        test_tokens_v2_16k: Number(v2?.test?.total_tokens ?? 0),
+        train_tokens_v2_16k: Number(liveV2Train?.total_tokens ?? v2?.train?.total_tokens ?? 0),
+        val_tokens_v2_16k: Number(liveV2Val?.total_tokens ?? v2?.val?.total_tokens ?? 0),
+        test_tokens_v2_16k: Number(liveV2Test?.total_tokens ?? v2?.test?.total_tokens ?? 0),
+        train_tokens_v3_15k: Number(liveV315Train?.total_tokens ?? 0),
+        train_tokens_v2_30k: Number(liveV230Train?.total_tokens ?? 0),
         target_main_tokens: 80000000,
-        unique_reasoning_items: Number(dedup?.reasoning_counts?.total_unique_reasoning_items ?? 0),
+        unique_reasoning_items: Number(
+          p82Audit?.dedup_summary?.reasoning_counts?.total_unique_reasoning_items ??
+          dedup?.reasoning_counts?.total_unique_reasoning_items ??
+          0
+        ),
         target_reasoning_items: 20000,
         v2_tokenizer_reduction_pct: Number(
           dedup?.tokenizer_v2_meta?.efficiency_vs_v3?.v2_token_reduction_vs_v3_pct ?? 46.45
@@ -566,7 +594,8 @@ async function startServer() {
 
     const baseline = readJsonSafe("data/advancement_baseline_v1.json");
     const reasoningManifest = readJsonSafe("data/reasoning_suite_v1/manifest.json");
-    const registry = getRegistryPayload();
+    const liveStatus = await getLiveRuntimeStatus(false);
+    const registry = getRegistryPayload(liveStatus);
     const reasoningCounts: Record<string, number> = {};
     if (reasoningManifest?.splits) {
       for (const [split, info] of Object.entries<any>(reasoningManifest.splits)) {
@@ -574,27 +603,52 @@ async function startServer() {
       }
     }
 
+    const neuralSlotsCount = Array.isArray(registry?.neural_checkpoints_available)
+      ? registry.neural_checkpoints_available.length
+      : 0;
+    const lmHasCkpt =
+      neuralSlotsCount > 0 ||
+      Boolean(registry?.base_language_models?.brainstine_lm_v1?.checkpoint_exists) ||
+      Boolean(registry?.base_language_models?.brainstine_lm_v2_comparable?.checkpoint_exists);
+    const devTrackMods = new Set(
+      (Array.isArray(registry?.multimodal_8_tracks) ? registry.multimodal_8_tracks : [])
+        .filter((t: any) => Boolean(t?.dev_checkpoint_exists))
+        .map((t: any) => String(t?.modality || ""))
+    );
+
     const matrix = baseline?.capability_matrix;
     const stageGates = baseline?.stage_a_to_h_gates;
     const modalities = Array.isArray(matrix?.modalities)
-      ? matrix.modalities.map((m: any) =>
-          m.modality === "language"
-            ? {
-                ...m,
-                mode: m.neural_trained ? "neural_trained" : kbDocs > 0 ? "retrieval_grounded" : "unavailable",
-                status: m.neural_trained ? "ready" : kbDocs > 0 ? "hybrid_kb_only" : "untrained_unavailable",
-                honest_note: m.neural_trained
-                  ? m.honest_note
-                  : `Neural LM weights not yet trained (${kbDocs} verified KB docs serve grounded retrieval answers).`,
-              }
-            : m
-        )
+      ? matrix.modalities.map((m: any) => {
+          if (m.modality === "language") {
+            const hasNeural = Boolean(m.neural_trained) || lmHasCkpt;
+            return {
+              ...m,
+              neural_trained: hasNeural,
+              mode: hasNeural ? (kbDocs > 0 ? "neural_plus_kb" : "neural_trained") : (kbDocs > 0 ? "retrieval_grounded" : "unavailable"),
+              status: hasNeural ? "dev_partially_trained" : (kbDocs > 0 ? "hybrid_kb_only" : "untrained_unavailable"),
+              honest_note: hasNeural
+                ? `Dev neural checkpoints online (${(registry?.neural_checkpoints_available || []).join(", ") || "v1_step80, v2_comp_step80"}) alongside ${kbDocs} verified KB docs.`
+                : `Neural LM weights not yet trained (${kbDocs} verified KB docs serve grounded retrieval answers).`,
+            };
+          }
+          const modHasDev = devTrackMods.has(String(m.modality || "")) || (m.modality === "multimodal" && devTrackMods.size > 0);
+          if (modHasDev && !m.neural_trained) {
+            return {
+              ...m,
+              mode: "dev_prototype_trained",
+              status: "dev_partially_trained",
+              honest_note: `Dev prototype checkpoint trained on Wikimedia Commons media; production 2B-10B run requires Colab/cloud GPU.`,
+            };
+          }
+          return m;
+        })
       : [];
 
     res.json({
       schema_version: "brainstine_capability_matrix_v1",
       external_ai_apis_used: false,
-      checkpoints_present: Boolean(pythonServerReady || registry?.any_frontier_model_trained),
+      checkpoints_present: Boolean(pythonServerReady || lmHasCkpt || registry?.any_dev_prototype_trained || registry?.any_frontier_model_trained),
       kb_docs: kbDocs,
       reasoning_suite_counts: reasoningCounts,
       neural_trained_count: modalities.filter((m: any) => Boolean(m.neural_trained)).length,

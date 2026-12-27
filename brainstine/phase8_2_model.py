@@ -235,9 +235,16 @@ def restore_rng_states(states: Optional[Dict[str, Any]]) -> bool:
     if "numpy" in states:
         np.random.set_state(states["numpy"])
     if "torch_cpu" in states:
-        torch.set_rng_state(states["torch_cpu"])
+        cpu_state = states["torch_cpu"]
+        if isinstance(cpu_state, torch.Tensor):
+            cpu_state = cpu_state.detach().to(device="cpu", dtype=torch.uint8)
+        torch.set_rng_state(cpu_state)
     if torch.cuda.is_available() and "torch_cuda_all" in states:
-        torch.cuda.set_rng_state_all(states["torch_cuda_all"])
+        cuda_states = [
+            s.detach().to(device="cpu", dtype=torch.uint8) if isinstance(s, torch.Tensor) else s
+            for s in states["torch_cuda_all"]
+        ]
+        torch.cuda.set_rng_state_all(cuda_states)
     return True
 
 
@@ -264,6 +271,7 @@ def save_full_checkpoint(
     run_mode: RunMode,
     is_authentic_phase7_continuation: bool = False,
     metrics: Optional[Dict[str, Any]] = None,
+    dataset_state: Optional[Dict[str, Any]] = None,
     allow_overwrite_protected: bool = False,
 ) -> Dict[str, Any]:
     target = Path(path)
@@ -277,7 +285,7 @@ def save_full_checkpoint(
     tensor_count = len(state_dict)
 
     payload: Dict[str, Any] = {
-        "format_version": "brainstine_phase8_2_ckpt_v1",
+        "format_version": "brainstine_phase8_2_ckpt_v2",
         "model_family": family,
         "architecture_config": cfg_dict,
         "num_parameters": int(param_count),
@@ -297,6 +305,7 @@ def save_full_checkpoint(
         "scheduler_state_dict": scheduler.state_dict() if scheduler is not None else None,
         "scaler_state_dict": scaler.state_dict() if scaler is not None else None,
         "rng_states": capture_rng_states(),
+        "dataset_state": dict(dataset_state) if dataset_state is not None else None,
     }
 
     tmp = target.with_name(f".{target.name}.tmp")
@@ -322,6 +331,7 @@ def save_full_checkpoint(
         "has_scheduler_state": payload["scheduler_state_dict"] is not None,
         "has_scaler_state": payload["scaler_state_dict"] is not None,
         "has_rng_states": True,
+        "has_dataset_state": payload["dataset_state"] is not None,
         "run_mode": str(run_mode),
         "is_authentic_phase7_continuation": bool(is_authentic_phase7_continuation),
         "architecture_config": cfg_dict,
@@ -408,6 +418,9 @@ def load_full_checkpoint(
     sched_restored = False
     if scheduler is not None and payload.get("scheduler_state_dict") is not None:
         scheduler.load_state_dict(payload["scheduler_state_dict"])
+        if hasattr(scheduler, "optimizer") and getattr(scheduler, "_last_lr", None):
+            for pg, restored_lr in zip(scheduler.optimizer.param_groups, scheduler._last_lr):
+                pg["lr"] = float(restored_lr)
         sched_restored = True
 
     scaler_restored = False
@@ -419,10 +432,20 @@ def load_full_checkpoint(
     if restore_rng and payload.get("rng_states") is not None:
         rng_restored = restore_rng_states(payload["rng_states"])
 
+    saved_dataset_state = payload.get("dataset_state")
+    has_dataset_state = isinstance(saved_dataset_state, dict) and bool(saved_dataset_state)
+
+    if opt_restored and sched_restored and rng_restored and has_dataset_state:
+        cont_type = "exact_continuation"
+    elif opt_restored:
+        cont_type = "partial_continuation_missing_stream_or_rng_state"
+    else:
+        cont_type = "model_weight_only_fresh_optimizer"
+
     meta = {
         k: v
         for k, v in payload.items()
-        if k not in ("model_state_dict", "optimizer_state_dict", "scheduler_state_dict", "scaler_state_dict", "rng_states")
+        if k not in ("model_state_dict", "optimizer_state_dict", "scheduler_state_dict", "scaler_state_dict", "rng_states", "dataset_state")
     }
     meta.update(
         {
@@ -431,9 +454,9 @@ def load_full_checkpoint(
             "scheduler_restored": sched_restored,
             "scaler_restored": scaler_restored,
             "rng_restored": rng_restored,
-            "continuation_type": (
-                "exact_continuation" if opt_restored else "model_weight_only_fresh_optimizer"
-            ),
+            "has_dataset_state": has_dataset_state,
+            "dataset_state": saved_dataset_state if has_dataset_state else None,
+            "continuation_type": cont_type,
         }
     )
     return model, meta

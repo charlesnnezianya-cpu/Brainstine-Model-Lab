@@ -113,6 +113,36 @@ class ShardStreamDataset:
         total = float(sum(self.shard_lengths))
         self.shard_probs = np.asarray([n / total for n in self.shard_lengths], dtype=np.float64)
         self.total_tokens = int(self.manifest.get("total_tokens", int(total)))
+        self.batches_drawn = 0
+        self.tokens_emitted = 0
+
+    def get_state(self) -> Dict[str, Any]:
+        return {
+            "manifest_sha256": self.manifest_sha256,
+            "seq_len": self.seq_len,
+            "num_shards": len(self.arrays),
+            "batches_drawn": int(self.batches_drawn),
+            "tokens_emitted": int(self.tokens_emitted),
+            "rng_bit_generator_state": self._rng.bit_generator.state,
+        }
+
+    def set_state(self, state: Dict[str, Any], *, verify_manifest: bool = True) -> None:
+        if not isinstance(state, dict):
+            raise ValueError("DATASET_STATE_INVALID: expected dict")
+        if verify_manifest and state.get("manifest_sha256") and state["manifest_sha256"] != self.manifest_sha256:
+            raise ValueError(
+                f"DATASET_MANIFEST_MISMATCH: ckpt={state['manifest_sha256']} != live={self.manifest_sha256}"
+            )
+        if state.get("seq_len") is not None and int(state["seq_len"]) != self.seq_len:
+            raise ValueError(f"DATASET_SEQ_LEN_MISMATCH: ckpt={state['seq_len']} != live={self.seq_len}")
+        if state.get("num_shards") is not None and int(state["num_shards"]) != len(self.arrays):
+            raise ValueError(f"DATASET_SHARD_COUNT_MISMATCH: ckpt={state['num_shards']} != live={len(self.arrays)}")
+        bg_state = state.get("rng_bit_generator_state")
+        if bg_state is None:
+            raise ValueError("DATASET_RNG_STATE_MISSING: rng_bit_generator_state missing from checkpoint")
+        self._rng.bit_generator.state = bg_state
+        self.batches_drawn = int(state.get("batches_drawn", 0))
+        self.tokens_emitted = int(state.get("tokens_emitted", 0))
 
     def sample_batch(self, batch_size: int, *, device: str = "cpu") -> Tuple[torch.Tensor, torch.Tensor]:
         xs = np.empty((batch_size, self.seq_len), dtype=np.int64)
@@ -124,6 +154,8 @@ class ShardStreamDataset:
             chunk = arr[start : start + self.seq_len + 1].astype(np.int64)
             xs[i] = chunk[:-1]
             ys[i] = chunk[1:]
+        self.batches_drawn += 1
+        self.tokens_emitted += int(batch_size * self.seq_len)
         return torch.from_numpy(xs).to(device), torch.from_numpy(ys).to(device)
 
     def deterministic_eval_batches(self, batch_size: int, num_batches: int, *, device: str = "cpu") -> List[Tuple[torch.Tensor, torch.Tensor]]:
@@ -242,10 +274,19 @@ def run_training(cfg: Phase82TrainConfig, model_config: Union[BrainstineConfig, 
             expected_tokenizer_sha256=cfg.tokenizer_sha256 or None, optimizer=optimizer, scheduler=scheduler,
             scaler=scaler, restore_rng=True, device=dev, require_optimizer_state=cfg.require_optimizer_on_resume,
         )
+        ds_state = ckpt_meta.get("dataset_state")
+        ds_restored = False
+        if ds_state is not None:
+            train_ds.set_state(ds_state, verify_manifest=True)
+            ds_restored = True
         start_step = int(ckpt_meta["global_step"])
         tokens_seen = int(ckpt_meta["tokens_seen"])
         best_val_loss = ckpt_meta.get("best_val_loss")
-        continuation_type = str(ckpt_meta["continuation_type"])
+        continuation_type = (
+            "exact_continuation"
+            if (ckpt_meta.get("optimizer_restored") and ckpt_meta.get("scheduler_restored") and ckpt_meta.get("rng_restored") and ds_restored)
+            else "partial_continuation_missing_stream_or_rng_state"
+        )
         resumed_from_sha = str(ckpt_meta["sha256"])
 
     init_weights = {k: v.detach().clone().cpu() for k, v in model.state_dict().items()}
@@ -262,6 +303,7 @@ def run_training(cfg: Phase82TrainConfig, model_config: Union[BrainstineConfig, 
             tokenizer_version=cfg.tokenizer_version, tokenizer_sha256=cfg.tokenizer_sha256,
             dataset_manifest_sha256=train_ds.manifest_sha256, training_config=cfg.to_dict(),
             run_mode="fresh", is_authentic_phase7_continuation=False, metrics={"val_loss": init_val["loss"]},
+            dataset_state=train_ds.get_state(),
         )
 
     t0 = time.perf_counter()
@@ -337,6 +379,7 @@ def run_training(cfg: Phase82TrainConfig, model_config: Union[BrainstineConfig, 
                         tokenizer_sha256=cfg.tokenizer_sha256, dataset_manifest_sha256=train_ds.manifest_sha256,
                         training_config=cfg.to_dict(), run_mode=cfg.run_mode,
                         is_authentic_phase7_continuation=False, metrics={"val_loss": val_m["loss"], "train_loss": accum_loss},
+                        dataset_state=train_ds.get_state(),
                     )
             if cfg.checkpoint_interval > 0 and (step % cfg.checkpoint_interval == 0 or step == cfg.max_steps):
                 cm = save_full_checkpoint(
@@ -347,6 +390,7 @@ def run_training(cfg: Phase82TrainConfig, model_config: Union[BrainstineConfig, 
                     tokenizer_sha256=cfg.tokenizer_sha256, dataset_manifest_sha256=train_ds.manifest_sha256,
                     training_config=cfg.to_dict(), run_mode=cfg.run_mode,
                     is_authentic_phase7_continuation=False, metrics={"train_loss": accum_loss},
+                    dataset_state=train_ds.get_state(),
                 )
                 rotate_step_checkpoints(out_dir, prefix=cfg.checkpoint_prefix, keep_last=cfg.keep_last_checkpoints)
                 rec["checkpoint_saved"] = cm["path"]
@@ -366,6 +410,7 @@ def run_training(cfg: Phase82TrainConfig, model_config: Union[BrainstineConfig, 
         tokenizer_sha256=cfg.tokenizer_sha256, dataset_manifest_sha256=train_ds.manifest_sha256,
         training_config=cfg.to_dict(), run_mode=cfg.run_mode,
         is_authentic_phase7_continuation=False, metrics={"last_train_loss": step_losses[-1] if step_losses else None},
+        dataset_state=train_ds.get_state(),
     )
 
     updated = total_t = 0

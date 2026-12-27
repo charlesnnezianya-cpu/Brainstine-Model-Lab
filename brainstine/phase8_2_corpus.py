@@ -335,6 +335,22 @@ def collect_and_deduplicate_local_corpus(
     }
 
 
+_MP_TOKENIZER: Any = None
+_MP_EOS_ID: int = 3
+
+
+def _mp_encode_batch(items: List[Tuple[int, str]]) -> List[Tuple[int, int, bytes]]:
+    tok = _MP_TOKENIZER
+    eos_id = _MP_EOS_ID
+    out: List[Tuple[int, int, bytes]] = []
+    for idx, text in items:
+        toks = tok.encode(text, add_bos=False, add_eos=False)
+        toks.append(eos_id)
+        arr = np.asarray(toks, dtype=np.uint16)
+        out.append((idx, int(arr.size), arr.tobytes()))
+    return out
+
+
 def materialize_binary_shards(
     docs_by_split: Dict[str, List[Dict[str, Any]]],
     tokenizer: Any,
@@ -344,6 +360,11 @@ def materialize_binary_shards(
     shard_size_tokens: int = 2_000_000,
     compute_specialist_counts: bool = True,
 ) -> Dict[str, Any]:
+    global _MP_TOKENIZER, _MP_EOS_ID
+    from concurrent.futures import ProcessPoolExecutor
+    import multiprocessing as mp
+    import os
+
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     vocab_size = int(tokenizer.vocab_size)
@@ -354,6 +375,8 @@ def materialize_binary_shards(
     split_manifests: Dict[str, Any] = {}
     specialist_train_tokens: Counter[str] = Counter()
     specialist_train_docs: Counter[str] = Counter()
+    max_byte_buf = int(shard_size_tokens) * 2
+    n_workers = min(2, max(1, os.cpu_count() or 1))
 
     for split in ("train", "val", "test"):
         split_dir = out / split
@@ -361,44 +384,74 @@ def materialize_binary_shards(
         for old in list(split_dir.glob("*.bin")) + list(split_dir.glob("*.sha256")):
             old.unlink()
         docs = docs_by_split.get(split, [])
-        buffer: List[int] = []
+        byte_buf = bytearray()
         shard_idx = 0
         shard_entries: List[Dict[str, Any]] = []
         total_tokens = 0
         total_eos_tokens = 0
 
-        def _flush(buf: List[int]) -> None:
+        def _flush(buf: bytearray) -> None:
             nonlocal shard_idx
             if not buf:
                 return
-            arr = np.asarray(buf, dtype=np.uint16)
             shard_name = f"shard_{shard_idx:04d}.bin"
             shard_path = split_dir / shard_name
-            arr.tofile(shard_path)
+            shard_path.write_bytes(buf)
             digest = sha256_file(shard_path)
+            size_bytes = len(buf)
             shard_path.with_name(shard_name + ".sha256").write_text(f"{digest}  {shard_name}\n", encoding="utf-8")
             shard_entries.append({
                 "filename": shard_name, "path": str(shard_path),
-                "num_tokens": int(arr.size), "size_bytes": int(shard_path.stat().st_size),
+                "num_tokens": int(size_bytes // 2), "size_bytes": int(size_bytes),
                 "sha256": digest, "dtype": "uint16",
             })
             shard_idx += 1
             buf.clear()
 
-        for doc in docs:
-            toks = tokenizer.encode(doc["text"], add_bos=False, add_eos=False)
-            toks.append(eos_id)
-            doc_len = len(toks)
-            total_tokens += doc_len
-            total_eos_tokens += 1
-            if split == "train" and compute_specialist_counts:
-                for dom in doc.get("domains", ()):
-                    specialist_train_tokens[dom] += doc_len
-                    specialist_train_docs[dom] += 1
-            buffer.extend(toks)
-            if len(buffer) >= shard_size_tokens:
-                _flush(buffer)
-        _flush(buffer)
+        use_mp = (n_workers > 1 and len(docs) >= 1500 and hasattr(mp, "get_context") and "fork" in mp.get_all_start_methods())
+        if use_mp:
+            _MP_TOKENIZER = tokenizer
+            _MP_EOS_ID = eos_id
+            chunk_docs = 250
+            batches: List[List[Tuple[int, str]]] = [
+                [(i, docs[i]["text"]) for i in range(start, min(len(docs), start + chunk_docs))]
+                for start in range(0, len(docs), chunk_docs)
+            ]
+            ctx = mp.get_context("fork")
+            try:
+                with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx) as pool:
+                    done_docs = 0
+                    for batch_res in pool.map(_mp_encode_batch, batches):
+                        for idx, doc_len, raw_u16 in batch_res:
+                            total_tokens += doc_len
+                            total_eos_tokens += 1
+                            if split == "train" and compute_specialist_counts:
+                                for dom in docs[idx].get("domains", ()):
+                                    specialist_train_tokens[dom] += doc_len
+                                    specialist_train_docs[dom] += 1
+                            byte_buf.extend(raw_u16)
+                            if len(byte_buf) >= max_byte_buf:
+                                _flush(byte_buf)
+                            done_docs += 1
+                        if done_docs % 2500 == 0 or done_docs == len(docs):
+                            print(f"  [shard {tokenizer_label}/{split}] {done_docs}/{len(docs)} docs -> {total_tokens:,} tokens", flush=True)
+            finally:
+                _MP_TOKENIZER = None
+        else:
+            for doc in docs:
+                toks = tokenizer.encode(doc["text"], add_bos=False, add_eos=False)
+                toks.append(eos_id)
+                doc_len = len(toks)
+                total_tokens += doc_len
+                total_eos_tokens += 1
+                if split == "train" and compute_specialist_counts:
+                    for dom in doc.get("domains", ()):
+                        specialist_train_tokens[dom] += doc_len
+                        specialist_train_docs[dom] += 1
+                byte_buf.extend(np.asarray(toks, dtype=np.uint16).tobytes())
+                if len(byte_buf) >= max_byte_buf:
+                    _flush(byte_buf)
+        _flush(byte_buf)
 
         manifest = {
             "schema_version": "brainstine_phase8_2_shard_manifest_v1",

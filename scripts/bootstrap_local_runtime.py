@@ -1,9 +1,20 @@
 #!/usr/bin/env python3
-"""Rebuild local runtime artifacts that are excluded by .gitignore (dedup JSONL, KB DB, uint16 shards, Phase 8.2 CPU starter checkpoints)."""
+"""Rebuild local runtime artifacts that are excluded by .gitignore.
+
+Protections:
+- Refuses to silently replace a larger reported corpus with a smaller one unless
+  --allow-smaller-corpus is explicitly passed.
+- Updates dedup_summary.json atomically whenever deduplication runs so metadata
+  never drifts out of sync with train_docs.jsonl.
+- Deterministically populates the SQLite FTS5 Knowledge Base and checks FTS5 sync.
+- Verifies shard manifests against actual binary shard token counts and SHA-256.
+"""
 
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
+import gc
 import json
 from pathlib import Path
 import sqlite3
@@ -31,60 +42,142 @@ from scripts.populate_phase8_2_kb import populate  # noqa: E402
 
 def _load_split_jsonl(path: Path):
     rows = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if not line.strip():
-            continue
-        obj = json.loads(line)
-        if isinstance(obj.get("domain"), str) and "domains" not in obj:
-            obj["domains"] = [obj["domain"]]
-        rows.append(obj)
+    with path.open("r", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if not line.strip():
+                continue
+            obj = json.loads(line)
+            domains = obj.get("domains")
+            if isinstance(obj.get("domain"), str) and not domains:
+                domains = [obj["domain"]]
+            rows.append({
+                "text": str(obj.get("text") or ""),
+                "domains": domains or (),
+            })
     return rows
 
 
+def _expected_min_train_docs() -> int:
+    best = 0
+    for rel in (
+        "data/phase8_2/dedup/dedup_summary.json",
+        "docs/FINAL_DATASET_INTEGRITY_AUDIT.json",
+    ):
+        p = REPO_ROOT / rel
+        if not p.is_file():
+            continue
+        try:
+            obj = json.loads(p.read_text(encoding="utf-8"))
+            if "split_doc_counts" in obj:
+                best = max(best, int(obj["split_doc_counts"].get("train", 0)))
+            if "text_corpus_splits" in obj:
+                best = max(best, int(obj["text_corpus_splits"].get("train", {}).get("docs", 0)))
+        except Exception:
+            continue
+    return best
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Restore Brainstine local runtime artifacts")
+    parser = argparse.ArgumentParser(description="Restore Brainstine local runtime artifacts safely")
     parser.add_argument("--skip-checkpoints", action="store_true")
+    parser.add_argument("--allow-smaller-corpus", action="store_true", help="Explicitly permit rebuilding fewer train docs than previously recorded")
+    parser.add_argument("--force-rebuild-dedup", action="store_true", help="Rebuild dedup splits from all available local sources (still refuses downgrade without --allow-smaller-corpus)")
+    parser.add_argument("--force-rebuild-shards", action="store_true", help="Rematerialize binary shard sets")
+    parser.add_argument("--shard-set", choices=("all", "v3_4k", "v2_16k", "v3_15k", "v2_30k"), default="all")
+    parser.add_argument("--skip-shards", action="store_true", help="Skip shard checks/rebuild")
+    parser.add_argument("--kb-limit", type=int, default=255)
+    parser.add_argument("--min-train-docs", type=int, default=0)
     args = parser.parse_args()
 
     dedup_dir = REPO_ROOT / "data/phase8_2/dedup"
-    if not (dedup_dir / "train_docs.jsonl").is_file():
+    train_jsonl = dedup_dir / "train_docs.jsonl"
+    prior_max_train = max(int(args.min_train_docs), _expected_min_train_docs())
+
+    need_dedup = (not train_jsonl.is_file()) or args.force_rebuild_dedup
+    if need_dedup:
         corpus = collect_and_deduplicate_local_corpus(REPO_ROOT)
+        new_train_count = len(corpus["docs_by_split"]["train"])
+        if prior_max_train > 0 and new_train_count < prior_max_train and not args.allow_smaller_corpus:
+            raise RuntimeError(
+                f"CORPUS_DOWNGRADE_BLOCKED: Refusing to silently replace prior {prior_max_train:,}-doc corpus "
+                f"with smaller {new_train_count:,}-doc reconstruction. Restore Wikimedia corpus "
+                f"(e.g. scripts/acquire_1b_corpus.py) or pass --allow-smaller-corpus explicitly."
+            )
         write_dedup_split_jsonl(corpus["docs_by_split"], dedup_dir)
-        print("Rebuilt dedup splits:", {k: len(v) for k, v in corpus["docs_by_split"].items()})
+        summary_path = dedup_dir / "dedup_summary.json"
+        existing_summary = {}
+        if summary_path.is_file():
+            try:
+                existing_summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            except Exception:
+                existing_summary = {}
+        existing_summary.update({
+            "updated_at_utc": datetime.now(timezone.utc).isoformat(),
+            "rebuilt_by": "scripts/bootstrap_local_runtime.py",
+            "prior_recorded_max_train_docs": prior_max_train,
+            "allow_smaller_corpus_used": bool(args.allow_smaller_corpus),
+            "split_doc_counts": {k: len(v) for k, v in corpus["docs_by_split"].items()},
+            "split_char_counts": {
+                k: sum(len(str(d.get("text") or "")) for d in v)
+                for k, v in corpus["docs_by_split"].items()
+            },
+            "dedup_stats": corpus.get("dedup_stats", existing_summary.get("dedup_stats", {})),
+            "contamination": corpus.get("contamination", existing_summary.get("contamination", {})),
+        })
+        summary_path.write_text(json.dumps(existing_summary, indent=2) + "\n", encoding="utf-8")
+        print("Rebuilt dedup splits:", {k: len(v) for k, v in corpus["docs_by_split"].items()}, flush=True)
+        del corpus
+        gc.collect()
     else:
-        print("Dedup train_docs.jsonl already present.")
+        existing_train = 0
+        with train_jsonl.open("r", encoding="utf-8", errors="replace") as tf:
+            for line in tf:
+                if line.strip():
+                    existing_train += 1
+        print(f"Dedup train_docs.jsonl already present ({existing_train:,} docs).", flush=True)
 
     kb_path = REPO_ROOT / "data/brainstine_knowledge.db"
-    doc_count = 0
+    doc_count = chunk_count = fts_count = 0
     if kb_path.is_file():
         conn = sqlite3.connect(kb_path)
         try:
             doc_count = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
+            chunk_count = int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+            fts_count = int(conn.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
         except Exception:
-            doc_count = 0
+            doc_count = chunk_count = fts_count = 0
         finally:
             conn.close()
-    if doc_count < 255:
-        populate(str(kb_path), limit=255)
-        print("Repopulated KB database with 255 FTS5 documents.")
+    if doc_count < args.kb_limit or chunk_count != fts_count:
+        populate(str(kb_path), limit=args.kb_limit)
+        conn = sqlite3.connect(kb_path)
+        try:
+            doc_count = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
+            chunk_count = int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+            fts_count = int(conn.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
+        finally:
+            conn.close()
+        print(f"Repopulated KB database: {doc_count} docs, {chunk_count} chunks, {fts_count} FTS rows (in_sync={chunk_count == fts_count}).")
     else:
-        print(f"KB database already contains {doc_count} documents.")
+        print(f"KB database already contains {doc_count} docs, {chunk_count} chunks, {fts_count} FTS rows (in_sync={chunk_count == fts_count}).")
 
-    docs = {s: _load_split_jsonl(dedup_dir / f"{s}_docs.jsonl") for s in ("train", "val", "test")}
-
-    shard_specs = [
-        ("v3_4k", "v3", REPO_ROOT / TOKENIZER_V3_PATH, REPO_ROOT / "data/phase8_2/shards_v3_4k"),
-        ("v2_16k", "v4", REPO_ROOT / "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json", REPO_ROOT / "data/phase8_2/shards_v2_16k"),
-        ("v3_15k", "v3", REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v3_15k.json", REPO_ROOT / "data/phase8_3/shards_v3_15k"),
-        ("v2_30k", "v4", REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v2_30k.json", REPO_ROOT / "data/phase8_3/shards_v2_30k"),
-    ]
-    for label, kind, tok_p, out_dir in shard_specs:
-        if not (out_dir / "train/shard_0000.bin").is_file():
-            tok = BrainstineTokenizer.load(tok_p) if kind == "v3" else BrainstineTokenizerV4.load(tok_p)
-            m = materialize_binary_shards(docs, tok, out_dir, tokenizer_label=label, shard_size_tokens=2_000_000)
-            print(f"Materialized {label} train tokens:", m["splits"]["train"]["total_tokens"])
-        else:
-            print(f"Shards for {label} already present.")
+    if not args.skip_shards:
+        docs = {s: _load_split_jsonl(dedup_dir / f"{s}_docs.jsonl") for s in ("train", "val", "test")}
+        shard_specs = [
+            ("v3_4k", "v3", REPO_ROOT / TOKENIZER_V3_PATH, REPO_ROOT / "data/phase8_2/shards_v3_4k"),
+            ("v2_16k", "v4", REPO_ROOT / "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json", REPO_ROOT / "data/phase8_2/shards_v2_16k"),
+            ("v3_15k", "v3", REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v3_15k.json", REPO_ROOT / "data/phase8_3/shards_v3_15k"),
+            ("v2_30k", "v4", REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v2_30k.json", REPO_ROOT / "data/phase8_3/shards_v2_30k"),
+        ]
+        for label, kind, tok_p, out_dir in shard_specs:
+            if args.shard_set != "all" and args.shard_set != label:
+                continue
+            if args.force_rebuild_shards or not (out_dir / "train/shard_0000.bin").is_file():
+                tok = BrainstineTokenizer.load(tok_p) if kind == "v3" else BrainstineTokenizerV4.load(tok_p)
+                m = materialize_binary_shards(docs, tok, out_dir, tokenizer_label=label, shard_size_tokens=2_000_000)
+                print(f"Materialized {label} train tokens:", m["splits"]["train"]["total_tokens"])
+            else:
+                print(f"Shards for {label} already present.")
 
     if not args.skip_checkpoints:
         tok_v3 = BrainstineTokenizer.load(REPO_ROOT / TOKENIZER_V3_PATH)

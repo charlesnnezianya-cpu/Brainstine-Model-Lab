@@ -5,10 +5,10 @@
   "tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
   "tokenizer_format_version": 3,
   "split": "train",
-  "num_documents": 7517,
-  "total_tokens": 34354689,
-  "eos_boundary_tokens": 7517,
-  "content_tokens_excl_eos": 34347172,
+  "num_documents": 7518,
+  "total_tokens": 34371921,
+  "eos_boundary_tokens": 7518,
+  "content_tokens_excl_eos": 34364403,
   "shards": [
     {
       "filename": "shard_0000.bin",
@@ -109,33 +109,33 @@
     {
       "filename": "shard_0012.bin",
       "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0012.bin",
-      "num_tokens": 2000874,
-      "size_bytes": 4001748,
-      "sha256": "d16e417bd74edbb84a58bc11513252b52b7f2c4a2bb7dd7750c37c31f1599f90",
+      "num_tokens": 2017582,
+      "size_bytes": 4035164,
+      "sha256": "73d17e4f9e8f7db1b612739db234d3e9222342c4318f3769cfc9767f636fd67d",
       "dtype": "uint16"
     },
     {
       "filename": "shard_0013.bin",
       "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0013.bin",
-      "num_tokens": 2000006,
-      "size_bytes": 4000012,
-      "sha256": "04b5f6aba2d2a6f27b289698a56aabac61fbfe28f8302a0e7c8cad6b4e0ddff7",
+      "num_tokens": 2000431,
+      "size_bytes": 4000862,
+      "sha256": "70599fdc9d8ac7b649e94552c1e3f7903f1ad775142e5667f56d962e6cfe1306",
       "dtype": "uint16"
     },
     {
       "filename": "shard_0014.bin",
       "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0014.bin",
-      "num_tokens": 2006605,
-      "size_bytes": 4013210,
-      "sha256": "184aa4f6fb6cf543e1b27290c6500d25096f6a128a1989dca93d1e253cf4f981",
+      "num_tokens": 2006706,
+      "size_bytes": 4013412,
+      "sha256": "24ba70c5ccdfdc9f54ee83b6a4cdf5576f49a88e767d1f31025e582a6bae4c96",
       "dtype": "uint16"
     },
     {
       "filename": "shard_0015.bin",
       "path": "/app/applet/data/phase8_2/shards_v3_4k/train/shard_0015.bin",
-      "num_tokens": 2000605,
-      "size_bytes": 4001210,
-      "sha256": "955202a926898046472dab60072f99d862002c4554fcd46118432e922ac85455",
+      "num_tokens": 2000603,
+      "size_bytes": 4001206,
+      "sha256": "9c725262f11c2dfb741c63698f000725f1baf0b054c0f4e8270b7b250d438f29",
       "dtype": "uint16"
     },
     {

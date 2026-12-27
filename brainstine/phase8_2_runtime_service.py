@@ -743,12 +743,33 @@ def build_live_runtime_status() -> Dict[str, Any]:
     final_data_audit = _read_json(REPO_ROOT / "docs/FINAL_DATASET_INTEGRITY_AUDIT.json") or {}
     tok_shards = final_data_audit.get("tokenizers_and_shards", {})
 
+    def _live_shard_tokens(rel_manifest: str, fallback: int = 0) -> int:
+        m = _read_json(REPO_ROOT / rel_manifest)
+        if m and m.get("total_tokens") is not None:
+            return int(m["total_tokens"])
+        return int(fallback)
+
+    v3_4k_train = _live_shard_tokens("data/phase8_2/shards_v3_4k/train/manifest.json", int(v3_splits.get("train", {}).get("total_tokens", 0)))
+    v3_4k_val = _live_shard_tokens("data/phase8_2/shards_v3_4k/val/manifest.json", int(v3_splits.get("val", {}).get("total_tokens", 0)))
+    v3_4k_test = _live_shard_tokens("data/phase8_2/shards_v3_4k/test/manifest.json", int(v3_splits.get("test", {}).get("total_tokens", 0)))
+    v2_16k_train = _live_shard_tokens("data/phase8_2/shards_v2_16k/train/manifest.json", int(v2_splits.get("train", {}).get("total_tokens", 0)))
+    v2_16k_val = _live_shard_tokens("data/phase8_2/shards_v2_16k/val/manifest.json", int(v2_splits.get("val", {}).get("total_tokens", 0)))
+    v2_16k_test = _live_shard_tokens("data/phase8_2/shards_v2_16k/test/manifest.json", int(v2_splits.get("test", {}).get("total_tokens", 0)))
+    v3_15k_train = _live_shard_tokens("data/phase8_3/shards_v3_15k/train/manifest.json", int(tok_shards.get("v3_15k", {}).get("actual_train_tokens", 0)))
+    v2_30k_train = _live_shard_tokens("data/phase8_3/shards_v2_30k/train/manifest.json", int(tok_shards.get("v2_30k", {}).get("actual_train_tokens", 0)))
+
     expanded_models: Dict[str, Any] = {}
+    pretrain_val = _read_json(REPO_ROOT / "docs/FINAL_PRETRAINING_VALIDATION.json") or {}
     for cfg_name in ("brainstine_v1_20m", "brainstine_v2_comparable_20m", "brainstine_v2_150m"):
         spec_json = _read_json(REPO_ROOT / f"configs/{cfg_name}.json")
         if spec_json:
+            model_id = spec_json.get("model_id", cfg_name)
+            ckpt_dir = REPO_ROOT / "checkpoints/final" / model_id
+            has_final_ckpt = ckpt_dir.is_dir() and any(ckpt_dir.glob("*.pt"))
+            stage_val = pretrain_val.get("models", {}).get(model_id, {})
+            stage = "partially_trained" if has_final_ckpt else ("validated_cpu_smoke" if stage_val.get("status") == "PASS" else "architecture_defined")
             expanded_models[cfg_name] = {
-                "model_id": spec_json.get("model_id", cfg_name),
+                "model_id": model_id,
                 "display_name": spec_json.get("display_name", cfg_name),
                 "model_family": spec_json.get("model_family"),
                 "exact_parameters": spec_json.get("exact_parameters"),
@@ -756,10 +777,19 @@ def build_live_runtime_status() -> Dict[str, Any]:
                 "vocab_size": spec_json.get("architecture_config", {}).get("vocab_size"),
                 "context_length": spec_json.get("architecture_config", {}).get("context_length"),
                 "tokenizer_id": spec_json.get("tokenizer_id"),
-                "maturity_stage": "architecture_defined",
+                "maturity_stage": stage,
                 "production_completed": False,
                 "blocker": "GPU pretraining NOT TESTED on CPU-only host; ready for Colab GPU Stage A/B.",
             }
+
+    v3_15k_ok = v3_15k_train >= 60_000_000
+    v2_30k_ok = v2_30k_train >= 40_000_000
+    corpus_line = (
+        f"Approved text corpus holds {v3_4k_train / 1e6:.2f}M V3-4K / "
+        f"{v3_15k_train / 1e6:.2f}M V3-15K (>=60M: {'YES' if v3_15k_ok else 'NO'}) / "
+        f"{v2_30k_train / 1e6:.2f}M V2-30K (>=40M: {'YES' if v2_30k_ok else 'NO'}) train tokens "
+        f"vs 1B/50B long-term scale targets."
+    )
 
     return {
         "schema_version": "brainstine_phase8_2_runtime_status_v1",
@@ -771,14 +801,14 @@ def build_live_runtime_status() -> Dict[str, Any]:
         "model_slots": slots_status,
         "expanded_models": expanded_models,
         "corpus": {
-            "v3_4k_train_tokens": int(v3_splits.get("train", {}).get("total_tokens", 0)),
-            "v3_4k_val_tokens": int(v3_splits.get("val", {}).get("total_tokens", 0)),
-            "v3_4k_test_tokens": int(v3_splits.get("test", {}).get("total_tokens", 0)),
-            "v2_16k_train_tokens": int(v2_splits.get("train", {}).get("total_tokens", 0)),
-            "v2_16k_val_tokens": int(v2_splits.get("val", {}).get("total_tokens", 0)),
-            "v2_16k_test_tokens": int(v2_splits.get("test", {}).get("total_tokens", 0)),
-            "v3_15k_train_tokens": int(tok_shards.get("v3_15k", {}).get("actual_train_tokens", 0)),
-            "v2_30k_train_tokens": int(tok_shards.get("v2_30k", {}).get("actual_train_tokens", 0)),
+            "v3_4k_train_tokens": v3_4k_train,
+            "v3_4k_val_tokens": v3_4k_val,
+            "v3_4k_test_tokens": v3_4k_test,
+            "v2_16k_train_tokens": v2_16k_train,
+            "v2_16k_val_tokens": v2_16k_val,
+            "v2_16k_test_tokens": v2_16k_test,
+            "v3_15k_train_tokens": v3_15k_train,
+            "v2_30k_train_tokens": v2_30k_train,
             "target_main_tokens": 80_000_000,
             "unique_reasoning_items": int(corpus_audit.get("dedup_summary", {}).get("reasoning_counts", {}).get("total_unique_reasoning_items", 0)),
             "target_reasoning_items": 20_000,
@@ -801,7 +831,7 @@ def build_live_runtime_status() -> Dict[str, Any]:
         "global_blockers": [
             "No GPU on host (2 vCPU, 4.0 GiB RAM): sustained V2-100M, V2-150M, 20M, and 2B-10B multimodal training require Colab/cloud GPUs.",
             "Authentic historical Phase 7 Step 2650 / Phase 1 checkpoints are not present in this repository (never fabricated).",
-            "Approved text corpus holds 28.51M V3-4K / 23.61M V3-15K / 14.06M V2-30K train tokens vs 40M-80M+ immediate and 1B/50B long-term targets.",
+            corpus_line,
             f"Real media on disk: {media['counts']['images']} images / 50 initial (10k prod), {media['counts']['audio_clips']} audio / 50 initial (1k prod), {media['counts']['video_clips']} video / 50 initial (100 prod).",
         ],
     }

@@ -1,6 +1,6 @@
 {
   "schema_version": "brainstine_model_parameter_audit_v1",
-  "generated_at_utc": "2026-12-26T13:34:58.009170+00:00",
+  "generated_at_utc": "2026-12-26T17:14:57.333073+00:00",
   "all_analytical_match_meta": true,
   "models": {
     "brainstine_v1_starter": {

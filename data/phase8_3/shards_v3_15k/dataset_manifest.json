@@ -1,15 +1,15 @@
 {
   "schema_version": "brainstine_phase8_2_dataset_manifest_v1",
-  "created_at_utc": "2026-12-26T13:32:39.194879+00:00",
+  "created_at_utc": "2026-12-26T17:12:47.553665+00:00",
   "tokenizer_label": "v3_15k",
   "tokenizer_vocab_size": 15000,
   "tokenizer_vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
   "splits": {
     "train": {
       "manifest_path": "/app/applet/data/phase8_3/shards_v3_15k/train/manifest.json",
-      "manifest_sha256": "a8515bad25cc301ec56ce3c03d6991cb7850ec45cc6ea5223892231c11eecf0c",
-      "num_documents": 7517,
-      "total_tokens": 28723021,
+      "manifest_sha256": "94f365582ba4d2532ca9371e392df160418be9c050ce846ecdab228ce959faac",
+      "num_documents": 7518,
+      "total_tokens": 28738626,
       "num_shards": 15,
       "shards": [
         {
@@ -95,33 +95,33 @@
         {
           "filename": "shard_0010.bin",
           "path": "/app/applet/data/phase8_3/shards_v3_15k/train/shard_0010.bin",
-          "num_tokens": 2001760,
-          "size_bytes": 4003520,
-          "sha256": "8f5683cca12ce93857bfa6903b1c6f2245a9d2e333b8ba539416895e00cecb0d",
+          "num_tokens": 2000472,
+          "size_bytes": 4000944,
+          "sha256": "1aea401253aa94abbc9d0a9ba8d29534d0c1a485c727739c76ab36ebd93cffad",
           "dtype": "uint16"
         },
         {
           "filename": "shard_0011.bin",
           "path": "/app/applet/data/phase8_3/shards_v3_15k/train/shard_0011.bin",
-          "num_tokens": 2004928,
-          "size_bytes": 4009856,
-          "sha256": "c853ac30d9284b2723ec915780d82abfe3df1ec062a18d38da035779316ea1bf",
+          "num_tokens": 2019974,
+          "size_bytes": 4039948,
+          "sha256": "5a7939553bad518130a63431b79c1369bce448cfffecee6dbaced4616896f7b5",
           "dtype": "uint16"
         },
         {
           "filename": "shard_0012.bin",
           "path": "/app/applet/data/phase8_3/shards_v3_15k/train/shard_0012.bin",
-          "num_tokens": 2002135,
-          "size_bytes": 4004270,
-          "sha256": "b7a49241736f00d54ca71e01d6e4be77599bfc1cf7ee60987c9da40e008c62c0",
+          "num_tokens": 2003984,
+          "size_bytes": 4007968,
+          "sha256": "7db5b8d2bd76dce89232295403e610e0d9851fd9d9a378fa8d0f1b6d66009b4d",
           "dtype": "uint16"
         },
         {
           "filename": "shard_0013.bin",
           "path": "/app/applet/data/phase8_3/shards_v3_15k/train/shard_0013.bin",
-          "num_tokens": 2006256,
-          "size_bytes": 4012512,
-          "sha256": "bc20d4893b73730a65f346f890de6fe2fa01939a186eb6338289a564596e73e7",
+          "num_tokens": 2006254,
+          "size_bytes": 4012508,
+          "sha256": "079c7ef4ad6749a99a0089e5f3f749c53bf649eb96889b165e69bd54474d3f14",
           "dtype": "uint16"
         },
         {
@@ -172,16 +172,16 @@
   "specialist_train_tokens_overlapping_with_main": {
     "instruction": 16359,
     "mathematics": 4424818,
-    "programming": 2414678,
-    "science": 11804963,
-    "stem": 16741472
+    "programming": 2414683,
+    "science": 11820290,
+    "stem": 16756804
   },
   "specialist_train_docs_overlapping_with_main": {
     "instruction": 113,
     "mathematics": 1083,
     "programming": 709,
-    "science": 3061,
-    "stem": 4130
+    "science": 3062,
+    "stem": 4131
   },
   "accounting_note": "Specialist domain counts are SUBSETS of deduplicated main train corpus and MUST NEVER be summed with main_train_tokens."
 }

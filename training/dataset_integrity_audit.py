@@ -79,10 +79,15 @@ def _read_jsonl_docs(path: Path) -> Dict[str, Any]:
         if norm:
             text_hashes.add(hashlib.sha256(norm.encode("utf-8")).hexdigest())
         licenses[str(obj.get("license") or "unknown")] += 1
-        domains[str(obj.get("domain") or obj.get("subject") or "general")] += 1
+        dom_val = obj.get("domains")
+        if isinstance(dom_val, (list, tuple)) and dom_val:
+            for d_item in dom_val:
+                domains[str(d_item or "general")] += 1
+        else:
+            domains[str(obj.get("domain") or obj.get("subject") or "general")] += 1
     return {
         "exists": True,
-        "path": str(path.relative_to(REPO_ROOT)),
+        "path": str(path.relative_to(REPO_ROOT)) if path.is_relative_to(REPO_ROOT) else str(path),
         "sha256": _sha256_file(path),
         "bytes": int(path.stat().st_size),
         "docs": docs,
@@ -94,44 +99,75 @@ def _read_jsonl_docs(path: Path) -> Dict[str, Any]:
     }
 
 
-def _audit_shards_dir(shards_dir: Path) -> Dict[str, Any]:
+def _audit_shards_dir(shards_dir: Path, *, vocab_size: Optional[int] = None) -> Dict[str, Any]:
     if not shards_dir.is_dir():
         return {"exists": False, "path": str(shards_dir.relative_to(REPO_ROOT)) if shards_dir.is_relative_to(REPO_ROOT) else str(shards_dir), "splits": {}}
+    import numpy as np
+
     splits: Dict[str, Any] = {}
     for split_name in ("train", "val", "test"):
         split_dir = shards_dir / split_name
         bins = sorted(split_dir.glob("*.bin")) if split_dir.is_dir() else []
         if not bins:
-            # Also check flat shard naming like train.bin
             flat = shards_dir / f"{split_name}.bin"
             if flat.is_file():
                 bins = [flat]
+        manifest_path = split_dir / "manifest.json"
+        manifest_tokens = None
+        manifest_tok_sha = None
+        manifest_hashes: Dict[str, str] = {}
+        if manifest_path.is_file():
+            try:
+                m_obj = json.loads(manifest_path.read_text(encoding="utf-8"))
+                manifest_tokens = int(m_obj.get("total_tokens", 0))
+                manifest_tok_sha = m_obj.get("tokenizer_vocab_sha256")
+                for s_entry in m_obj.get("splits", {}).get(split_name, {}).get("shards", m_obj.get("shards", [])):
+                    manifest_hashes[Path(s_entry["path"]).name] = str(s_entry.get("sha256") or "")
+            except Exception:
+                pass
         total_tokens = 0
         total_bytes = 0
+        out_of_range = 0
+        max_token_id = -1
+        hash_mismatches = 0
         files_info = []
         for bp in bins:
             bsize = int(bp.stat().st_size)
-            # Detect whether headered shard (magic b"BSTK") or raw uint16/uint32
-            header_tokens = None
             with bp.open("rb") as f:
                 head = f.read(16)
             if head[:4] == b"BSTK" and len(head) >= 16:
                 header_tokens = int(struct.unpack("<Q", head[8:16])[0])
             else:
-                # Default Phase 8.2 shards are raw uint16
                 header_tokens = bsize // 2
+                if vocab_size is not None and bsize >= 2:
+                    arr = np.memmap(bp, dtype=np.uint16, mode="r")
+                    if arr.size > 0:
+                        local_max = int(arr.max())
+                        max_token_id = max(max_token_id, local_max)
+                        if local_max >= vocab_size:
+                            out_of_range += int((arr >= vocab_size).sum())
+            f_sha = _sha256_file(bp)
+            exp_sha = manifest_hashes.get(bp.name)
+            if exp_sha and exp_sha != f_sha:
+                hash_mismatches += 1
             total_tokens += header_tokens
             total_bytes += bsize
             files_info.append({
                 "file": str(bp.relative_to(REPO_ROOT)),
                 "bytes": bsize,
                 "tokens": header_tokens,
-                "sha256": _sha256_file(bp),
+                "sha256": f_sha,
             })
         splits[split_name] = {
             "num_shards": len(bins),
             "total_tokens": total_tokens,
             "total_bytes": total_bytes,
+            "manifest_present": manifest_path.is_file(),
+            "manifest_tokens_match": (manifest_tokens == total_tokens) if manifest_tokens is not None else None,
+            "manifest_tokenizer_vocab_sha256": manifest_tok_sha,
+            "hash_mismatches": hash_mismatches,
+            "max_token_id": max_token_id if max_token_id >= 0 else None,
+            "out_of_range_token_ids": out_of_range,
             "shards": files_info,
         }
     return {
@@ -142,8 +178,8 @@ def _audit_shards_dir(shards_dir: Path) -> Dict[str, Any]:
 
 
 def _audit_tokenizer(name: str, kind: str, tok_path: Path, shards_dir: Path, immediate_target: int) -> Dict[str, Any]:
-    shards = _audit_shards_dir(shards_dir)
     if not tok_path.is_file():
+        shards = _audit_shards_dir(shards_dir)
         return {
             "tokenizer_id": name,
             "exists": False,
@@ -157,6 +193,7 @@ def _audit_tokenizer(name: str, kind: str, tok_path: Path, shards_dir: Path, imm
         tok = BrainstineTokenizerV4.load(tok_path)
     else:
         tok = BrainstineTokenizer.load(tok_path)
+    shards = _audit_shards_dir(shards_dir, vocab_size=int(tok.vocab_size))
 
     sample = "Photosynthesis converts light energy into chemical energy! 2 + 2 = 4. αβγ"
     enc = tok.encode(sample, add_bos=True, add_eos=True)
@@ -184,6 +221,13 @@ def _audit_tokenizer(name: str, kind: str, tok_path: Path, shards_dir: Path, imm
         "shortfall_vs_immediate_target": max(0, immediate_target - train_tokens),
         "shortfall_vs_1b_target": max(0, 1_000_000_000 - train_tokens),
         "shortfall_vs_50b_target": max(0, 50_000_000_000 - train_tokens),
+        "all_shard_token_ids_in_range": all(
+            s.get("out_of_range_token_ids", 0) == 0 for s in shards.get("splits", {}).values()
+        ),
+        "all_shard_manifests_match": all(
+            (s.get("manifest_tokens_match") is not False) and s.get("hash_mismatches", 0) == 0
+            for s in shards.get("splits", {}).values()
+        ),
     }
 
 
@@ -467,6 +511,9 @@ def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str,
         try:
             kb_stats["documents"] = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
             kb_stats["chunks"] = int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+            kb_stats["chunks_fts"] = int(conn.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
+            kb_stats["fts_in_sync"] = kb_stats["chunks"] == kb_stats["chunks_fts"]
+            kb_stats["counted_as_neural_training_tokens"] = False
         finally:
             conn.close()
 
