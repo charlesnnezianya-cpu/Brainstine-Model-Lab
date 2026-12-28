@@ -26,12 +26,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from brainstine.phase8_2_multimodal import (  # noqa: E402
-    decode_audio_pcm,
-    decode_image_tensor,
-    decode_video_frames,
-    scan_real_media_on_disk,
-)
 from brainstine.tokenizer import BrainstineTokenizer  # noqa: E402
 from brainstine.tokenizer_v4 import BrainstineTokenizerV4  # noqa: E402
 
@@ -54,37 +48,58 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+EXPECTED_TOKENIZER_VOCAB_SHA256: Dict[str, str] = {
+    "v3_15k": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
+    "v2_30k": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5",
+}
+
+
 def _read_jsonl_docs(path: Path) -> Dict[str, Any]:
     if not path.is_file():
-        return {"exists": False, "path": str(path), "docs": 0, "chars": 0, "licenses": {}, "domains": {}, "ids": set(), "text_hashes": set()}
+        return {
+            "exists": False, "path": str(path), "docs": 0, "chars": 0,
+            "licenses": {}, "domains": {}, "ids": set(), "text_hashes": set(), "simhashes": [],
+        }
     licenses: Counter[str] = Counter()
     domains: Counter[str] = Counter()
     ids: Set[str] = set()
     text_hashes: Set[str] = set()
+    simhashes: List[int] = []
     docs = 0
     chars = 0
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if not line.strip():
-            continue
-        try:
-            obj = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        docs += 1
-        txt = str(obj.get("text") or "")
-        chars += len(txt)
-        did = str(obj.get("doc_id") or obj.get("id") or f"row_{docs}")
-        ids.add(did)
-        norm = " ".join(txt.lower().split())
-        if norm:
-            text_hashes.add(hashlib.sha256(norm.encode("utf-8")).hexdigest())
-        licenses[str(obj.get("license") or "unknown")] += 1
-        dom_val = obj.get("domains")
-        if isinstance(dom_val, (list, tuple)) and dom_val:
-            for d_item in dom_val:
-                domains[str(d_item or "general")] += 1
-        else:
-            domains[str(obj.get("domain") or obj.get("subject") or "general")] += 1
+    with path.open("r", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if not line.strip():
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            docs += 1
+            txt = str(obj.get("text") or "")
+            chars += len(txt)
+            did = str(obj.get("doc_id") or obj.get("id") or f"row_{docs}")
+            ids.add(did)
+            norm = " ".join(txt.lower().split())
+            if norm:
+                text_hashes.add(hashlib.sha256(norm.encode("utf-8")).hexdigest())
+            sh_raw = obj.get("simhash64")
+            if isinstance(sh_raw, int) and sh_raw != 0:
+                simhashes.append(sh_raw)
+            elif isinstance(sh_raw, str) and sh_raw:
+                try:
+                    sh_val = int(sh_raw, 16)
+                    if sh_val != 0:
+                        simhashes.append(sh_val)
+                except ValueError:
+                    pass
+            licenses[str(obj.get("license") or "unknown")] += 1
+            dom_val = obj.get("domains")
+            if isinstance(dom_val, (list, tuple)) and dom_val:
+                for d_item in dom_val:
+                    domains[str(d_item or "general")] += 1
+            else:
+                domains[str(obj.get("domain") or obj.get("subject") or "general")] += 1
     return {
         "exists": True,
         "path": str(path.relative_to(REPO_ROOT)) if path.is_relative_to(REPO_ROOT) else str(path),
@@ -96,13 +111,78 @@ def _read_jsonl_docs(path: Path) -> Dict[str, Any]:
         "domains": dict(domains),
         "ids": ids,
         "text_hashes": text_hashes,
+        "simhashes": simhashes,
     }
 
 
-def _audit_shards_dir(shards_dir: Path, *, vocab_size: Optional[int] = None) -> Dict[str, Any]:
+def _count_simhash_near_overlap(src: List[int], ref: List[int], max_hamming: int = 3) -> int:
+    if not src or not ref:
+        return 0
+    buckets: Dict[int, List[int]] = {}
+    for h in ref:
+        for band in range(4):
+            key = (band << 16) | ((h >> (band * 16)) & 0xFFFF)
+            b = buckets.setdefault(key, [])
+            if len(b) < 128:
+                b.append(h)
+    hits = 0
+    for h in src:
+        matched = False
+        for band in range(4):
+            key = (band << 16) | ((h >> (band * 16)) & 0xFFFF)
+            for cand in buckets.get(key, ()):
+                if (h ^ cand).bit_count() <= max_hamming:
+                    matched = True
+                    break
+            if matched:
+                break
+        if matched:
+            hits += 1
+    return hits
+
+
+def _check_u16_bounds(bp: Path, vocab_size: int) -> Tuple[int, int]:
+    """Return (max_token_id, out_of_range_count) using numpy if available, else pure-Python array('H')."""
+    try:
+        import numpy as np  # type: ignore
+        arr = np.memmap(bp, dtype=np.uint16, mode="r")
+        if arr.size == 0:
+            return -1, 0
+        return int(arr.max()), int((arr >= vocab_size).sum())
+    except ImportError:
+        from array import array
+        max_id = -1
+        oor = 0
+        with bp.open("rb") as fh:
+            while True:
+                chunk = fh.read(1 << 20)
+                if not chunk:
+                    break
+                even = len(chunk) - (len(chunk) % 2)
+                if even <= 0:
+                    continue
+                vals = array("H")
+                vals.frombytes(chunk[:even])
+                cmax = max(vals)
+                if cmax > max_id:
+                    max_id = cmax
+                if cmax >= vocab_size:
+                    oor += sum(1 for v in vals if v >= vocab_size)
+        return max_id, oor
+
+
+def _audit_shards_dir(
+    shards_dir: Path,
+    *,
+    vocab_size: Optional[int] = None,
+    expected_vocab_sha256: Optional[str] = None,
+) -> Dict[str, Any]:
     if not shards_dir.is_dir():
-        return {"exists": False, "path": str(shards_dir.relative_to(REPO_ROOT)) if shards_dir.is_relative_to(REPO_ROOT) else str(shards_dir), "splits": {}}
-    import numpy as np
+        return {
+            "exists": False,
+            "path": str(shards_dir.relative_to(REPO_ROOT)) if shards_dir.is_relative_to(REPO_ROOT) else str(shards_dir),
+            "splits": {},
+        }
 
     splits: Dict[str, Any] = {}
     for split_name in ("train", "val", "test"):
@@ -116,20 +196,28 @@ def _audit_shards_dir(shards_dir: Path, *, vocab_size: Optional[int] = None) -> 
         manifest_tokens = None
         manifest_tok_sha = None
         manifest_hashes: Dict[str, str] = {}
+        manifest_expected_files: List[str] = []
         if manifest_path.is_file():
             try:
                 m_obj = json.loads(manifest_path.read_text(encoding="utf-8"))
                 manifest_tokens = int(m_obj.get("total_tokens", 0))
                 manifest_tok_sha = m_obj.get("tokenizer_vocab_sha256")
                 for s_entry in m_obj.get("splits", {}).get(split_name, {}).get("shards", m_obj.get("shards", [])):
-                    manifest_hashes[Path(s_entry["path"]).name] = str(s_entry.get("sha256") or "")
+                    fname = Path(str(s_entry.get("filename") or s_entry.get("path") or "")).name
+                    if fname:
+                        manifest_expected_files.append(fname)
+                        manifest_hashes[fname] = str(s_entry.get("sha256") or "")
             except Exception:
                 pass
+        present_names = {bp.name for bp in bins}
+        missing_shards = sum(1 for fn in manifest_expected_files if fn not in present_names)
+
         total_tokens = 0
         total_bytes = 0
         out_of_range = 0
         max_token_id = -1
         hash_mismatches = 0
+        sidecar_mismatches = 0
         files_info = []
         for bp in bins:
             bsize = int(bp.stat().st_size)
@@ -140,77 +228,103 @@ def _audit_shards_dir(shards_dir: Path, *, vocab_size: Optional[int] = None) -> 
             else:
                 header_tokens = bsize // 2
                 if vocab_size is not None and bsize >= 2:
-                    arr = np.memmap(bp, dtype=np.uint16, mode="r")
-                    if arr.size > 0:
-                        local_max = int(arr.max())
-                        max_token_id = max(max_token_id, local_max)
-                        if local_max >= vocab_size:
-                            out_of_range += int((arr >= vocab_size).sum())
+                    local_max, local_oor = _check_u16_bounds(bp, vocab_size)
+                    if local_max > max_token_id:
+                        max_token_id = local_max
+                    out_of_range += local_oor
             f_sha = _sha256_file(bp)
             exp_sha = manifest_hashes.get(bp.name)
             if exp_sha and exp_sha != f_sha:
                 hash_mismatches += 1
+            sidecar_p = bp.with_name(bp.name + ".sha256")
+            if sidecar_p.is_file():
+                sc_token = sidecar_p.read_text(encoding="utf-8", errors="replace").strip().split()
+                if not sc_token or sc_token[0] != f_sha:
+                    sidecar_mismatches += 1
             total_tokens += header_tokens
             total_bytes += bsize
             files_info.append({
-                "file": str(bp.relative_to(REPO_ROOT)),
+                "file": str(bp.relative_to(REPO_ROOT)) if bp.is_relative_to(REPO_ROOT) else str(bp),
                 "bytes": bsize,
                 "tokens": header_tokens,
                 "sha256": f_sha,
             })
+
+        tok_hash_match = (
+            (manifest_tok_sha == expected_vocab_sha256)
+            if (manifest_tok_sha and expected_vocab_sha256)
+            else None
+        )
         splits[split_name] = {
             "num_shards": len(bins),
+            "missing_shards": missing_shards,
             "total_tokens": total_tokens,
             "total_bytes": total_bytes,
             "manifest_present": manifest_path.is_file(),
-            "manifest_tokens_match": (manifest_tokens == total_tokens) if manifest_tokens is not None else None,
+            "manifest_tokens_match": (manifest_tokens == total_tokens and missing_shards == 0 and len(bins) > 0) if manifest_tokens is not None else (len(bins) > 0),
             "manifest_tokenizer_vocab_sha256": manifest_tok_sha,
+            "manifest_tokenizer_hash_match": tok_hash_match,
             "hash_mismatches": hash_mismatches,
+            "sidecar_mismatches": sidecar_mismatches,
             "max_token_id": max_token_id if max_token_id >= 0 else None,
             "out_of_range_token_ids": out_of_range,
             "shards": files_info,
         }
     return {
         "exists": True,
-        "path": str(shards_dir.relative_to(REPO_ROOT)),
+        "path": str(shards_dir.relative_to(REPO_ROOT)) if shards_dir.is_relative_to(REPO_ROOT) else str(shards_dir),
         "splits": splits,
     }
 
 
 def _audit_tokenizer(name: str, kind: str, tok_path: Path, shards_dir: Path, immediate_target: int) -> Dict[str, Any]:
+    expected_vocab_sha = EXPECTED_TOKENIZER_VOCAB_SHA256.get(name)
     if not tok_path.is_file():
-        shards = _audit_shards_dir(shards_dir)
+        shards = _audit_shards_dir(shards_dir, expected_vocab_sha256=expected_vocab_sha)
         return {
             "tokenizer_id": name,
             "exists": False,
             "path": str(tok_path.relative_to(REPO_ROOT)) if tok_path.is_relative_to(REPO_ROOT) else str(tok_path),
+            "expected_vocab_sha256": expected_vocab_sha,
+            "expected_vocab_sha256_match": False,
             "shards": shards,
             "immediate_train_target": immediate_target,
             "actual_train_tokens": shards.get("splits", {}).get("train", {}).get("total_tokens", 0),
+            "target_met": False,
             "shortfall_vs_immediate_target": immediate_target,
+            "all_shard_token_ids_in_range": False,
+            "all_shard_manifests_match": False,
         }
     if kind == "v4":
         tok = BrainstineTokenizerV4.load(tok_path)
     else:
         tok = BrainstineTokenizer.load(tok_path)
-    shards = _audit_shards_dir(shards_dir, vocab_size=int(tok.vocab_size))
+    shards = _audit_shards_dir(shards_dir, vocab_size=int(tok.vocab_size), expected_vocab_sha256=tok.vocab_sha256)
 
     sample = "Photosynthesis converts light energy into chemical energy! 2 + 2 = 4. αβγ"
     enc = tok.encode(sample, add_bos=True, add_eos=True)
     dec = tok.decode(enc, skip_special_tokens=True)
     roundtrip_ok = dec == sample
 
-    train_tokens = int(shards.get("splits", {}).get("train", {}).get("total_tokens", 0))
-    val_tokens = int(shards.get("splits", {}).get("val", {}).get("total_tokens", 0))
-    test_tokens = int(shards.get("splits", {}).get("test", {}).get("total_tokens", 0))
+    split_map = shards.get("splits", {})
+    train_tokens = int(split_map.get("train", {}).get("total_tokens", 0))
+    val_tokens = int(split_map.get("val", {}).get("total_tokens", 0))
+    test_tokens = int(split_map.get("test", {}).get("total_tokens", 0))
+    has_real_shards = bool(split_map) and all(
+        s.get("num_shards", 0) > 0 and s.get("missing_shards", 0) == 0
+        for s in split_map.values()
+    )
+    vocab_sha_ok = (tok.vocab_sha256 == expected_vocab_sha) if expected_vocab_sha else True
 
     return {
         "tokenizer_id": name,
         "exists": True,
-        "path": str(tok_path.relative_to(REPO_ROOT)),
+        "path": str(tok_path.relative_to(REPO_ROOT)) if tok_path.is_relative_to(REPO_ROOT) else str(tok_path),
         "file_sha256": _sha256_file(tok_path),
         "vocab_size": int(tok.vocab_size),
         "vocab_sha256": tok.vocab_sha256,
+        "expected_vocab_sha256": expected_vocab_sha,
+        "expected_vocab_sha256_match": vocab_sha_ok,
         "special_tokens": tok.special_tokens,
         "roundtrip_ok": roundtrip_ok,
         "shards": shards,
@@ -218,15 +332,22 @@ def _audit_tokenizer(name: str, kind: str, tok_path: Path, shards_dir: Path, imm
         "actual_val_tokens": val_tokens,
         "actual_test_tokens": test_tokens,
         "immediate_train_target": immediate_target,
+        "target_met": bool(has_real_shards and train_tokens >= immediate_target),
         "shortfall_vs_immediate_target": max(0, immediate_target - train_tokens),
         "shortfall_vs_1b_target": max(0, 1_000_000_000 - train_tokens),
         "shortfall_vs_50b_target": max(0, 50_000_000_000 - train_tokens),
-        "all_shard_token_ids_in_range": all(
-            s.get("out_of_range_token_ids", 0) == 0 for s in shards.get("splits", {}).values()
+        "all_shard_token_ids_in_range": bool(
+            has_real_shards and all(s.get("out_of_range_token_ids", 0) == 0 for s in split_map.values())
         ),
-        "all_shard_manifests_match": all(
-            (s.get("manifest_tokens_match") is not False) and s.get("hash_mismatches", 0) == 0
-            for s in shards.get("splits", {}).values()
+        "all_shard_manifests_match": bool(
+            has_real_shards
+            and all(
+                s.get("manifest_tokens_match") is True
+                and s.get("hash_mismatches", 0) == 0
+                and s.get("sidecar_mismatches", 0) == 0
+                and (s.get("manifest_tokenizer_hash_match") is not False)
+                for s in split_map.values()
+            )
         ),
     }
 
@@ -335,6 +456,19 @@ def _probe_media_metadata(mod_key: str, abs_path: str) -> Dict[str, Any]:
 
 
 def audit_multimodal_corpus(write_manifest: bool = False) -> Dict[str, Any]:
+    try:
+        from brainstine.phase8_2_multimodal import (
+            decode_audio_pcm,
+            decode_image_tensor,
+            decode_video_frames,
+            scan_real_media_on_disk,
+        )
+    except ImportError as exc:
+        return {
+            "status": "NOT_AUDITED_MISSING_DEPENDENCY",
+            "reason": str(exc),
+            "counted_as_text_tokens": False,
+        }
     scan = scan_real_media_on_disk(REPO_ROOT)
     # Build split + decodability verification
     records_meta: Dict[str, Dict[str, Any]] = {}
@@ -473,8 +607,22 @@ def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str,
     tt_hash_overlap = len(train_info["text_hashes"] & test_info["text_hashes"])
     vt_hash_overlap = len(val_info["text_hashes"] & test_info["text_hashes"])
 
+    tv_simhash_overlap = _count_simhash_near_overlap(train_info["simhashes"], val_info["simhashes"])
+    tt_simhash_overlap = _count_simhash_near_overlap(train_info["simhashes"], test_info["simhashes"])
+    vt_simhash_overlap = _count_simhash_near_overlap(val_info["simhashes"], test_info["simhashes"])
+
+    all_splits_present = bool(train_info["docs"] > 0 and val_info["docs"] > 0 and test_info["docs"] > 0)
+    leakage_free = bool(
+        all_splits_present
+        and (
+            tv_id_overlap + tt_id_overlap + vt_id_overlap
+            + tv_hash_overlap + tt_hash_overlap + vt_hash_overlap
+            + tv_simhash_overlap + tt_simhash_overlap + vt_simhash_overlap
+        ) == 0
+    )
+
     def _strip_sets(d: Dict[str, Any]) -> Dict[str, Any]:
-        return {k: v for k, v in d.items() if k not in ("ids", "text_hashes")}
+        return {k: v for k, v in d.items() if k not in ("ids", "text_hashes", "simhashes")}
 
     tokenizers = {
         "v3_4k": _audit_tokenizer(
@@ -517,24 +665,59 @@ def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str,
         finally:
             conn.close()
 
+    t15 = tokenizers["v3_15k"]
+    t30 = tokenizers["v2_30k"]
+    both_tok_hashes_ok = bool(t15.get("expected_vocab_sha256_match") and t30.get("expected_vocab_sha256_match"))
+    both_shards_ok = bool(
+        t15.get("all_shard_manifests_match") and t15.get("all_shard_token_ids_in_range")
+        and t30.get("all_shard_manifests_match") and t30.get("all_shard_token_ids_in_range")
+    )
+    v3_15k_met = bool(t15.get("target_met"))
+    v2_30k_met = bool(t30.get("target_met"))
+    corpus_recovery_gate = {
+        "v3_15k_target_tokens": 60_000_000,
+        "v3_15k_verified_train_tokens": int(t15.get("actual_train_tokens", 0)),
+        "v3_15k_shortfall": int(t15.get("shortfall_vs_immediate_target", 60_000_000)),
+        "v3_15k_target_met": v3_15k_met,
+        "v2_30k_target_tokens": 40_000_000,
+        "v2_30k_verified_train_tokens": int(t30.get("actual_train_tokens", 0)),
+        "v2_30k_shortfall": int(t30.get("shortfall_vs_immediate_target", 40_000_000)),
+        "v2_30k_target_met": v2_30k_met,
+        "both_targets_met": bool(v3_15k_met and v2_30k_met),
+        "all_splits_present": all_splits_present,
+        "leakage_free": leakage_free,
+        "both_tokenizer_hashes_verified": both_tok_hashes_ok,
+        "both_shard_sets_verified": both_shards_ok,
+        "recovery_complete": bool(
+            v3_15k_met and v2_30k_met and all_splits_present and leakage_free
+            and both_tok_hashes_ok and both_shards_ok
+        ),
+    }
+
     return {
-        "schema_version": "brainstine_dataset_integrity_audit_v1",
+        "schema_version": "brainstine_dataset_integrity_audit_v2",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "checkpoint_recovery": audit_historical_and_local_checkpoints(),
+        "corpus_recovery_gate": corpus_recovery_gate,
         "text_corpus_splits": {
             "train": _strip_sets(train_info),
             "val": _strip_sets(val_info),
             "test": _strip_sets(test_info),
+            "all_splits_present": all_splits_present,
             "total_unique_docs": train_info["docs"] + val_info["docs"] + test_info["docs"],
             "total_unique_chars": train_info["chars"] + val_info["chars"] + test_info["chars"],
             "leakage_checks": {
+                "all_splits_present": all_splits_present,
                 "train_val_id_overlap": tv_id_overlap,
                 "train_test_id_overlap": tt_id_overlap,
                 "val_test_id_overlap": vt_id_overlap,
                 "train_val_exact_text_hash_overlap": tv_hash_overlap,
                 "train_test_exact_text_hash_overlap": tt_hash_overlap,
                 "val_test_exact_text_hash_overlap": vt_hash_overlap,
-                "leakage_free": (tv_id_overlap + tt_id_overlap + vt_id_overlap + tv_hash_overlap + tt_hash_overlap + vt_hash_overlap) == 0,
+                "train_val_simhash_near_overlap": tv_simhash_overlap,
+                "train_test_simhash_near_overlap": tt_simhash_overlap,
+                "val_test_simhash_near_overlap": vt_simhash_overlap,
+                "leakage_free": leakage_free,
             },
         },
         "tokenizers_and_shards": tokenizers,

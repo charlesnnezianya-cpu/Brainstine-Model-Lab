@@ -2,17 +2,32 @@
 
 from __future__ import annotations
 
+from array import array
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Sequence, Set, Tuple, Union
 import urllib.parse
 import urllib.request
 
-import numpy as np
+try:
+    import numpy as np  # type: ignore
+except ImportError:
+    np = None  # type: ignore
+
+ALLOWED_OPEN_LICENSES: Set[str] = {
+    "CC-BY-SA-4.0",
+    "CC-BY-4.0",
+    "CC0-1.0",
+    "Public Domain",
+    "Public-Domain",
+    "CC-BY-SA-4.0 / Public-Domain",
+    "Public-Domain / CC-BY-SA-4.0",
+}
 
 TARGETS_PHASE8_2: Dict[str, int] = {
     "main_language_unique_tokens": 80_000_000,
@@ -257,6 +272,11 @@ def collect_and_deduplicate_local_corpus(
                 req_rec_split = spec.get("only_record_split")
                 if req_rec_split and rec.get("split") and rec.get("split") != req_rec_split:
                     continue
+                if spec["path"].endswith("wikimedia_1b_stream.jsonl"):
+                    rec_lic = str(rec.get("license") or "").strip()
+                    if rec_lic and rec_lic not in ALLOWED_OPEN_LICENSES:
+                        dedup_stats["rejected_disallowed_license"] += 1
+                        continue
                 text = _extract_doc_text(rec)
                 if len(text) < min_chars:
                     skipped_short += 1
@@ -339,6 +359,13 @@ _MP_TOKENIZER: Any = None
 _MP_EOS_ID: int = 3
 
 
+def _pack_u16_bytes(toks: List[int]) -> bytes:
+    if np is not None:
+        return np.asarray(toks, dtype=np.uint16).tobytes()
+    arr = array("H", toks)
+    return arr.tobytes()
+
+
 def _mp_encode_batch(items: List[Tuple[int, str]]) -> List[Tuple[int, int, bytes]]:
     tok = _MP_TOKENIZER
     eos_id = _MP_EOS_ID
@@ -346,8 +373,8 @@ def _mp_encode_batch(items: List[Tuple[int, str]]) -> List[Tuple[int, int, bytes
     for idx, text in items:
         toks = tok.encode(text, add_bos=False, add_eos=False)
         toks.append(eos_id)
-        arr = np.asarray(toks, dtype=np.uint16)
-        out.append((idx, int(arr.size), arr.tobytes()))
+        raw = _pack_u16_bytes(toks)
+        out.append((idx, len(toks), raw))
     return out
 
 
@@ -359,6 +386,7 @@ def materialize_binary_shards(
     tokenizer_label: str,
     shard_size_tokens: int = 2_000_000,
     compute_specialist_counts: bool = True,
+    deterministic_sort: bool = True,
 ) -> Dict[str, Any]:
     global _MP_TOKENIZER, _MP_EOS_ID
     from concurrent.futures import ProcessPoolExecutor
@@ -383,7 +411,9 @@ def materialize_binary_shards(
         split_dir.mkdir(parents=True, exist_ok=True)
         for old in list(split_dir.glob("*.bin")) + list(split_dir.glob("*.sha256")):
             old.unlink()
-        docs = docs_by_split.get(split, [])
+        docs = list(docs_by_split.get(split, []))
+        if deterministic_sort:
+            docs.sort(key=lambda d: (str(d.get("doc_id") or ""), str(d.get("content_sha256") or "")))
         byte_buf = bytearray()
         shard_idx = 0
         shard_entries: List[Dict[str, Any]] = []
@@ -396,10 +426,15 @@ def materialize_binary_shards(
                 return
             shard_name = f"shard_{shard_idx:04d}.bin"
             shard_path = split_dir / shard_name
-            shard_path.write_bytes(buf)
+            tmp_shard = shard_path.with_name(shard_name + ".tmp")
+            tmp_shard.write_bytes(buf)
+            os.replace(tmp_shard, shard_path)
             digest = sha256_file(shard_path)
             size_bytes = len(buf)
-            shard_path.with_name(shard_name + ".sha256").write_text(f"{digest}  {shard_name}\n", encoding="utf-8")
+            sidecar_path = shard_path.with_name(shard_name + ".sha256")
+            tmp_sc = sidecar_path.with_name(sidecar_path.name + ".tmp")
+            tmp_sc.write_text(f"{digest}  {shard_name}\n", encoding="utf-8")
+            os.replace(tmp_sc, sidecar_path)
             shard_entries.append({
                 "filename": shard_name, "path": str(shard_path),
                 "num_tokens": int(size_bytes // 2), "size_bytes": int(size_bytes),
@@ -448,7 +483,7 @@ def materialize_binary_shards(
                     for dom in doc.get("domains", ()):
                         specialist_train_tokens[dom] += doc_len
                         specialist_train_docs[dom] += 1
-                byte_buf.extend(np.asarray(toks, dtype=np.uint16).tobytes())
+                byte_buf.extend(_pack_u16_bytes(toks))
                 if len(byte_buf) >= max_byte_buf:
                     _flush(byte_buf)
         _flush(byte_buf)
@@ -459,6 +494,7 @@ def materialize_binary_shards(
             "tokenizer_vocab_size": vocab_size,
             "tokenizer_vocab_sha256": str(getattr(tokenizer, "vocab_sha256", "")),
             "tokenizer_format_version": int(getattr(tokenizer, "format_version", 0)),
+            "deterministic_sort": deterministic_sort,
             "split": split, "num_documents": len(docs),
             "total_tokens": int(total_tokens),
             "eos_boundary_tokens": int(total_eos_tokens),
@@ -466,7 +502,9 @@ def materialize_binary_shards(
             "shards": shard_entries,
         }
         m_path = split_dir / "manifest.json"
-        m_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        m_tmp = m_path.with_name(m_path.name + ".tmp")
+        m_tmp.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        os.replace(m_tmp, m_path)
         split_manifests[split] = {
             "manifest_path": str(m_path), "manifest_sha256": sha256_file(m_path),
             "num_documents": len(docs), "total_tokens": int(total_tokens),
@@ -478,13 +516,16 @@ def materialize_binary_shards(
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "tokenizer_label": tokenizer_label, "tokenizer_vocab_size": vocab_size,
         "tokenizer_vocab_sha256": str(getattr(tokenizer, "vocab_sha256", "")),
+        "deterministic_sort": deterministic_sort,
         "splits": split_manifests,
         "specialist_train_tokens_overlapping_with_main": {k: int(v) for k, v in sorted(specialist_train_tokens.items())},
         "specialist_train_docs_overlapping_with_main": {k: int(v) for k, v in sorted(specialist_train_docs.items())},
         "accounting_note": "Specialist domain counts are SUBSETS of deduplicated main train corpus and MUST NEVER be summed with main_train_tokens.",
     }
     top_path = out / "dataset_manifest.json"
-    top_path.write_text(json.dumps(top_manifest, indent=2) + "\n", encoding="utf-8")
+    top_tmp = top_path.with_name(top_path.name + ".tmp")
+    top_tmp.write_text(json.dumps(top_manifest, indent=2) + "\n", encoding="utf-8")
+    os.replace(top_tmp, top_path)
     top_manifest["dataset_manifest_sha256"] = sha256_file(top_path)
     return top_manifest
 
@@ -554,8 +595,10 @@ def write_dedup_split_jsonl(docs_by_split: Dict[str, List[Dict[str, Any]]], outp
     written: Dict[str, str] = {}
     for split, docs in docs_by_split.items():
         fp = out / f"{split}_docs.jsonl"
-        with fp.open("w", encoding="utf-8") as f:
+        tmp = fp.with_name(fp.name + ".tmp")
+        with tmp.open("w", encoding="utf-8") as f:
             for d in docs:
                 f.write(json.dumps(d, ensure_ascii=False) + "\n")
+        os.replace(tmp, fp)
         written[split] = str(fp)
     return written

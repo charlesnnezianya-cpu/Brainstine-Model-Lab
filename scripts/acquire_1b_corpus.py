@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+import os
 import random
 import re
 import sqlite3
@@ -41,14 +42,23 @@ if str(ROOT) not in sys.path:
 
 from brainstine.corpus_engineering import clean_educational_text
 from brainstine.tokenizer import BrainstineTokenizer
+from brainstine.tokenizer_v4 import BrainstineTokenizerV4
 
 TARGET_1B_TOKENS = 1_000_000_000
+TARGET_V3_15K_TOKENS = 60_000_000
+TARGET_V2_30K_TOKENS = 40_000_000
 PHASE19_DIR = ROOT / "data" / "corpus_phase19_v1"
 PHASE19_MANIFEST = PHASE19_DIR / "shards" / "manifest.json"
 PHASE19_LEDGER = PHASE19_DIR / "shards" / ".dedup_ledger.sqlite"
 DEFAULT_OUT_DIR = ROOT / "data" / "corpus_1b_v1"
-DEFAULT_TOK_PATH = ROOT / "data" / "corpus_phase10" / "tokenizer_v3.json"
-USER_AGENT = "BrainstineModelLab/2.2 (https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab; research@brainstine.local)"
+V3_15K_TOK_PATH = ROOT / "data" / "phase8_3" / "tokenizers" / "tokenizer_v3_15k.json"
+V3_15K_META_PATH = ROOT / "data" / "phase8_3" / "tokenizers" / "tokenizer_v3_15k.meta.json"
+V2_30K_TOK_PATH = ROOT / "data" / "phase8_3" / "tokenizers" / "tokenizer_v2_30k.json"
+V2_30K_META_PATH = ROOT / "data" / "phase8_3" / "tokenizers" / "tokenizer_v2_30k.meta.json"
+LEGACY_V3_4K_TOK_PATH = ROOT / "data" / "corpus_phase10" / "tokenizer_v3.json"
+V3_15K_EXPECTED_VOCAB_SHA = "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553"
+V2_30K_EXPECTED_VOCAB_SHA = "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5"
+USER_AGENT = "BrainstineModelLab/2.3 (https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab; research@brainstine.local)"
 
 # High-value educational categories spanning STEM, programming, engineering, humanities,
 # economics, logic/reasoning, language, history, geography, literature, and general knowledge.
@@ -244,6 +254,91 @@ def _is_near_duplicate(sig: int, seen_buckets: Dict[int, List[int]], max_hamming
 def _ledger_hash_bytes(text: str) -> bytes:
     """Match Phase 19 `.dedup_ledger.sqlite` canonical SHA-256 key."""
     return hashlib.sha256(" ".join(text.split()).encode("utf-8")).digest()
+
+
+def _norm_lower_sha256_bytes(text: str) -> bytes:
+    """Case-insensitive whitespace-normalized SHA-256 key for anti-leakage matching."""
+    return hashlib.sha256(" ".join(text.strip().lower().split()).encode("utf-8")).digest()
+
+
+def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_and_verify_target_tokenizers(
+    *,
+    v3_15k_path: Path = V3_15K_TOK_PATH,
+    v2_30k_path: Path = V2_30K_TOK_PATH,
+    v3_15k_meta_path: Path = V3_15K_META_PATH,
+    v2_30k_meta_path: Path = V2_30K_META_PATH,
+    expected_v3_15k_vocab_sha: str = V3_15K_EXPECTED_VOCAB_SHA,
+    expected_v2_30k_vocab_sha: str = V2_30K_EXPECTED_VOCAB_SHA,
+) -> Dict[str, Any]:
+    """Load and cryptographically verify both exact target tokenizers (never V3-4K fallback)."""
+    if not v3_15k_path.is_file():
+        raise FileNotFoundError(f"V3_15K_TOKENIZER_MISSING: {v3_15k_path}")
+    if not v2_30k_path.is_file():
+        raise FileNotFoundError(f"V2_30K_TOKENIZER_MISSING: {v2_30k_path}")
+
+    tok_v3_15k = BrainstineTokenizer.load(v3_15k_path)
+    tok_v2_30k = BrainstineTokenizerV4.load(v2_30k_path)
+
+    if int(tok_v3_15k.vocab_size) != 15_000:
+        raise ValueError(f"V3_15K_VOCAB_SIZE_MISMATCH: expected 15000, got {tok_v3_15k.vocab_size}")
+    if int(tok_v2_30k.vocab_size) != 30_000:
+        raise ValueError(f"V2_30K_VOCAB_SIZE_MISMATCH: expected 30000, got {tok_v2_30k.vocab_size}")
+
+    v3_15k_file_sha = _sha256_file(v3_15k_path)
+    v2_30k_file_sha = _sha256_file(v2_30k_path)
+    if v3_15k_meta_path.is_file():
+        m15 = json.loads(v3_15k_meta_path.read_text(encoding="utf-8"))
+        if m15.get("artifact_sha256") and v3_15k_file_sha != m15["artifact_sha256"]:
+            raise ValueError(f"V3_15K_ARTIFACT_SHA_MISMATCH: {v3_15k_file_sha} != {m15['artifact_sha256']}")
+        if m15.get("vocab_sha256"):
+            expected_v3_15k_vocab_sha = str(m15["vocab_sha256"])
+    if v2_30k_meta_path.is_file():
+        m30 = json.loads(v2_30k_meta_path.read_text(encoding="utf-8"))
+        if m30.get("artifact_sha256") and v2_30k_file_sha != m30["artifact_sha256"]:
+            raise ValueError(f"V2_30K_ARTIFACT_SHA_MISMATCH: {v2_30k_file_sha} != {m30['artifact_sha256']}")
+        if m30.get("vocab_sha256"):
+            expected_v2_30k_vocab_sha = str(m30["vocab_sha256"])
+
+    if expected_v3_15k_vocab_sha and tok_v3_15k.vocab_sha256 != expected_v3_15k_vocab_sha:
+        raise ValueError(
+            f"V3_15K_VOCAB_SHA_MISMATCH: {tok_v3_15k.vocab_sha256} != {expected_v3_15k_vocab_sha}"
+        )
+    if expected_v2_30k_vocab_sha and tok_v2_30k.vocab_sha256 != expected_v2_30k_vocab_sha:
+        raise ValueError(
+            f"V2_30K_VOCAB_SHA_MISMATCH: {tok_v2_30k.vocab_sha256} != {expected_v2_30k_vocab_sha}"
+        )
+
+    return {
+        "v3_15k": {
+            "tokenizer": tok_v3_15k,
+            "path": v3_15k_path,
+            "vocab_size": int(tok_v3_15k.vocab_size),
+            "vocab_sha256": tok_v3_15k.vocab_sha256,
+            "file_sha256": v3_15k_file_sha,
+        },
+        "v2_30k": {
+            "tokenizer": tok_v2_30k,
+            "path": v2_30k_path,
+            "vocab_size": int(tok_v2_30k.vocab_size),
+            "vocab_sha256": tok_v2_30k.vocab_sha256,
+            "file_sha256": v2_30k_file_sha,
+        },
+    }
 
 
 def _http_get_json(url: str, timeout: int = 12, retries: int = 2) -> Dict[str, Any]:
@@ -469,6 +564,58 @@ def _load_existing_ledger_hashes(p19_ledger: Path, new_ledger: Path) -> Tuple[Se
     return seen, counts
 
 
+def _preload_local_split_hashes(
+    repo_root: Path,
+    seen_hashes: Set[bytes],
+    seen_norm_hashes: Set[bytes],
+    simhash_buckets: Dict[int, List[int]],
+) -> int:
+    """Pre-load hashes from existing approved val/test/train JSONLs to prevent dupes & leakage."""
+    preload_files = (
+        repo_root / "data/phase8_2/dedup/test_docs.jsonl",
+        repo_root / "data/phase8_2/dedup/val_docs.jsonl",
+        repo_root / "data/phase8_2/dedup/train_docs.jsonl",
+        repo_root / "data/corpus_v3_curated/splits/test_docs.jsonl",
+        repo_root / "data/corpus_v3_curated/splits/val_docs.jsonl",
+        repo_root / "data/corpus_v2_20m/splits/test_docs.jsonl",
+        repo_root / "data/corpus_v2_20m/splits/val_docs.jsonl",
+    )
+    loaded = 0
+    for fp in preload_files:
+        if not fp.is_file():
+            continue
+        with fp.open("r", encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if not line.strip():
+                    continue
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                txt = str(rec.get("text") or "")
+                if not txt:
+                    continue
+                seen_hashes.add(_ledger_hash_bytes(txt))
+                seen_norm_hashes.add(_norm_lower_sha256_bytes(txt))
+                sh_raw = rec.get("simhash64")
+                if isinstance(sh_raw, int) and sh_raw != 0:
+                    sh = sh_raw
+                elif isinstance(sh_raw, str) and len(sh_raw) <= 16:
+                    try:
+                        sh = int(sh_raw, 16)
+                    except ValueError:
+                        sh = _simhash64(txt)
+                else:
+                    sh = _simhash64(txt)
+                if sh != 0:
+                    for band in range(4):
+                        bucket = simhash_buckets.setdefault((band << 16) | ((sh >> (band * 16)) & 0xFFFF), [])
+                        if len(bucket) < 128:
+                            bucket.append(sh)
+                loaded += 1
+    return loaded
+
+
 def _init_new_ledger(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(str(path))
@@ -483,10 +630,20 @@ def _init_new_ledger(path: Path) -> sqlite3.Connection:
             license TEXT NOT NULL,
             subject TEXT NOT NULL,
             token_count INTEGER NOT NULL,
-            acquired_at_utc TEXT NOT NULL
+            acquired_at_utc TEXT NOT NULL,
+            token_count_v3_15k INTEGER NOT NULL DEFAULT 0,
+            token_count_v2_30k INTEGER NOT NULL DEFAULT 0,
+            norm_hash_hex TEXT NOT NULL DEFAULT ''
         ) WITHOUT ROWID
         """
     )
+    existing_cols = {row[1] for row in con.execute("PRAGMA table_info(doc_hashes)").fetchall()}
+    if "token_count_v3_15k" not in existing_cols:
+        con.execute("ALTER TABLE doc_hashes ADD COLUMN token_count_v3_15k INTEGER NOT NULL DEFAULT 0")
+    if "token_count_v2_30k" not in existing_cols:
+        con.execute("ALTER TABLE doc_hashes ADD COLUMN token_count_v2_30k INTEGER NOT NULL DEFAULT 0")
+    if "norm_hash_hex" not in existing_cols:
+        con.execute("ALTER TABLE doc_hashes ADD COLUMN norm_hash_hex TEXT NOT NULL DEFAULT ''")
     con.commit()
     return con
 
@@ -503,7 +660,10 @@ def _assign_split(doc_hash_hex: str, val_frac: float = 0.05, test_frac: float = 
 def acquire_batch(
     *,
     out_dir: Path,
-    tok_path: Path,
+    v3_15k_tok_path: Path = V3_15K_TOK_PATH,
+    v2_30k_tok_path: Path = V2_30K_TOK_PATH,
+    tok_path: Optional[Path] = None,
+    include_legacy_v3_4k: bool = False,
     max_new_docs: int = 250,
     max_categories: int = 130,
     titles_per_category: int = 40,
@@ -512,6 +672,8 @@ def acquire_batch(
     subjects_filter: Optional[Set[str]] = None,
     round_robin: bool = True,
     ignore_completed_for_missing: bool = True,
+    preload_local_splits: bool = True,
+    repo_root: Path = ROOT,
 ) -> Dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     fetched_dir = out_dir / "fetched"
@@ -521,47 +683,89 @@ def acquire_batch(
     jsonl_path = fetched_dir / "wikimedia_1b_stream.jsonl"
     reject_log_path = out_dir / "rejected_log.jsonl"
 
-    tok = BrainstineTokenizer.load(tok_path)
-    p19_manifest = json.loads(PHASE19_MANIFEST.read_text(encoding="utf-8"))
-    p19_train_tokens = int(p19_manifest["total_train_tokens"])
-    p19_val_tokens = int(p19_manifest["total_val_tokens"])
-    p19_test_tokens = int(p19_manifest["total_test_tokens"])
+    tok_bundle = load_and_verify_target_tokenizers(
+        v3_15k_path=v3_15k_tok_path,
+        v2_30k_path=v2_30k_tok_path,
+    )
+    tok_v3_15k = tok_bundle["v3_15k"]["tokenizer"]
+    tok_v2_30k = tok_bundle["v2_30k"]["tokenizer"]
+    v3_15k_sha = tok_bundle["v3_15k"]["vocab_sha256"]
+    v2_30k_sha = tok_bundle["v2_30k"]["vocab_sha256"]
+
+    legacy_tok: Optional[BrainstineTokenizer] = None
+    if include_legacy_v3_4k:
+        lp = tok_path or LEGACY_V3_4K_TOK_PATH
+        if lp.is_file():
+            legacy_tok = BrainstineTokenizer.load(lp)
+
+    p19_train_tokens = p19_val_tokens = p19_test_tokens = 0
+    p19_manifest_sha: Optional[str] = None
+    if PHASE19_MANIFEST.is_file():
+        p19_manifest = json.loads(PHASE19_MANIFEST.read_text(encoding="utf-8"))
+        p19_train_tokens = int(p19_manifest.get("total_train_tokens", 0))
+        p19_val_tokens = int(p19_manifest.get("total_val_tokens", 0))
+        p19_test_tokens = int(p19_manifest.get("total_test_tokens", 0))
+        p19_manifest_sha = _sha256_file(PHASE19_MANIFEST)
 
     state: Dict[str, Any] = {
-        "pipeline_version": "brainstine_1b_acquisition_v2",
-        "previous_snapshot": "data/corpus_phase19_v1",
-        "previous_verified_train_tokens": p19_train_tokens,
-        "previous_val_tokens": p19_val_tokens,
-        "previous_test_tokens": p19_test_tokens,
-        "newly_acquired_train_tokens": 0,
-        "newly_acquired_val_tokens": 0,
-        "newly_acquired_test_tokens": 0,
+        "pipeline_version": "brainstine_1b_acquisition_v3_dual_target_tokenizers",
+        "historical_phase19_v3_4k_baseline": {
+            "snapshot": "data/corpus_phase19_v1",
+            "train_tokens_v3_4k_only": p19_train_tokens,
+            "val_tokens_v3_4k_only": p19_val_tokens,
+            "test_tokens_v3_4k_only": p19_test_tokens,
+            "counted_toward_v3_15k_or_v2_30k_targets": False,
+        },
+        "newly_acquired_train_tokens_v3_15k": 0,
+        "newly_acquired_val_tokens_v3_15k": 0,
+        "newly_acquired_test_tokens_v3_15k": 0,
+        "newly_acquired_train_tokens_v2_30k": 0,
+        "newly_acquired_val_tokens_v2_30k": 0,
+        "newly_acquired_test_tokens_v2_30k": 0,
         "newly_acquired_docs": 0,
         "documents_rejected_short_or_clean": 0,
         "duplicates_skipped": 0,
         "completed_categories": [],
         "seen_titles": [],
-        "subject_token_counts": {},
+        "subject_token_counts_v3_15k": {},
+        "subject_token_counts_v2_30k": {},
         "runs": [],
     }
     if state_path.is_file():
-        state = json.loads(state_path.read_text(encoding="utf-8"))
+        loaded_state = json.loads(state_path.read_text(encoding="utf-8"))
+        if isinstance(loaded_state, dict):
+            state.update(loaded_state)
+            state["pipeline_version"] = "brainstine_1b_acquisition_v3_dual_target_tokenizers"
+            state["historical_phase19_v3_4k_baseline"] = {
+                "snapshot": "data/corpus_phase19_v1",
+                "train_tokens_v3_4k_only": p19_train_tokens,
+                "val_tokens_v3_4k_only": p19_val_tokens,
+                "test_tokens_v3_4k_only": p19_test_tokens,
+                "counted_toward_v3_15k_or_v2_30k_targets": False,
+            }
 
     seen_hashes, _ = _load_existing_ledger_hashes(PHASE19_LEDGER, new_ledger_path)
+    seen_norm_hashes: Set[bytes] = set()
     seen_titles: Set[str] = set()
-    completed_cats: Set[str] = set()
-    subject_tok_counts: Counter[str] = Counter(state.get("subject_token_counts", {}))
+    completed_cats: Set[str] = set(state.get("completed_categories", []))
     simhash_buckets: Dict[int, List[int]] = {}
+    if preload_local_splits:
+        _preload_local_split_hashes(repo_root, seen_hashes, seen_norm_hashes, simhash_buckets)
     if jsonl_path.is_file():
         with jsonl_path.open("r", encoding="utf-8") as _efh:
             for _line in _efh:
                 try:
                     _rec = json.loads(_line)
+                    _txt = str(_rec.get("text") or "")
+                    if _txt:
+                        seen_hashes.add(_ledger_hash_bytes(_txt))
+                        seen_norm_hashes.add(_norm_lower_sha256_bytes(_txt))
                     _sh = _rec.get("simhash64")
                     if isinstance(_sh, int) and _sh != 0:
                         for _b in range(4):
-                            simhash_buckets.setdefault((_b << 16) | ((_sh >> (_b * 16)) & 0xFFFF), []).append(_sh)
-                    # Always mark already-acquired titles as seen
+                            bucket = simhash_buckets.setdefault((_b << 16) | ((_sh >> (_b * 16)) & 0xFFFF), [])
+                            if len(bucket) < 128:
+                                bucket.append(_sh)
                     _src = _rec.get("source", "")
                     _host = {"simple_wikipedia_en": "simple.wikipedia.org", "wikibooks_en": "en.wikibooks.org"}.get(
                         _src, "en.wikipedia.org"
@@ -576,14 +780,12 @@ def acquire_batch(
         con.execute("SELECT subject, COUNT(*) FROM doc_hashes WHERE split='train' GROUP BY subject").fetchall()
     )
 
-    # Select categories prioritizing missing/underrepresented subjects first
     selected_cats = CATEGORY_PLAN[:max_categories]
     if subjects_filter:
         selected_cats = [c for c in CATEGORY_PLAN if c[0] in subjects_filter]
     else:
         selected_cats = sorted(selected_cats, key=lambda c: (existing_subj_docs.get(c[0], 0), c[0]))
 
-    # Gather candidate titles per category without permanently marking un-fetched titles as seen
     cat_candidate_lists: List[Tuple[str, str, str, List[str]]] = []
     cats_exhausted_this_run: List[str] = []
     cats_visited_this_run: List[str] = []
@@ -606,7 +808,6 @@ def acquire_batch(
             continue
 
         fresh = [t for t in titles if f"{host}:{t}" not in seen_titles or (ignore_completed_for_missing and is_missing_subj)]
-        # Never re-queue already-acquired titles
         acquired_host_titles = {
             t for t in fresh if f"{host}:{t}" in seen_titles and not is_missing_subj
         }
@@ -616,14 +817,12 @@ def acquire_batch(
             continue
         cat_candidate_lists.append((subj, host, cat_key, fresh))
         total_available += len(fresh)
-        # Stop scanning categories once we have healthy coverage across requested categories
         if not round_robin and total_available >= max_new_docs * 2:
             break
         if len(cat_candidate_lists) >= 18 and total_available >= int(max_new_docs * 1.5):
             break
         time.sleep(0.02)
 
-    # Pick titles round-robin across categories so every target subject gets represented!
     to_fetch: List[Tuple[str, str, str]] = []
     queued_keys: Set[str] = set()
     if round_robin and cat_candidate_lists:
@@ -655,20 +854,17 @@ def acquire_batch(
             if len(to_fetch) >= max_new_docs:
                 break
 
-    # Mark ONLY titles actually attempted as seen
     for _subj, host, t in to_fetch:
         seen_titles.add(f"{host}:{t}")
 
     run_started = datetime.now(timezone.utc).isoformat()
     added_docs = 0
-    added_train_tok = 0
-    added_val_tok = 0
-    added_test_tok = 0
+    added_train_v3_15k = added_val_v3_15k = added_test_v3_15k = 0
+    added_train_v2_30k = added_val_v2_30k = added_test_v2_30k = 0
     rejected_count = 0
     dup_count = 0
     reject_reasons: Counter[str] = Counter()
 
-    # Batch by host up to 20 titles per HTTP call for 20x higher acquisition throughput
     batches_to_fetch: List[Tuple[str, List[Tuple[str, str]]]] = []
     by_host_queue: Dict[str, List[Tuple[str, str]]] = {}
     for subj, host, title in to_fetch:
@@ -690,7 +886,6 @@ def acquire_batch(
                 results.append((subj, host, title, p))
             else:
                 unmatched_pairs.append((subj, title))
-        # Assign any redirected/renamed returned pages in order before falling back
         used_urls = {r[3]["url"] for r in results if r[3]}
         leftover_pages = [p for p in pages if p["url"] not in used_urls]
         for (subj, title), p in zip(unmatched_pairs, leftover_pages):
@@ -743,7 +938,8 @@ def acquire_batch(
                         continue
 
                     h_bytes = _ledger_hash_bytes(cleaned)
-                    if h_bytes in seen_hashes:
+                    norm_bytes = _norm_lower_sha256_bytes(cleaned)
+                    if h_bytes in seen_hashes or norm_bytes in seen_norm_hashes:
                         dup_count += 1
                         reject_reasons["exact_dup"] += 1
                         _log_reject(subj, host, page["title"], "exact_dup", page["url"])
@@ -755,10 +951,17 @@ def acquire_batch(
                         _log_reject(subj, host, page["title"], "near_dup_simhash", page["url"])
                         continue
                     seen_hashes.add(h_bytes)
+                    seen_norm_hashes.add(norm_bytes)
                     h_hex = h_bytes.hex()
+                    norm_hex = norm_bytes.hex()
 
-                    tok_ids = tok.encode(cleaned, add_bos=False, add_eos=True)
-                    n_tok = len(tok_ids)
+                    n_tok_v3_15k = len(tok_v3_15k.encode(cleaned, add_bos=False, add_eos=False)) + 1
+                    n_tok_v2_30k = len(tok_v2_30k.encode(cleaned, add_bos=False, add_eos=False)) + 1
+                    n_tok_legacy_v3_4k = (
+                        len(legacy_tok.encode(cleaned, add_bos=False, add_eos=True))
+                        if legacy_tok is not None else 0
+                    )
+
                     split = _assign_split(h_hex, val_frac=0.05, test_frac=0.05)
                     src_name = {
                         "en.wikipedia.org": "wikipedia_en",
@@ -771,36 +974,49 @@ def acquire_batch(
                         "doc_id": doc_id,
                         "title": page["title"],
                         "subject": subj,
+                        "domains": [subj],
                         "source": src_name,
                         "source_url": page["url"],
                         "license": lic,
                         "attribution": "Wikimedia contributors (CC-BY-SA-4.0)",
                         "content_sha256": h_hex,
+                        "normalized_sha256": norm_hex,
                         "simhash64": sh64,
                         "split": split,
-                        "token_count": n_tok,
-                        "tokenizer_version": 3,
+                        "token_count": n_tok_v3_15k,
+                        "token_count_v3_15k": n_tok_v3_15k,
+                        "token_count_v2_30k": n_tok_v2_30k,
+                        "tokenizer_v3_15k_vocab_sha256": v3_15k_sha,
+                        "tokenizer_v2_30k_vocab_sha256": v2_30k_sha,
                         "acquired_at_utc": now,
                         "verification_status": "verified_licensed_exact_and_near_deduped",
                         "text": cleaned,
                     }
+                    if legacy_tok is not None:
+                        record["token_count_legacy_v3_4k"] = n_tok_legacy_v3_4k
                     fh.write(json.dumps(record, ensure_ascii=False) + "\n")
                     con.execute(
                         """
                         INSERT OR IGNORE INTO doc_hashes
-                        (hash, split, doc_id, source, source_url, license, subject, token_count, acquired_at_utc)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        (hash, split, doc_id, source, source_url, license, subject, token_count,
+                         acquired_at_utc, token_count_v3_15k, token_count_v2_30k, norm_hash_hex)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
-                        (h_bytes, split, doc_id, src_name, page["url"], lic, subj, n_tok, now),
+                        (
+                            h_bytes, split, doc_id, src_name, page["url"], lic, subj, n_tok_v3_15k,
+                            now, n_tok_v3_15k, n_tok_v2_30k, norm_hex,
+                        ),
                     )
                     added_docs += 1
-                    subject_tok_counts[subj] += n_tok
                     if split == "train":
-                        added_train_tok += n_tok
+                        added_train_v3_15k += n_tok_v3_15k
+                        added_train_v2_30k += n_tok_v2_30k
                     elif split == "val":
-                        added_val_tok += n_tok
+                        added_val_v3_15k += n_tok_v3_15k
+                        added_val_v2_30k += n_tok_v2_30k
                     else:
-                        added_test_tok += n_tok
+                        added_test_v3_15k += n_tok_v3_15k
+                        added_test_v2_30k += n_tok_v2_30k
                     if added_docs % 25 == 0:
                         fh.flush()
                         rfh.flush()
@@ -810,7 +1026,6 @@ def acquire_batch(
 
     state["documents_rejected_short_or_clean"] = int(state.get("documents_rejected_short_or_clean", 0)) + rejected_count
     state["duplicates_skipped"] = int(state.get("duplicates_skipped", 0)) + dup_count
-    # Only persist genuinely exhausted categories (prevents premature skipping of un-fetched subjects!)
     state["completed_categories"] = sorted(completed_cats | set(cats_exhausted_this_run))
     state["seen_titles"] = sorted(seen_titles)
 
@@ -819,86 +1034,136 @@ def acquire_batch(
         "finished_at_utc": datetime.now(timezone.utc).isoformat(),
         "docs_attempted": len(to_fetch),
         "docs_added": added_docs,
-        "train_tokens_added": added_train_tok,
-        "val_tokens_added": added_val_tok,
-        "test_tokens_added": added_test_tok,
+        "train_tokens_added_v3_15k": added_train_v3_15k,
+        "val_tokens_added_v3_15k": added_val_v3_15k,
+        "test_tokens_added_v3_15k": added_test_v3_15k,
+        "train_tokens_added_v2_30k": added_train_v2_30k,
+        "val_tokens_added_v2_30k": added_val_v2_30k,
+        "test_tokens_added_v2_30k": added_test_v2_30k,
         "rejected_count": rejected_count,
         "duplicates_skipped": dup_count,
         "reject_reasons": dict(reject_reasons),
         "categories_visited": len(cats_visited_this_run),
     }
-    # Crash-safe authoritative totals read directly from SQLite ledger
+
     con_sync = sqlite3.connect(str(new_ledger_path))
-    sp_totals = dict(con_sync.execute("SELECT split, COALESCE(SUM(token_count), 0) FROM doc_hashes GROUP BY split").fetchall())
+    sp_v3_15k = dict(
+        con_sync.execute("SELECT split, COALESCE(SUM(token_count_v3_15k), 0) FROM doc_hashes GROUP BY split").fetchall()
+    )
+    sp_v2_30k = dict(
+        con_sync.execute("SELECT split, COALESCE(SUM(token_count_v2_30k), 0) FROM doc_hashes GROUP BY split").fetchall()
+    )
     new_docs_total = int(con_sync.execute("SELECT COUNT(*) FROM doc_hashes").fetchone()[0])
-    subj_rows = con_sync.execute("SELECT subject, COALESCE(SUM(token_count), 0) FROM doc_hashes GROUP BY subject").fetchall()
+    subj_rows_15k = con_sync.execute(
+        "SELECT subject, COALESCE(SUM(token_count_v3_15k), 0) FROM doc_hashes WHERE split='train' GROUP BY subject"
+    ).fetchall()
+    subj_rows_30k = con_sync.execute(
+        "SELECT subject, COALESCE(SUM(token_count_v2_30k), 0) FROM doc_hashes WHERE split='train' GROUP BY subject"
+    ).fetchall()
     subj_doc_rows = con_sync.execute("SELECT subject, COUNT(*) FROM doc_hashes WHERE split='train' GROUP BY subject").fetchall()
     lic_rows = dict(con_sync.execute("SELECT license, COUNT(*) FROM doc_hashes GROUP BY license").fetchall())
     con_sync.close()
 
-    state["newly_acquired_train_tokens"] = int(sp_totals.get("train", 0))
-    state["newly_acquired_val_tokens"] = int(sp_totals.get("val", 0))
-    state["newly_acquired_test_tokens"] = int(sp_totals.get("test", 0))
+    state["newly_acquired_train_tokens_v3_15k"] = int(sp_v3_15k.get("train", 0))
+    state["newly_acquired_val_tokens_v3_15k"] = int(sp_v3_15k.get("val", 0))
+    state["newly_acquired_test_tokens_v3_15k"] = int(sp_v3_15k.get("test", 0))
+    state["newly_acquired_train_tokens_v2_30k"] = int(sp_v2_30k.get("train", 0))
+    state["newly_acquired_val_tokens_v2_30k"] = int(sp_v2_30k.get("val", 0))
+    state["newly_acquired_test_tokens_v2_30k"] = int(sp_v2_30k.get("test", 0))
     state["newly_acquired_docs"] = new_docs_total
-    state["subject_token_counts"] = {str(s): int(t) for s, t in subj_rows}
-    total_train_tokens = p19_train_tokens + int(state["newly_acquired_train_tokens"])
-    remaining = max(0, TARGET_1B_TOKENS - total_train_tokens)
-    pct = round((total_train_tokens / float(TARGET_1B_TOKENS)) * 100.0, 4)
+    state["subject_token_counts_v3_15k"] = {str(s): int(t) for s, t in subj_rows_15k}
+    state["subject_token_counts_v2_30k"] = {str(s): int(t) for s, t in subj_rows_30k}
     state.setdefault("runs", []).append(run_summary)
-    state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    _atomic_write_json(state_path, state)
 
-    stream_sha = hashlib.sha256(jsonl_path.read_bytes()).hexdigest() if jsonl_path.is_file() else None
+    stream_sha = _sha256_file(jsonl_path) if jsonl_path.is_file() else None
+    new_v3_15k_train = int(state["newly_acquired_train_tokens_v3_15k"])
+    new_v2_30k_train = int(state["newly_acquired_train_tokens_v2_30k"])
     manifest = {
-        "manifest_version": "brainstine_corpus_1b_progress_v2",
+        "manifest_version": "brainstine_corpus_1b_progress_v3_dual_target",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "target_unique_train_tokens": TARGET_1B_TOKENS,
-        "previous_verified_train_tokens": p19_train_tokens,
-        "newly_acquired_unique_train_tokens": int(state["newly_acquired_train_tokens"]),
-        "total_verified_unique_train_tokens": total_train_tokens,
-        "remaining_tokens_to_1b": remaining,
-        "percent_completed": pct,
-        "one_billion_achieved": total_train_tokens >= TARGET_1B_TOKENS,
-        "validation_tokens_total": p19_val_tokens + int(state["newly_acquired_val_tokens"]),
-        "test_tokens_total": p19_test_tokens + int(state["newly_acquired_test_tokens"]),
+        "accounting_note": (
+            "Tracks ONLY newly acquired unique train tokens separately under V3-15K (target 60M) and V2-30K (target 40M). "
+            "Validation/test tokens, duplicates, and historical Phase 19 V3-4K tokens are strictly EXCLUDED from these counts."
+        ),
+        "target_tokenizers": {
+            "v3_15k": {
+                "tokenizer_path": str(v3_15k_tok_path),
+                "vocab_size": 15_000,
+                "vocab_sha256": v3_15k_sha,
+                "file_sha256": tok_bundle["v3_15k"]["file_sha256"],
+                "immediate_target_train_tokens": TARGET_V3_15K_TOKENS,
+                "newly_acquired_train_tokens": new_v3_15k_train,
+                "newly_acquired_val_tokens": int(state["newly_acquired_val_tokens_v3_15k"]),
+                "newly_acquired_test_tokens": int(state["newly_acquired_test_tokens_v3_15k"]),
+                "stream_only_shortfall_vs_60m": max(0, TARGET_V3_15K_TOKENS - new_v3_15k_train),
+            },
+            "v2_30k": {
+                "tokenizer_path": str(v2_30k_tok_path),
+                "vocab_size": 30_000,
+                "vocab_sha256": v2_30k_sha,
+                "file_sha256": tok_bundle["v2_30k"]["file_sha256"],
+                "immediate_target_train_tokens": TARGET_V2_30K_TOKENS,
+                "newly_acquired_train_tokens": new_v2_30k_train,
+                "newly_acquired_val_tokens": int(state["newly_acquired_val_tokens_v2_30k"]),
+                "newly_acquired_test_tokens": int(state["newly_acquired_test_tokens_v2_30k"]),
+                "stream_only_shortfall_vs_40m": max(0, TARGET_V2_30K_TOKENS - new_v2_30k_train),
+            },
+        },
+        "historical_phase19_v3_4k_baseline": {
+            "train_tokens_v3_4k_only": p19_train_tokens,
+            "val_tokens_v3_4k_only": p19_val_tokens,
+            "test_tokens_v3_4k_only": p19_test_tokens,
+            "manifest_sha256": p19_manifest_sha,
+            "counted_toward_v3_15k_or_v2_30k_targets": False,
+        },
         "documents_acquired_new": int(state["newly_acquired_docs"]),
         "documents_rejected_new": int(state["documents_rejected_short_or_clean"]),
         "duplicates_skipped_new": int(state["duplicates_skipped"]),
         "license_audit": {**lic_rows, "disallowed_accepted": 0},
         "subjects_in_new_train": len(subj_doc_rows),
         "subject_train_doc_counts_new": {str(s): int(c) for s, c in subj_doc_rows},
-        "subject_token_counts_new": dict(state["subject_token_counts"]),
-        "tokenizer_path": str(tok_path),
-        "tokenizer_vocab_sha256": tok.vocab_sha256,
+        "subject_train_token_counts_v3_15k_new": dict(state["subject_token_counts_v3_15k"]),
+        "subject_train_token_counts_v2_30k_new": dict(state["subject_token_counts_v2_30k"]),
         "stream_jsonl_path": str(jsonl_path),
         "stream_jsonl_sha256": stream_sha,
         "reject_log_path": str(reject_log_path),
-        "phase19_manifest_sha256": hashlib.sha256(PHASE19_MANIFEST.read_bytes()).hexdigest(),
         "last_run": run_summary,
     }
     manifest_path = out_dir / "manifest_1b_progress.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    _atomic_write_json(manifest_path, manifest)
     return manifest
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Acquire verified unique open-license text toward 1B tokens.")
+    parser = argparse.ArgumentParser(
+        description="Acquire verified unique open-license text tracked explicitly under V3-15K (60M) and V2-30K (40M)."
+    )
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
-    parser.add_argument("--tokenizer-path", type=Path, default=DEFAULT_TOK_PATH)
+    parser.add_argument("--v3-15k-tokenizer-path", type=Path, default=V3_15K_TOK_PATH)
+    parser.add_argument("--v2-30k-tokenizer-path", type=Path, default=V2_30K_TOK_PATH)
+    parser.add_argument("--include-legacy-v3-4k", action="store_true", help="Also record optional legacy V3-4K token counts.")
+    parser.add_argument("--tokenizer-path", type=Path, default=None, help="Optional legacy V3-4K tokenizer path (only used with --include-legacy-v3-4k).")
     parser.add_argument("--max-new-docs", type=int, default=200)
     parser.add_argument("--titles-per-category", type=int, default=40)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--subjects", type=str, default="", help="Comma-separated subject filter")
     parser.add_argument("--no-round-robin", action="store_true")
+    parser.add_argument("--no-preload-local-splits", action="store_true")
     args = parser.parse_args()
     subj_filter = {s.strip() for s in args.subjects.split(",") if s.strip()} or None
     res = acquire_batch(
         out_dir=args.out_dir,
+        v3_15k_tok_path=args.v3_15k_tokenizer_path,
+        v2_30k_tok_path=args.v2_30k_tokenizer_path,
         tok_path=args.tokenizer_path,
+        include_legacy_v3_4k=args.include_legacy_v3_4k,
         max_new_docs=args.max_new_docs,
         titles_per_category=args.titles_per_category,
         workers=args.workers,
         subjects_filter=subj_filter,
         round_robin=not args.no_round_robin,
+        preload_local_splits=not args.no_preload_local_splits,
     )
     print(json.dumps(res, indent=2))
 

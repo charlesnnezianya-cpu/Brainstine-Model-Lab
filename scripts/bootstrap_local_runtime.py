@@ -16,6 +16,7 @@ import argparse
 from datetime import datetime, timezone
 import gc
 import json
+import os
 from pathlib import Path
 import sqlite3
 import sys
@@ -85,9 +86,16 @@ def main() -> None:
     parser.add_argument("--force-rebuild-shards", action="store_true", help="Rematerialize binary shard sets")
     parser.add_argument("--shard-set", choices=("all", "v3_4k", "v2_16k", "v3_15k", "v2_30k"), default="all")
     parser.add_argument("--skip-shards", action="store_true", help="Skip shard checks/rebuild")
+    parser.add_argument("--skip-kb", action="store_true", help="Skip SQLite Knowledge Base repopulation")
+    parser.add_argument("--verify-only", action="store_true", help="Only run independent integrity audit; do not rebuild files")
     parser.add_argument("--kb-limit", type=int, default=255)
     parser.add_argument("--min-train-docs", type=int, default=0)
     args = parser.parse_args()
+
+    if args.verify_only:
+        from training.dataset_integrity_audit import run_dataset_integrity_audit
+        print(json.dumps(run_dataset_integrity_audit(write_mm_manifest=False)["corpus_recovery_gate"], indent=2))
+        return
 
     dedup_dir = REPO_ROOT / "data/phase8_2/dedup"
     train_jsonl = dedup_dir / "train_docs.jsonl"
@@ -124,7 +132,9 @@ def main() -> None:
             "dedup_stats": corpus.get("dedup_stats", existing_summary.get("dedup_stats", {})),
             "contamination": corpus.get("contamination", existing_summary.get("contamination", {})),
         })
-        summary_path.write_text(json.dumps(existing_summary, indent=2) + "\n", encoding="utf-8")
+        summary_tmp = summary_path.with_name(summary_path.name + f".{os.getpid()}.tmp")
+        summary_tmp.write_text(json.dumps(existing_summary, indent=2) + "\n", encoding="utf-8")
+        os.replace(summary_tmp, summary_path)
         print("Rebuilt dedup splits:", {k: len(v) for k, v in corpus["docs_by_split"].items()}, flush=True)
         del corpus
         gc.collect()
@@ -136,30 +146,33 @@ def main() -> None:
                     existing_train += 1
         print(f"Dedup train_docs.jsonl already present ({existing_train:,} docs).", flush=True)
 
-    kb_path = REPO_ROOT / "data/brainstine_knowledge.db"
-    doc_count = chunk_count = fts_count = 0
-    if kb_path.is_file():
-        conn = sqlite3.connect(kb_path)
-        try:
-            doc_count = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
-            chunk_count = int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
-            fts_count = int(conn.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
-        except Exception:
-            doc_count = chunk_count = fts_count = 0
-        finally:
-            conn.close()
-    if doc_count < args.kb_limit or chunk_count != fts_count:
-        populate(str(kb_path), limit=args.kb_limit)
-        conn = sqlite3.connect(kb_path)
-        try:
-            doc_count = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
-            chunk_count = int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
-            fts_count = int(conn.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
-        finally:
-            conn.close()
-        print(f"Repopulated KB database: {doc_count} docs, {chunk_count} chunks, {fts_count} FTS rows (in_sync={chunk_count == fts_count}).")
+    if not args.skip_kb:
+        kb_path = REPO_ROOT / "data/brainstine_knowledge.db"
+        doc_count = chunk_count = fts_count = 0
+        if kb_path.is_file():
+            conn = sqlite3.connect(kb_path)
+            try:
+                doc_count = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
+                chunk_count = int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+                fts_count = int(conn.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
+            except Exception:
+                doc_count = chunk_count = fts_count = 0
+            finally:
+                conn.close()
+        if doc_count < args.kb_limit or chunk_count != fts_count:
+            populate(str(kb_path), limit=args.kb_limit)
+            conn = sqlite3.connect(kb_path)
+            try:
+                doc_count = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
+                chunk_count = int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+                fts_count = int(conn.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
+            finally:
+                conn.close()
+            print(f"Repopulated KB database: {doc_count} docs, {chunk_count} chunks, {fts_count} FTS rows (in_sync={chunk_count == fts_count}).")
+        else:
+            print(f"KB database already contains {doc_count} docs, {chunk_count} chunks, {fts_count} FTS rows (in_sync={chunk_count == fts_count}).")
     else:
-        print(f"KB database already contains {doc_count} docs, {chunk_count} chunks, {fts_count} FTS rows (in_sync={chunk_count == fts_count}).")
+        print("KB repopulation skipped (--skip-kb).")
 
     if not args.skip_shards:
         docs = {s: _load_split_jsonl(dedup_dir / f"{s}_docs.jsonl") for s in ("train", "val", "test")}
