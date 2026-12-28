@@ -185,7 +185,7 @@ class TestCorpusRecoveryPhase(unittest.TestCase):
             "v3_15k", "v3",
             REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
             sdir,
-            60_000_000,
+            120_000_000,
         )
         self.assertFalse(tok_audit["all_shard_manifests_match"])
         self.assertFalse(tok_audit["all_shard_token_ids_in_range"])
@@ -217,7 +217,7 @@ class TestCorpusRecoveryPhase(unittest.TestCase):
             "v3_15k", "v3",
             REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
             bad_dir,
-            60_000_000,
+            120_000_000,
         )
         self.assertEqual(bad_audit["shards"]["splits"]["train"]["sidecar_mismatches"], 1)
         self.assertEqual(bad_audit["shards"]["splits"]["train"]["out_of_range_token_ids"], 1)
@@ -228,7 +228,88 @@ class TestCorpusRecoveryPhase(unittest.TestCase):
         self.assertEqual(dia._count_simhash_near_overlap([0b1111], [0b1110], max_hamming=3), 1)
         self.assertEqual(dia._count_simhash_near_overlap([0xFFFF000000000000], [0x000000000000FFFF], max_hamming=3), 0)
 
-    def test_drive_restore_never_downgrades_larger_local_file(self) -> None:
+    def test_single_eos_boundary_prevents_double_eos_and_matches_counter(self) -> None:
+        bundle = acq.load_and_verify_target_tokenizers()
+        docs = {
+            "train": [
+                {"doc_id": "d1", "content_sha256": "1" * 64, "text": "Thermodynamics studies heat, work, and entropy."},
+                {"doc_id": "d2", "content_sha256": "2" * 64, "text": "Prime numbers are divisible only by one and themselves."},
+            ],
+            "val": [
+                {"doc_id": "v1", "content_sha256": "3" * 64, "text": "Electromagnetism unifies electricity and magnetism."},
+            ],
+            "test": [
+                {"doc_id": "t1", "content_sha256": "4" * 64, "text": "DNA carries genetic instructions for living organisms."},
+            ],
+        }
+        for label in ("v3_15k", "v2_30k"):
+            tok = bundle[label]["tokenizer"]
+            sdir = self.tmp / f"eos_{label}"
+            man = materialize_binary_shards(docs, tok, sdir, tokenizer_label=label, shard_size_tokens=2048)
+            self.assertTrue(man["splits"]["train"]["double_eos_protected"])
+            expected_train = sum(acq._count_tokens_with_single_eos(tok, d["text"])[0] for d in docs["train"])
+            self.assertEqual(man["splits"]["train"]["total_tokens"], expected_train)
+            audited = dia._audit_tokenizer(
+                label,
+                "v3" if label == "v3_15k" else "v2",
+                REPO_ROOT / f"data/phase8_3/tokenizers/tokenizer_{label}.json",
+                sdir,
+                120_000_000 if label == "v3_15k" else 100_000_000,
+            )
+            sp_train = audited["shards"]["splits"]["train"]
+            self.assertEqual(sp_train["double_eos_count"], 0)
+            self.assertEqual(sp_train["eos_tokens_counted"], 2)
+            self.assertTrue(sp_train["eos_matches_one_per_doc"])
+
+    def test_rightsinfo_license_parser_rejects_unverified_and_disallowed(self) -> None:
+        self.assertEqual(
+            acq._parse_rightsinfo_license("https://creativecommons.org/licenses/by-sa/4.0/deed.en", "CC BY-SA 4.0"),
+            "CC-BY-SA-4.0",
+        )
+        self.assertEqual(
+            acq._parse_rightsinfo_license("https://creativecommons.org/licenses/by/4.0/", ""),
+            "CC-BY-4.0",
+        )
+        self.assertIsNone(acq._parse_rightsinfo_license("", "All Rights Reserved"))
+        self.assertIsNone(acq._parse_rightsinfo_license("https://creativecommons.org/licenses/by-nc-sa/4.0/", "CC BY-NC-SA 4.0"))
+
+    def test_interrupted_stream_and_ledger_recovery_zero_double_counting(self) -> None:
+        bundle = acq.load_and_verify_target_tokenizers()
+        tok15 = bundle["v3_15k"]["tokenizer"]
+        tok30 = bundle["v2_30k"]["tokenizer"]
+        jsonl = self.tmp / "stream.jsonl"
+        quar = self.tmp / "quarantine.jsonl"
+        ledger = self.tmp / "ledger.sqlite"
+        rec_ok = {"doc_id": "ok1", "text": "Conservation of energy states total energy remains constant.", "license": "CC-BY-SA-4.0", "split": "train"}
+        rec_bad_lic = {"doc_id": "bad1", "text": "Proprietary content.", "license": "All Rights Reserved", "split": "train"}
+        jsonl.write_text(
+            json.dumps(rec_ok) + "\n"
+            + json.dumps(rec_ok) + "\n"
+            + json.dumps(rec_bad_lic) + "\n"
+            + '{"doc_id": "trunc", "text": "cut off mid write\n',
+            encoding="utf-8",
+        )
+
+        first = acq._recover_interrupted_stream_and_ledger(
+            jsonl_path=jsonl, quarantine_path=quar, ledger_path=ledger, tok_v3_15k=tok15, tok_v2_30k=tok30
+        )
+        self.assertEqual(first["valid_stream_records"], 1)
+        self.assertEqual(first["quarantined_corrupt_lines"], 2)
+        self.assertEqual(first["deduped_stream_lines"], 1)
+        self.assertEqual(first["reconciled_sqlite_inserts"], 1)
+
+        second = acq._recover_interrupted_stream_and_ledger(
+            jsonl_path=jsonl, quarantine_path=quar, ledger_path=ledger, tok_v3_15k=tok15, tok_v2_30k=tok30
+        )
+        self.assertEqual(second["valid_stream_records"], 1)
+        self.assertEqual(second["reconciled_sqlite_inserts"], 0)
+        self.assertEqual(second["repaired_sqlite_token_counts"], 0)
+        con = sqlite3.connect(str(ledger))
+        cnt = con.execute("SELECT COUNT(*) FROM doc_hashes").fetchone()[0]
+        con.close()
+        self.assertEqual(cnt, 1)
+
+    def test_drive_restore_never_downgrades_larger_local_file_and_verifies_sha256(self) -> None:
         local_dir = self.tmp / "local_c1b"
         drive_dir = self.tmp / "drive_c1b"
         repo_dir = self.tmp / "repo"
@@ -245,10 +326,19 @@ class TestCorpusRecoveryPhase(unittest.TestCase):
         self.assertEqual(res["files_restored"], 0)
         self.assertIn("much larger local record payload", local_jsonl.read_text(encoding="utf-8"))
 
-        # Syncing to drive updates drive directory cleanly
+        # Syncing to drive updates drive directory cleanly with matching SHA-256
         synced = rcd.sync_corpus_state_to_drive(local_dir, drive_dir)
         self.assertEqual(synced, 1)
         self.assertEqual(sha256_file(local_jsonl), sha256_file(drive_jsonl))
+
+        chk_ok = rcd.verify_drive_backup_checksums(local_corpus_dir=local_dir, drive_corpus_dir=drive_dir, repo_root=repo_dir)
+        self.assertTrue(chk_ok["all_sha256_verified"])
+        self.assertEqual(chk_ok["verified_files_count"], 1)
+
+        drive_jsonl.write_text('{"doc_id":"tampered"}\n', encoding="utf-8")
+        chk_bad = rcd.verify_drive_backup_checksums(local_corpus_dir=local_dir, drive_corpus_dir=drive_dir, repo_root=repo_dir)
+        self.assertFalse(chk_bad["all_sha256_verified"])
+        self.assertEqual(len(chk_bad["mismatches"]), 1)
 
     def test_notebook_safety_gates_and_drive_corpus_recovery_wiring(self) -> None:
         nb = json.loads((REPO_ROOT / "notebooks/brainstine_final_pretraining.ipynb").read_text(encoding="utf-8"))
@@ -256,6 +346,7 @@ class TestCorpusRecoveryPhase(unittest.TestCase):
         for src in code_cells:
             ast.parse(src)
         full = "\n".join(code_cells)
+        self.assertIn("BRAINSTINE COLAB DIAGNOSTIC", code_cells[0])
         for gate in (
             "EXPAND_CORPUS_NOW = False",
             "AUTO_BOOTSTRAP_INCOMPLETE_CORPUS = False",
@@ -267,7 +358,12 @@ class TestCorpusRecoveryPhase(unittest.TestCase):
         self.assertIn("corpus_recovery_gate", full)
         self.assertIn("both_tokenizer_hashes_verified", full)
         self.assertIn("both_shard_sets_verified", full)
+        self.assertIn("double_eos_detected", full)
+        self.assertIn("verify_drive_backup_checksums", full)
+        self.assertIn("120_000_000", full)
+        self.assertIn("100_000_000", full)
 
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+

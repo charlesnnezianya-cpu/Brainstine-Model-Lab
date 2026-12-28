@@ -286,7 +286,9 @@ async function startServer() {
         test_tokens_v2_16k: Number(liveV2Test?.total_tokens ?? v2?.test?.total_tokens ?? 0),
         train_tokens_v3_15k: Number(liveV315Train?.total_tokens ?? 0),
         train_tokens_v2_30k: Number(liveV230Train?.total_tokens ?? 0),
-        target_main_tokens: 80000000,
+        target_v3_15k_tokens: 120000000,
+        target_v2_30k_tokens: 100000000,
+        target_main_tokens: 120000000,
         unique_reasoning_items: Number(
           p82Audit?.dedup_summary?.reasoning_counts?.total_unique_reasoning_items ??
           dedup?.reasoning_counts?.total_unique_reasoning_items ??

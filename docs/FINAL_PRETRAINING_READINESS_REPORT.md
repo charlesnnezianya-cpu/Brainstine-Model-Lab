@@ -1,6 +1,6 @@
 # Brainstine AI — Final Pretraining Readiness Report
 
-Generated: `2026-12-27T14:07:38.220100+00:00` | Zero External/Commercial LLM APIs | Zero Fabricated Results
+Generated: `2026-12-28T06:01:15.940465+00:00` | Zero External/Commercial LLM APIs | Zero Fabricated Results
 
 **Readiness Classification:** **`REPAIRS COMPLETE, GPU VALIDATION PENDING`**
 - `REPAIRS COMPLETE`
@@ -17,18 +17,18 @@ Generated: `2026-12-27T14:07:38.220100+00:00` | Zero External/Commercial LLM API
 | Original Historical Checkpoints (`Phase 1..7`) | **BLOCKED** | Absent from container host disk; never fabricated |
 | Stage A Exact Continuation & Parity (`20M` CPU) | **COMPLETE** | `continuation_type=exact_continuation`, `max_weight_abs_diff=0.0` |
 | Stage B Continued Pretraining & Resume (`20M` CPU) | **COMPLETE** | `v1_20m` `stage_a_preserved_intact=True`, `continuation_type=exact_continuation` |
-| Immediate Corpus Targets (`60M` V3-15K / `40M` V2-30K) | **INCOMPLETE** | `7,518` unique train docs -> V3-15K `28,738,626` (`-31,261,374` / `-52.10%`), V2-30K `17,042,912` (`-22,957,088` / `-57.39%`) |
+| Immediate Corpus Targets (`120M` V3-15K / `100M` V2-30K) | **INCOMPLETE** | `7,518` unique train docs -> V3-15K `28,738,626` (`-31,261,374` / `-52.10%`), V2-30K `17,042,912` (`-22,957,088` / `-57.39%`) |
 | Multimodal Dataset (`50/50/50` initial target) | **COMPLETE** | `50` img / `50` aud / `50` vid (`0` decode errors, `leakage_free=True`, separate from text tokens) |
 | Knowledge Base (`FTS5/BM25`) | **COMPLETE** | `255` docs, `1521` chunks, `1521` FTS rows (`fts_in_sync=True`, `counted_as_neural_training_tokens=False`) |
 | 3-Condition Capability Eval (v3 Separated Metrics) | **COMPLETE** | Cond B KB=`11/11` (`100.0%`), Cond C Hybrid=`11/11` (`100.0%`), safe refusals=`2/7` (never counted as correct!) |
-| Colab Training Notebook (`notebooks/brainstine_final_pretraining.ipynb`) | **COMPLETE** | 13 cells, AST-verified; `RUN_LONG_TRAINING=False`, `ALLOW_REDUCED_CORPUS=False`, `AUTO_BOOTSTRAP_INCOMPLETE_CORPUS=False`, `EXPAND_CORPUS_NOW=False`, Cell 5b Drive expansion, Cell 7 `run_gpu_validation()`, Cell 9 v3 keys |
+| Colab Training Notebook (`notebooks/brainstine_final_pretraining.ipynb`) | **COMPLETE** | AST-verified; `RUN_LONG_TRAINING=False`, `ALLOW_REDUCED_CORPUS=False`, `AUTO_BOOTSTRAP_INCOMPLETE_CORPUS=False`, `EXPAND_CORPUS_NOW=False`, 120M/100M Drive recovery, Cell 7 `run_gpu_validation()` |
 | Sustained GPU Training (`20M` & `150M`) | **NOT TESTED** | No CUDA GPU on container host (CPU-only; requires Colab GPU runtime). |
 
 ## 2. Corpus, Tokenizers, Splits & Provenance
 
 - **Unique Text Splits:** `7,518` train / `199` val / `263` test (`7,980` total unique docs, `leakage_free=True`).
-- **V3-15K:** `28,738,626` train / `509,554` val / `738,473` test tokens (shortfall vs 60M: `31,261,374`).
-- **V2-30K:** `17,042,912` train / `293,954` val / `431,554` test tokens (shortfall vs 40M: `22,957,088`).
+- **V3-15K:** `28,738,626` train / `509,554` val / `738,473` test tokens (shortfall vs 120M: `31,261,374`).
+- **V2-30K:** `17,042,912` train / `293,954` val / `431,554` test tokens (shortfall vs 100M: `22,957,088`).
 
 ## 3. 3-Condition Capability Evaluation Summary (v3 — Refusals Separated from Correct Answers)
 

@@ -274,7 +274,7 @@ def collect_and_deduplicate_local_corpus(
                     continue
                 if spec["path"].endswith("wikimedia_1b_stream.jsonl"):
                     rec_lic = str(rec.get("license") or "").strip()
-                    if rec_lic and rec_lic not in ALLOWED_OPEN_LICENSES:
+                    if not rec_lic or rec_lic not in ALLOWED_OPEN_LICENSES:
                         dedup_stats["rejected_disallowed_license"] += 1
                         continue
                 text = _extract_doc_text(rec)
@@ -313,7 +313,7 @@ def collect_and_deduplicate_local_corpus(
                 lsh_by_split[split_hint].add(sh)
                 lic = str(rec.get("license") or spec["default_license"])
                 license_counts[lic] += 1
-                docs_by_split[split_hint].append({
+                doc_entry: Dict[str, Any] = {
                     "doc_id": str(rec.get("doc_id") or f"p8_2_{split_hint}_{len(docs_by_split[split_hint]):06d}"),
                     "title": str(rec.get("title") or "")[:200],
                     "source": str(rec.get("source") or spec["path"]),
@@ -328,7 +328,11 @@ def collect_and_deduplicate_local_corpus(
                     "simhash64": f"{sh:016x}",
                     "char_count": len(text),
                     "text": text,
-                })
+                }
+                for opt_k in ("revision_id", "parent_revision_id", "revision_timestamp", "attribution", "license_evidence"):
+                    if opt_k in rec and rec[opt_k] is not None:
+                        doc_entry[opt_k] = rec[opt_k]
+                docs_by_split[split_hint].append(doc_entry)
                 kept += 1
         source_stats.append({
             "path": spec["path"], "exists": True, "split_hint": split_hint, "role": role,
@@ -372,7 +376,8 @@ def _mp_encode_batch(items: List[Tuple[int, str]]) -> List[Tuple[int, int, bytes
     out: List[Tuple[int, int, bytes]] = []
     for idx, text in items:
         toks = tok.encode(text, add_bos=False, add_eos=False)
-        toks.append(eos_id)
+        if not toks or toks[-1] != eos_id:
+            toks.append(eos_id)
         raw = _pack_u16_bytes(toks)
         out.append((idx, len(toks), raw))
     return out
@@ -475,7 +480,8 @@ def materialize_binary_shards(
         else:
             for doc in docs:
                 toks = tokenizer.encode(doc["text"], add_bos=False, add_eos=False)
-                toks.append(eos_id)
+                if not toks or toks[-1] != eos_id:
+                    toks.append(eos_id)
                 doc_len = len(toks)
                 total_tokens += doc_len
                 total_eos_tokens += 1
@@ -495,6 +501,7 @@ def materialize_binary_shards(
             "tokenizer_vocab_sha256": str(getattr(tokenizer, "vocab_sha256", "")),
             "tokenizer_format_version": int(getattr(tokenizer, "format_version", 0)),
             "deterministic_sort": deterministic_sort,
+            "double_eos_protected": True,
             "split": split, "num_documents": len(docs),
             "total_tokens": int(total_tokens),
             "eos_boundary_tokens": int(total_eos_tokens),

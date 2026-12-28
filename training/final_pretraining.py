@@ -171,7 +171,7 @@ def run_stage_a_pretraining(
             f"TOKENIZER_SHARD_MISMATCH: shard manifest vocab_sha256={manifest_tok_sha} != tokenizer={tokenizer.vocab_sha256}"
         )
 
-    corpus_target = 60_000_000 if "v3_15k" in str(spec.get("tokenizer_id", "")) else (40_000_000 if "v2_30k" in str(spec.get("tokenizer_id", "")) else 0)
+    corpus_target = 120_000_000 if "v3_15k" in str(spec.get("tokenizer_id", "")) else (100_000_000 if "v2_30k" in str(spec.get("tokenizer_id", "")) else 0)
     corpus_target_met = (corpus_target == 0) or (train_ds.total_tokens >= corpus_target)
     if require_full_corpus and not corpus_target_met and not allow_reduced_corpus:
         raise RuntimeError(

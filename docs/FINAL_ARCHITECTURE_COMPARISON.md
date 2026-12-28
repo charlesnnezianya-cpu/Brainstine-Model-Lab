@@ -1,6 +1,6 @@
 # Brainstine Model Lab — Final Architecture Comparison
 
-Generated: `2026-12-27T14:07:38.220100+00:00` | Source: `docs/FINAL_MODEL_PARAMETER_AUDIT.json`.
+Generated: `2026-12-28T06:01:15.940465+00:00` | Source: `docs/FINAL_MODEL_PARAMETER_AUDIT.json`.
 
 ## Preserved Original Baselines vs. Expanded Architectures (6 Models)
 

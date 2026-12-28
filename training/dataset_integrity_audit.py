@@ -141,18 +141,24 @@ def _count_simhash_near_overlap(src: List[int], ref: List[int], max_hamming: int
     return hits
 
 
-def _check_u16_bounds(bp: Path, vocab_size: int) -> Tuple[int, int]:
-    """Return (max_token_id, out_of_range_count) using numpy if available, else pure-Python array('H')."""
+def _check_u16_bounds(bp: Path, vocab_size: int, eos_token_id: int = 3) -> Tuple[int, int, int, int]:
+    """Return (max_token_id, out_of_range_count, eos_count, double_eos_count) in one pass."""
     try:
         import numpy as np  # type: ignore
         arr = np.memmap(bp, dtype=np.uint16, mode="r")
         if arr.size == 0:
-            return -1, 0
-        return int(arr.max()), int((arr >= vocab_size).sum())
+            return -1, 0, 0, 0
+        eos_mask = (arr == eos_token_id)
+        eos_count = int(eos_mask.sum())
+        double_eos = int((eos_mask[:-1] & eos_mask[1:]).sum()) if arr.size >= 2 else 0
+        return int(arr.max()), int((arr >= vocab_size).sum()), eos_count, double_eos
     except ImportError:
         from array import array
         max_id = -1
         oor = 0
+        eos_count = 0
+        double_eos = 0
+        prev_was_eos = False
         with bp.open("rb") as fh:
             while True:
                 chunk = fh.read(1 << 20)
@@ -168,7 +174,17 @@ def _check_u16_bounds(bp: Path, vocab_size: int) -> Tuple[int, int]:
                     max_id = cmax
                 if cmax >= vocab_size:
                     oor += sum(1 for v in vals if v >= vocab_size)
-        return max_id, oor
+                c_eos = vals.count(eos_token_id)
+                if c_eos:
+                    eos_count += c_eos
+                    for v in vals:
+                        cur = (v == eos_token_id)
+                        if cur and prev_was_eos:
+                            double_eos += 1
+                        prev_was_eos = cur
+                else:
+                    prev_was_eos = False
+        return max_id, oor, eos_count, double_eos
 
 
 def _audit_shards_dir(
@@ -197,10 +213,14 @@ def _audit_shards_dir(
         manifest_tok_sha = None
         manifest_hashes: Dict[str, str] = {}
         manifest_expected_files: List[str] = []
+        manifest_docs = None
+        manifest_eos = None
         if manifest_path.is_file():
             try:
                 m_obj = json.loads(manifest_path.read_text(encoding="utf-8"))
                 manifest_tokens = int(m_obj.get("total_tokens", 0))
+                manifest_docs = int(m_obj.get("num_documents", 0)) if "num_documents" in m_obj else None
+                manifest_eos = int(m_obj.get("eos_boundary_tokens", 0)) if "eos_boundary_tokens" in m_obj else None
                 manifest_tok_sha = m_obj.get("tokenizer_vocab_sha256")
                 for s_entry in m_obj.get("splits", {}).get(split_name, {}).get("shards", m_obj.get("shards", [])):
                     fname = Path(str(s_entry.get("filename") or s_entry.get("path") or "")).name
@@ -215,6 +235,8 @@ def _audit_shards_dir(
         total_tokens = 0
         total_bytes = 0
         out_of_range = 0
+        eos_tokens_counted = 0
+        double_eos_count = 0
         max_token_id = -1
         hash_mismatches = 0
         sidecar_mismatches = 0
@@ -228,10 +250,12 @@ def _audit_shards_dir(
             else:
                 header_tokens = bsize // 2
                 if vocab_size is not None and bsize >= 2:
-                    local_max, local_oor = _check_u16_bounds(bp, vocab_size)
+                    local_max, local_oor, local_eos, local_double_eos = _check_u16_bounds(bp, vocab_size)
                     if local_max > max_token_id:
                         max_token_id = local_max
                     out_of_range += local_oor
+                    eos_tokens_counted += local_eos
+                    double_eos_count += local_double_eos
             f_sha = _sha256_file(bp)
             exp_sha = manifest_hashes.get(bp.name)
             if exp_sha and exp_sha != f_sha:
@@ -255,11 +279,21 @@ def _audit_shards_dir(
             if (manifest_tok_sha and expected_vocab_sha256)
             else None
         )
+        eos_matches_docs = (
+            (eos_tokens_counted == manifest_docs and (manifest_eos is None or manifest_eos == manifest_docs) and double_eos_count == 0)
+            if (manifest_docs is not None and len(bins) > 0 and max_token_id >= 0)
+            else None
+        )
         splits[split_name] = {
             "num_shards": len(bins),
             "missing_shards": missing_shards,
             "total_tokens": total_tokens,
             "total_bytes": total_bytes,
+            "eos_tokens_counted": eos_tokens_counted,
+            "double_eos_count": double_eos_count,
+            "manifest_docs": manifest_docs,
+            "manifest_eos_boundary_tokens": manifest_eos,
+            "eos_matches_one_per_doc": eos_matches_docs,
             "manifest_present": manifest_path.is_file(),
             "manifest_tokens_match": (manifest_tokens == total_tokens and missing_shards == 0 and len(bins) > 0) if manifest_tokens is not None else (len(bins) > 0),
             "manifest_tokenizer_vocab_sha256": manifest_tok_sha,
@@ -629,25 +663,25 @@ def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str,
             "v3_4k", "v3",
             REPO_ROOT / "data/corpus_phase10/tokenizer_v3.json",
             REPO_ROOT / "data/phase8_2/shards_v3_4k",
-            80_000_000,
+            120_000_000,
         ),
         "v2_16k": _audit_tokenizer(
             "v2_16k", "v4",
             REPO_ROOT / "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
             REPO_ROOT / "data/phase8_2/shards_v2_16k",
-            80_000_000,
+            100_000_000,
         ),
         "v3_15k": _audit_tokenizer(
             "v3_15k", "v3",
             REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
             REPO_ROOT / "data/phase8_3/shards_v3_15k",
-            60_000_000,
+            120_000_000,
         ),
         "v2_30k": _audit_tokenizer(
             "v2_30k", "v4",
             REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
             REPO_ROOT / "data/phase8_3/shards_v2_30k",
-            40_000_000,
+            100_000_000,
         ),
     }
 
@@ -675,19 +709,28 @@ def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str,
     v3_15k_met = bool(t15.get("target_met"))
     v2_30k_met = bool(t30.get("target_met"))
     corpus_recovery_gate = {
-        "v3_15k_target_tokens": 60_000_000,
+        "v3_15k_target_tokens": 120_000_000,
         "v3_15k_verified_train_tokens": int(t15.get("actual_train_tokens", 0)),
-        "v3_15k_shortfall": int(t15.get("shortfall_vs_immediate_target", 60_000_000)),
+        "v3_15k_val_tokens": int(t15.get("actual_val_tokens", 0)),
+        "v3_15k_test_tokens": int(t15.get("actual_test_tokens", 0)),
+        "v3_15k_shortfall": int(t15.get("shortfall_vs_immediate_target", 120_000_000)),
         "v3_15k_target_met": v3_15k_met,
-        "v2_30k_target_tokens": 40_000_000,
+        "v2_30k_target_tokens": 100_000_000,
         "v2_30k_verified_train_tokens": int(t30.get("actual_train_tokens", 0)),
-        "v2_30k_shortfall": int(t30.get("shortfall_vs_immediate_target", 40_000_000)),
+        "v2_30k_val_tokens": int(t30.get("actual_val_tokens", 0)),
+        "v2_30k_test_tokens": int(t30.get("actual_test_tokens", 0)),
+        "v2_30k_shortfall": int(t30.get("shortfall_vs_immediate_target", 100_000_000)),
         "v2_30k_target_met": v2_30k_met,
         "both_targets_met": bool(v3_15k_met and v2_30k_met),
         "all_splits_present": all_splits_present,
         "leakage_free": leakage_free,
         "both_tokenizer_hashes_verified": both_tok_hashes_ok,
         "both_shard_sets_verified": both_shards_ok,
+        "double_eos_detected": any(
+            int(s.get("double_eos_count", 0)) > 0
+            for tok_d in (t15, t30)
+            for s in tok_d.get("shards", {}).get("splits", {}).values()
+        ),
         "recovery_complete": bool(
             v3_15k_met and v2_30k_met and all_splits_present and leakage_free
             and both_tok_hashes_ok and both_shards_ok

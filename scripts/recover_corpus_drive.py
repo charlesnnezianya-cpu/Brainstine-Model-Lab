@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resumable Drive-Backed Corpus Recovery Pipeline for V3-15K (60M) and V2-30K (40M).
+"""Resumable Drive-Backed Corpus Recovery Pipeline for V3-15K (120M) and V2-30K (100M).
 
 Strict Guarantees:
 - NEVER starts model training.
@@ -9,6 +9,7 @@ Strict Guarantees:
 - Persists recovered datasets, binary shards, manifests, SHA-256 sidecars, and
   independent audit reports atomically to:
       /content/drive/MyDrive/BrainstineLM/corpus_1b_v1/
+  and verifies post-copy SHA-256 checksums for every synced artifact.
 - Resumable across interrupted Colab sessions: syncs fetched stream, SQLite dedup
   ledger, and atomic state after every single batch.
 """
@@ -36,6 +37,7 @@ from scripts.acquire_1b_corpus import (  # noqa: E402
     V2_30K_TOK_PATH,
     V3_15K_TOK_PATH,
     acquire_batch,
+    compute_existing_local_corpus_accounting,
     load_and_verify_target_tokenizers,
 )
 from brainstine.phase8_2_corpus import (  # noqa: E402
@@ -46,6 +48,16 @@ from brainstine.phase8_2_corpus import (  # noqa: E402
 from training.dataset_integrity_audit import run_dataset_integrity_audit  # noqa: E402
 
 DEFAULT_DRIVE_CORPUS_DIR = Path("/content/drive/MyDrive/BrainstineLM/corpus_1b_v1")
+
+CORE_STATE_REL_FILES = (
+    "fetched/wikimedia_1b_stream.jsonl",
+    ".dedup_ledger_1b.sqlite",
+    "rejected_log.jsonl",
+    "quarantined_records.jsonl",
+    "acquisition_state.json",
+    "manifest_1b_progress.json",
+    "existing_base_accounting_cache.json",
+)
 
 
 def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
@@ -63,6 +75,19 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _copy_verified_atomic(src: Path, dst: Path) -> str:
+    """Atomically copy src -> dst and verify exact SHA-256 match after replace."""
+    src_sha = _sha256_file(src)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(dst.name + f".{os.getpid()}.tmp")
+    shutil.copy2(src, tmp)
+    os.replace(tmp, dst)
+    dst_sha = _sha256_file(dst)
+    if dst_sha != src_sha:
+        raise RuntimeError(f"BACKUP_SHA256_MISMATCH: {src} ({src_sha}) != {dst} ({dst_sha})")
+    return dst_sha
+
+
 def _copy_if_larger_or_missing(src: Path, dst: Path) -> bool:
     if not src.is_file():
         return False
@@ -71,9 +96,7 @@ def _copy_if_larger_or_missing(src: Path, dst: Path) -> bool:
         return False
     if dst.is_file() and dst.stat().st_size == src.stat().st_size and _sha256_file(dst) == _sha256_file(src):
         return False
-    tmp = dst.with_name(dst.name + f".{os.getpid()}.tmp")
-    shutil.copy2(src, tmp)
-    os.replace(tmp, dst)
+    _copy_verified_atomic(src, dst)
     return True
 
 
@@ -91,9 +114,7 @@ def _copy_tree_verified(src_dir: Path, dst_dir: Path, *, allow_smaller_overwrite
             continue
         if dst.is_file() and dst.stat().st_size == item.stat().st_size and _sha256_file(dst) == _sha256_file(item):
             continue
-        tmp = dst.with_name(dst.name + f".{os.getpid()}.tmp")
-        shutil.copy2(item, tmp)
-        os.replace(tmp, dst)
+        _copy_verified_atomic(item, dst)
         copied += 1
     return copied
 
@@ -106,13 +127,7 @@ def restore_from_drive(local_corpus_dir: Path, drive_corpus_dir: Path, repo_root
         return restored
 
     count = 0
-    for rel in (
-        "fetched/wikimedia_1b_stream.jsonl",
-        ".dedup_ledger_1b.sqlite",
-        "rejected_log.jsonl",
-        "acquisition_state.json",
-        "manifest_1b_progress.json",
-    ):
+    for rel in CORE_STATE_REL_FILES:
         if _copy_if_larger_or_missing(drive_corpus_dir / rel, local_corpus_dir / rel):
             count += 1
 
@@ -133,25 +148,83 @@ def restore_from_drive(local_corpus_dir: Path, drive_corpus_dir: Path, repo_root
 
 
 def sync_corpus_state_to_drive(local_corpus_dir: Path, drive_corpus_dir: Path) -> int:
-    """Persist fetched stream, SQLite dedup ledger, reject log, and atomic state/progress to Drive."""
+    """Persist fetched stream, SQLite dedup ledger, reject/quarantine logs, and state atomically to Drive with SHA-256 check."""
     drive_corpus_dir.mkdir(parents=True, exist_ok=True)
     synced = 0
-    for rel in (
-        "fetched/wikimedia_1b_stream.jsonl",
-        ".dedup_ledger_1b.sqlite",
-        "rejected_log.jsonl",
-        "acquisition_state.json",
-        "manifest_1b_progress.json",
-    ):
+    for rel in CORE_STATE_REL_FILES:
         src = local_corpus_dir / rel
         if src.is_file():
             dst = drive_corpus_dir / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            tmp = dst.with_name(dst.name + f".{os.getpid()}.tmp")
-            shutil.copy2(src, tmp)
-            os.replace(tmp, dst)
+            _copy_verified_atomic(src, dst)
             synced += 1
     return synced
+
+
+def verify_drive_backup_checksums(
+    *,
+    local_corpus_dir: Path,
+    drive_corpus_dir: Path,
+    repo_root: Path,
+) -> Dict[str, Any]:
+    """Verify exact SHA-256 match between every local artifact and its Drive backup copy."""
+    if not drive_corpus_dir.is_dir():
+        return {
+            "drive_backup_exists": False,
+            "verified_files_count": 0,
+            "mismatches": [],
+            "all_sha256_verified": False,
+            "core_checksums": {},
+        }
+
+    verified_count = 0
+    mismatches: List[Dict[str, str]] = []
+    core_checksums: Dict[str, str] = {}
+
+    for rel in (*CORE_STATE_REL_FILES, "recovery_audit_report.json"):
+        src = local_corpus_dir / rel
+        dst = drive_corpus_dir / rel
+        if src.is_file():
+            if not dst.is_file():
+                mismatches.append({"file": rel, "error": "missing_on_drive"})
+                continue
+            s_sha = _sha256_file(src)
+            d_sha = _sha256_file(dst)
+            if s_sha != d_sha:
+                mismatches.append({"file": rel, "local_sha256": s_sha, "drive_sha256": d_sha})
+            else:
+                verified_count += 1
+                core_checksums[rel] = d_sha
+
+    for sub, src_tree in (
+        ("dedup", repo_root / "data/phase8_2/dedup"),
+        ("shards_v3_15k", repo_root / "data/phase8_3/shards_v3_15k"),
+        ("shards_v2_30k", repo_root / "data/phase8_3/shards_v2_30k"),
+        ("tokenizers", repo_root / "data/phase8_3/tokenizers"),
+    ):
+        if not src_tree.is_dir():
+            continue
+        for src in sorted(src_tree.rglob("*")):
+            if not src.is_file() or src.name.endswith(".tmp"):
+                continue
+            rel = f"{sub}/{src.relative_to(src_tree)}"
+            dst = drive_corpus_dir / rel
+            if not dst.is_file():
+                mismatches.append({"file": rel, "error": "missing_on_drive"})
+                continue
+            s_sha = _sha256_file(src)
+            d_sha = _sha256_file(dst)
+            if s_sha != d_sha:
+                mismatches.append({"file": rel, "local_sha256": s_sha, "drive_sha256": d_sha})
+            else:
+                verified_count += 1
+
+    return {
+        "drive_backup_exists": True,
+        "verified_files_count": verified_count,
+        "mismatches": mismatches,
+        "all_sha256_verified": bool(verified_count > 0 and len(mismatches) == 0),
+        "core_checksums": core_checksums,
+    }
 
 
 def sync_full_recovery_to_drive(
@@ -162,7 +235,7 @@ def sync_full_recovery_to_drive(
     audit_report: Dict[str, Any],
     recovery_state: Dict[str, Any],
 ) -> Dict[str, Any]:
-    """Persist verified datasets, shards, manifests, tokenizer copies, and audit reports to Drive."""
+    """Persist verified datasets, shards, manifests, tokenizer copies, and audit reports to Drive with SHA-256 verification."""
     drive_corpus_dir.mkdir(parents=True, exist_ok=True)
     copied = sync_corpus_state_to_drive(local_corpus_dir, drive_corpus_dir)
     copied += _copy_tree_verified(repo_root / "data/phase8_2/dedup", drive_corpus_dir / "dedup", allow_smaller_overwrite=False)
@@ -171,10 +244,25 @@ def sync_full_recovery_to_drive(
     copied += _copy_tree_verified(repo_root / "data/phase8_3/tokenizers", drive_corpus_dir / "tokenizers", allow_smaller_overwrite=False)
 
     _atomic_write_json(local_corpus_dir / "recovery_audit_report.json", audit_report)
-    _atomic_write_json(drive_corpus_dir / "recovery_audit_report.json", audit_report)
+    _copy_verified_atomic(local_corpus_dir / "recovery_audit_report.json", drive_corpus_dir / "recovery_audit_report.json")
+
+    verification = verify_drive_backup_checksums(
+        local_corpus_dir=local_corpus_dir,
+        drive_corpus_dir=drive_corpus_dir,
+        repo_root=repo_root,
+    )
+    if not verification["all_sha256_verified"]:
+        raise RuntimeError(f"DRIVE_BACKUP_VERIFICATION_FAILED: {verification['mismatches'][:5]}")
+
+    recovery_state["drive_backup_verification"] = verification
     _atomic_write_json(local_corpus_dir / "recovery_state.json", recovery_state)
-    _atomic_write_json(drive_corpus_dir / "recovery_state.json", recovery_state)
-    return {"drive_corpus_dir": str(drive_corpus_dir), "files_synced": copied + 2}
+    _copy_verified_atomic(local_corpus_dir / "recovery_state.json", drive_corpus_dir / "recovery_state.json")
+
+    return {
+        "drive_corpus_dir": str(drive_corpus_dir),
+        "files_synced": copied + 2,
+        "backup_verification": verification,
+    }
 
 
 def rebuild_dedup_and_target_shards(
@@ -293,6 +381,7 @@ def run_corpus_recovery(
 
     restore_info = restore_from_drive(local_corpus_dir, drive_corpus_dir, repo_root)
     batch_manifests: List[Dict[str, Any]] = []
+    last_progress_manifest: Optional[Dict[str, Any]] = None
 
     if expand_corpus_now:
         for batch_idx in range(1, max_batches + 1):
@@ -307,19 +396,28 @@ def run_corpus_recovery(
                 preload_local_splits=True,
                 repo_root=repo_root,
             )
-            batch_manifests.append(manifest.get("last_run", {}))
+            last_progress_manifest = manifest
+            last_run = manifest.get("last_run", {})
+            batch_manifests.append(last_run)
             if sync_to_drive_when_available and drive_corpus_dir.parent.is_dir():
                 sync_corpus_state_to_drive(local_corpus_dir, drive_corpus_dir)
 
-            t15_new = int(manifest["target_tokenizers"]["v3_15k"]["newly_acquired_train_tokens"])
-            t30_new = int(manifest["target_tokenizers"]["v2_30k"]["newly_acquired_train_tokens"])
+            t15_b = manifest["target_tokenizers"]["v3_15k"]
+            t30_b = manifest["target_tokenizers"]["v2_30k"]
+            t15_new = int(t15_b["newly_acquired_train_tokens"])
+            t30_new = int(t30_b["newly_acquired_train_tokens"])
+            t15_tot = int(t15_b["total_unique_approved_train_tokens"])
+            t30_tot = int(t30_b["total_unique_approved_train_tokens"])
             print(
-                f"  stream-only unique train tokens -> V3-15K={t15_new:,} / {TARGET_V3_15K_TOKENS:,} | "
-                f"V2-30K={t30_new:,} / {TARGET_V2_30K_TOKENS:,}",
+                f"  V3-15K: existing+new = {t15_tot:,} / {TARGET_V3_15K_TOKENS:,} (new stream={t15_new:,}) | "
+                f"V2-30K: existing+new = {t30_tot:,} / {TARGET_V2_30K_TOKENS:,} (new stream={t30_new:,})",
                 flush=True,
             )
-            if t15_new >= TARGET_V3_15K_TOKENS and t30_new >= TARGET_V2_30K_TOKENS:
-                print("Both V3-15K (60M) and V2-30K (40M) stream-only targets reached!", flush=True)
+            if t15_tot >= TARGET_V3_15K_TOKENS and t30_tot >= TARGET_V2_30K_TOKENS:
+                print("Both V3-15K (120M) and V2-30K (100M) combined unique train targets reached!", flush=True)
+                break
+            if int(last_run.get("docs_attempted", 0)) == 0:
+                print("No remaining queued titles available in CATEGORY_PLAN; stopping expansion loop.", flush=True)
                 break
 
     rebuild_info: Optional[Dict[str, Any]] = None
@@ -335,15 +433,28 @@ def run_corpus_recovery(
 
     audit_report = run_dataset_integrity_audit(write_mm_manifest=False)
     gate = audit_report.get("corpus_recovery_gate", {})
-    recovery_state = {
-        "schema_version": "brainstine_corpus_recovery_state_v1",
+    base_acct = (
+        last_progress_manifest.get("existing_base_corpus")
+        if last_progress_manifest is not None
+        else compute_existing_local_corpus_accounting(repo_root=repo_root, out_dir=local_corpus_dir, tok_bundle=tok_bundle).get("splits", {})
+    )
+    drive_mounted = bool(drive_corpus_dir.parent.is_dir())
+    recovery_state: Dict[str, Any] = {
+        "schema_version": "brainstine_corpus_recovery_state_v2",
         "started_at_utc": started,
         "finished_at_utc": datetime.now(timezone.utc).isoformat(),
+        "targets": {
+            "v3_15k_immediate_train_tokens": TARGET_V3_15K_TOKENS,
+            "v2_30k_immediate_train_tokens": TARGET_V2_30K_TOKENS,
+            "long_term_v3_15k": 1_000_000_000,
+            "long_term_v2_150m": 50_000_000_000,
+        },
         "expand_corpus_now": expand_corpus_now,
         "allow_smaller_corpus": allow_smaller_corpus,
         "training_started": False,
         "external_ai_apis_used": False,
         "pretrained_weights_used": False,
+        "drive_mounted": drive_mounted,
         "drive_corpus_dir": str(drive_corpus_dir),
         "tokenizers_verified": {
             "v3_15k": {"vocab_size": tok_bundle["v3_15k"]["vocab_size"], "vocab_sha256": tok_bundle["v3_15k"]["vocab_sha256"]},
@@ -351,12 +462,22 @@ def run_corpus_recovery(
         },
         "drive_restore": restore_info,
         "batches_executed": len(batch_manifests),
+        "batch_summaries": batch_manifests,
+        "existing_base_corpus": base_acct,
+        "latest_progress_manifest": last_progress_manifest,
         "rebuild_info": rebuild_info,
         "corpus_recovery_gate": gate,
+        "drive_backup_verification": {
+            "drive_backup_exists": False,
+            "verified_files_count": 0,
+            "mismatches": [],
+            "all_sha256_verified": False,
+            "note": "Drive not mounted; no Drive backup performed." if not drive_mounted else "Pending verification.",
+        },
     }
 
     drive_sync_info: Optional[Dict[str, Any]] = None
-    if sync_to_drive_when_available and drive_corpus_dir.parent.is_dir():
+    if sync_to_drive_when_available and drive_mounted:
         drive_sync_info = sync_full_recovery_to_drive(
             local_corpus_dir=local_corpus_dir,
             drive_corpus_dir=drive_corpus_dir,
@@ -376,10 +497,10 @@ def run_corpus_recovery(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Resumable Drive-backed V3-15K (60M) & V2-30K (40M) corpus recovery.")
+    parser = argparse.ArgumentParser(description="Resumable Drive-backed V3-15K (120M) & V2-30K (100M) corpus recovery.")
     parser.add_argument("--drive-corpus-dir", type=Path, default=DEFAULT_DRIVE_CORPUS_DIR)
     parser.add_argument("--local-corpus-dir", type=Path, default=DEFAULT_OUT_DIR)
-    parser.add_argument("--expand-corpus-now", action="store_true", help="Explicitly authorize fetching fresh CC-BY-SA-4.0 docs (default False).")
+    parser.add_argument("--expand-corpus-now", action="store_true", help="Explicitly authorize fetching fresh rightsinfo-verified Wikimedia docs (default False).")
     parser.add_argument("--rebuild-shards", action="store_true", help="Explicitly rebuild V3-15K & V2-30K shards deterministically.")
     parser.add_argument("--allow-smaller-corpus", action="store_true", help="Explicitly allow rebuilding fewer train docs than prior baseline.")
     parser.add_argument("--max-batches", type=int, default=12)
@@ -408,3 +529,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

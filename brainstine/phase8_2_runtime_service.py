@@ -782,12 +782,12 @@ def build_live_runtime_status() -> Dict[str, Any]:
                 "blocker": "GPU pretraining NOT TESTED on CPU-only host; ready for Colab GPU Stage A/B.",
             }
 
-    v3_15k_ok = v3_15k_train >= 60_000_000
-    v2_30k_ok = v2_30k_train >= 40_000_000
+    v3_15k_ok = v3_15k_train >= 120_000_000
+    v2_30k_ok = v2_30k_train >= 100_000_000
     corpus_line = (
         f"Approved text corpus holds {v3_4k_train / 1e6:.2f}M V3-4K / "
-        f"{v3_15k_train / 1e6:.2f}M V3-15K (>=60M: {'YES' if v3_15k_ok else 'NO'}) / "
-        f"{v2_30k_train / 1e6:.2f}M V2-30K (>=40M: {'YES' if v2_30k_ok else 'NO'}) train tokens "
+        f"{v3_15k_train / 1e6:.2f}M V3-15K (>=120M: {'YES' if v3_15k_ok else 'NO'}) / "
+        f"{v2_30k_train / 1e6:.2f}M V2-30K (>=100M: {'YES' if v2_30k_ok else 'NO'}) train tokens "
         f"vs 1B/50B long-term scale targets."
     )
 
@@ -809,7 +809,9 @@ def build_live_runtime_status() -> Dict[str, Any]:
             "v2_16k_test_tokens": v2_16k_test,
             "v3_15k_train_tokens": v3_15k_train,
             "v2_30k_train_tokens": v2_30k_train,
-            "target_main_tokens": 80_000_000,
+            "target_v3_15k_tokens": 120_000_000,
+            "target_v2_30k_tokens": 100_000_000,
+            "target_main_tokens": 120_000_000,
             "unique_reasoning_items": int(corpus_audit.get("dedup_summary", {}).get("reasoning_counts", {}).get("total_unique_reasoning_items", 0)),
             "target_reasoning_items": 20_000,
             "v2_tokenizer_reduction_pct": corpus_audit.get("dedup_summary", {}).get("tokenizer_v2_meta", {}).get("efficiency_vs_v3", {}).get("v2_token_reduction_vs_v3_pct"),

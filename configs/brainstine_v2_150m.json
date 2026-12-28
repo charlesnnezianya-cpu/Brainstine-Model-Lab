@@ -35,7 +35,7 @@
   "tokenizer_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
   "shards_dir": "data/phase8_3/shards_v2_30k",
   "corpus_targets": {
-    "immediate_train_tokens_target": 40000000,
+    "immediate_train_tokens_target": 100000000,
     "long_term_scale_tokens_target": 50000000000
   }
 }
