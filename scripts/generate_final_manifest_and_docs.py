@@ -148,12 +148,18 @@ def build_manifest() -> Dict[str, Any]:
     configs = {
         name: _load(f"configs/{name}.json")
         for name in (
+            "lightning_v1_starter",
+            "lightning_v2_comparable_starter",
+            "lightning_v2_100m",
             "brainstine_v1_20m",
             "brainstine_v2_comparable_20m",
             "brainstine_v2_150m",
+            "tokenizer_v3_4k",
+            "tokenizer_v2_16k",
             "tokenizer_v3_15k",
             "tokenizer_v2_30k",
         )
+        if (REPO_ROOT / f"configs/{name}.json").is_file()
     }
 
     stage_runs: Dict[str, Any] = {}
@@ -190,7 +196,9 @@ def build_manifest() -> Dict[str, Any]:
     sb_v2 = val_audit.get("v2_comparable_20m_stage_a_b")
 
     return {
-        "schema_version": "brainstine_final_training_manifest_v3",
+        "schema_version": "lightning_final_training_manifest_v4",
+        "project_name": "LIGHTNING",
+        "legacy_project_name": "Brainstine Model Lab",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "repository": "https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab",
         "external_ai_apis_used": False,
@@ -320,7 +328,7 @@ def write_architecture_comparison(manifest: Dict[str, Any]) -> None:
     test_docs = splits.get("test", {}).get("docs", 0)
 
     lines = [
-        "# Brainstine Model Lab — Final Architecture Comparison",
+        "# LIGHTNING (formerly Brainstine Model Lab) — Final Architecture Comparison",
         "",
         f"Generated: `{manifest['generated_at_utc']}` | Source: `docs/FINAL_MODEL_PARAMETER_AUDIT.json`.",
         "",
@@ -418,7 +426,7 @@ def write_readiness_report(manifest: Dict[str, Any]) -> None:
     )
 
     lines = [
-        "# Brainstine AI — Final Pretraining Readiness Report",
+        "# LIGHTNING — Final Pretraining Readiness Report",
         "",
         f"Generated: `{manifest['generated_at_utc']}` | Zero External/Commercial LLM APIs | Zero Fabricated Results",
         "",

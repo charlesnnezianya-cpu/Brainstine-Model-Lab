@@ -1,4 +1,4 @@
-"""Brainstine Phase 8.2 — Corpus Recovery, Dedup, SimHash, Open Acquisition & Binary Shards."""
+"""LIGHTNING (formerly Brainstine) Phase 8.2 — Corpus Recovery, Dedup, SimHash, Open Acquisition & Binary Shards."""
 
 from __future__ import annotations
 
@@ -30,7 +30,9 @@ ALLOWED_OPEN_LICENSES: Set[str] = {
 }
 
 TARGETS_PHASE8_2: Dict[str, int] = {
-    "main_language_unique_tokens": 80_000_000,
+    "main_language_unique_tokens": 120_000_000,
+    "v3_15k_tokens": 120_000_000,
+    "v2_30k_tokens": 100_000_000,
     "stem_tokens": 10_000_000,
     "reasoning_items": 20_000,
     "programming_tokens": 2_000_000,
@@ -274,9 +276,11 @@ def collect_and_deduplicate_local_corpus(
                     continue
                 if spec["path"].endswith("wikimedia_1b_stream.jsonl"):
                     rec_lic = str(rec.get("license") or "").strip()
-                    if not rec_lic or rec_lic not in ALLOWED_OPEN_LICENSES:
-                        dedup_stats["rejected_disallowed_license"] += 1
-                        continue
+                else:
+                    rec_lic = str(rec.get("license") or spec["default_license"]).strip()
+                if not rec_lic or rec_lic not in ALLOWED_OPEN_LICENSES:
+                    dedup_stats["rejected_disallowed_license"] += 1
+                    continue
                 text = _extract_doc_text(rec)
                 if len(text) < min_chars:
                     skipped_short += 1
@@ -515,6 +519,7 @@ def materialize_binary_shards(
         split_manifests[split] = {
             "manifest_path": str(m_path), "manifest_sha256": sha256_file(m_path),
             "num_documents": len(docs), "total_tokens": int(total_tokens),
+            "double_eos_protected": True,
             "num_shards": len(shard_entries), "shards": shard_entries,
         }
 
@@ -546,7 +551,7 @@ def acquire_open_wikipedia_articles(
     """Fetch REAL full plain-text CC-BY-SA-4.0 Wikipedia articles via MediaWiki API."""
     out = Path(output_jsonl)
     out.parent.mkdir(parents=True, exist_ok=True)
-    headers = {"User-Agent": "BrainstineModelLab/8.2 (independent open-source research; CC-BY-SA-4.0)"}
+    headers = {"User-Agent": "LIGHTNING/8.2 (formerly Brainstine Model Lab; independent open-source research; CC-BY-SA-4.0)"}
     fetched = 0
     total_chars = 0
     errors: List[Dict[str, str]] = []

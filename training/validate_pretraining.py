@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brainstine Pretraining Validation Suite (Schema v3).
+"""LIGHTNING (formerly Brainstine) Pretraining Validation Suite (Schema v3).
 
 Validates:
 1. Exact parameter counts & tensor counts across all 6 V1/V2 models
@@ -60,9 +60,14 @@ def _collect_artifact_hashes() -> Dict[str, Any]:
             "scripts/build_final_pretraining_notebook.py",
         ]),
         "config_sha256": _hash_map([
+            "configs/lightning_v1_starter.json",
+            "configs/lightning_v2_comparable_starter.json",
+            "configs/lightning_v2_100m.json",
             "configs/brainstine_v1_20m.json",
             "configs/brainstine_v2_comparable_20m.json",
             "configs/brainstine_v2_150m.json",
+            "configs/tokenizer_v3_4k.json",
+            "configs/tokenizer_v2_16k.json",
             "configs/tokenizer_v3_15k.json",
             "configs/tokenizer_v2_30k.json",
         ]),
@@ -536,7 +541,7 @@ def run_validation(*, smoke_steps: int = 2) -> Dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Validate Brainstine Stage A & Stage B Pretraining")
+    parser = argparse.ArgumentParser(description="Validate LIGHTNING Stage A & Stage B Pretraining")
     parser.add_argument("--smoke-steps", type=int, default=2)
     parser.add_argument("--gpu-validate", action="store_true", help="Run real CUDA validation (never fakes metrics on CPU)")
     parser.add_argument("--model-config", default="configs/brainstine_v2_comparable_20m.json")

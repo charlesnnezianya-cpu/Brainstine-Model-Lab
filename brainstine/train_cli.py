@@ -420,7 +420,7 @@ def _cmd_p7_improve(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="brainstine-train",
-        description="Brainstine Model Lab — Phase 4–7 training, pretraining, SFT, evaluation, and improvement CLI.",
+        description="LIGHTNING (formerly Brainstine Model Lab) — training, pretraining, SFT, evaluation, and improvement CLI.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

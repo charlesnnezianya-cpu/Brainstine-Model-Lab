@@ -184,7 +184,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="brainstine-data",
-        description="Brainstine Model Lab — Phase 3 independent dataset pipeline CLI.",
+        description="LIGHTNING (formerly Brainstine Model Lab) — independent dataset pipeline CLI.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

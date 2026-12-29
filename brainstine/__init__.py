@@ -1,4 +1,4 @@
-"""Brainstine Model Lab — independent decoder-only Transformer package."""
+"""LIGHTNING (formerly Brainstine Model Lab) — independent decoder-only Transformer package."""
 
 from .intelligence import (
     ConceptNode,

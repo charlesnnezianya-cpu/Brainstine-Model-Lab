@@ -4595,15 +4595,20 @@ class KnowledgeEngine:
 
         # General multi-concept / factual questions
         all_matched: Set[str] = set()
+        best_single_coverage = 0.0
         for p in passages[:3]:
             if p.combined_score >= 0.20:
                 all_matched.update(p.matched_terms)
+                best_single_coverage = max(
+                    best_single_coverage,
+                    len(set(p.matched_terms)) / float(len(concepts)),
+                )
         coverage = len(all_matched) / float(len(concepts))
-        if top.combined_score >= 0.45 and coverage >= 0.60:
+        if top.combined_score >= 0.45 and coverage >= 0.60 and best_single_coverage >= 0.50:
             return "sufficient"
-        if len(concepts) >= 2 and coverage < 0.50:
+        if len(concepts) >= 2 and (coverage < 0.50 or best_single_coverage < 0.50):
             return "insufficient"
-        if top.combined_score >= 0.28 and len(all_matched) >= 1 and coverage >= 0.50:
+        if top.combined_score >= 0.28 and len(all_matched) >= 1 and best_single_coverage >= 0.50:
             return "partial"
         return "insufficient"
 

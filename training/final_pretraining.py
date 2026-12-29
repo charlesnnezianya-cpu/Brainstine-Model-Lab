@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Brainstine Final Stage A — Base Causal LM Pretraining Pipeline.
+"""LIGHTNING (formerly Brainstine) Final Stage A — Base Causal LM Pretraining Pipeline.
 
-Trains Brainstine V1-20M, V2-Comparable-20M, or V2-150M from random initialization
-on verified uint16 tokenized corpus shards (strictly preserving historical checkpoints
-and zero external/commercial LLM APIs).
+Trains LIGHTNING V1/V2 models from random initialization on verified uint16 tokenized
+corpus shards (strictly preserving historical checkpoints and zero external LLM APIs).
 """
 
 from __future__ import annotations
@@ -77,6 +76,18 @@ def load_model_and_tokenizer_from_config(
         else BrainstineTokenizer.load(tok_file)
     )
     return spec, arch_cfg, tokenizer, tok_spec
+
+
+def resolve_corpus_target(spec: Dict[str, Any]) -> int:
+    targets = spec.get("corpus_targets")
+    if isinstance(targets, dict) and targets.get("immediate_train_tokens_target") is not None:
+        return int(targets["immediate_train_tokens_target"])
+    tok_id = str(spec.get("tokenizer_id", ""))
+    if "v3_15k" in tok_id:
+        return 120_000_000
+    if "v2_30k" in tok_id or "v2_16k" in tok_id:
+        return 100_000_000
+    return 0
 
 
 def _sync_to_drive(local_file: Path, drive_dir: Optional[Path]) -> None:
@@ -160,8 +171,8 @@ def run_stage_a_pretraining(
     if not val_manifest.is_absolute():
         val_manifest = REPO_ROOT / val_manifest
 
-    train_ds = ShardStreamDataset(train_manifest, seq_len=eff_seq_len, seed=seed)
-    val_ds = ShardStreamDataset(val_manifest, seq_len=eff_seq_len, seed=seed + 1)
+    train_ds = ShardStreamDataset(train_manifest, seq_len=eff_seq_len, seed=seed, vocab_size=tokenizer.vocab_size)
+    val_ds = ShardStreamDataset(val_manifest, seq_len=eff_seq_len, seed=seed + 1, vocab_size=tokenizer.vocab_size)
     val_batches = val_ds.deterministic_eval_batches(batch_size, eval_batches, device=dev)
 
     # Verify shard manifest matches tokenizer vocab SHA when recorded
@@ -171,7 +182,7 @@ def run_stage_a_pretraining(
             f"TOKENIZER_SHARD_MISMATCH: shard manifest vocab_sha256={manifest_tok_sha} != tokenizer={tokenizer.vocab_sha256}"
         )
 
-    corpus_target = 120_000_000 if "v3_15k" in str(spec.get("tokenizer_id", "")) else (100_000_000 if "v2_30k" in str(spec.get("tokenizer_id", "")) else 0)
+    corpus_target = resolve_corpus_target(spec)
     corpus_target_met = (corpus_target == 0) or (train_ds.total_tokens >= corpus_target)
     if require_full_corpus and not corpus_target_met and not allow_reduced_corpus:
         raise RuntimeError(
@@ -269,6 +280,11 @@ def run_stage_a_pretraining(
         )
 
     param_count = count_unique_parameters(model, trainable_only=False)
+    expected_exact = spec.get("exact_parameters")
+    if expected_exact is not None and param_count != int(expected_exact):
+        raise ValueError(
+            f"EXACT_PARAMETER_COUNT_MISMATCH: model {model_id} has {param_count:,} params != config exact_parameters {int(expected_exact):,}"
+        )
     train_cfg_dict = {
         "training_stage": "stage_a_base_pretraining",
         "model_id": model_id,
@@ -484,27 +500,34 @@ def run_stage_a_pretraining(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Brainstine Stage A Base Pretraining Pipeline")
+    parser = argparse.ArgumentParser(description="LIGHTNING Stage A Base Pretraining Pipeline")
     parser.add_argument("--model-config", required=True, help="e.g. configs/brainstine_v1_20m.json")
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--run-mode", choices=["fresh", "resume"], default="fresh")
     parser.add_argument("--resume-checkpoint", default=None)
     parser.add_argument("--drive-sync-dir", default=None)
     parser.add_argument("--seq-len", type=int, default=None)
-    parser.add_argument("--batch-size", type=int, default=2)
-    parser.add_argument("--grad-accum-steps", type=int, default=4)
-    parser.add_argument("--max-steps", type=int, default=200)
-    parser.add_argument("--warmup-steps", type=int, default=20)
-    parser.add_argument("--learning-rate", type=float, default=3e-4)
-    parser.add_argument("--min-learning-rate", type=float, default=3e-5)
-    parser.add_argument("--eval-interval", type=int, default=50)
+    parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument("--grad-accum-steps", type=int, default=None)
+    parser.add_argument("--max-steps", type=int, default=None)
+    parser.add_argument("--warmup-steps", type=int, default=None)
+    parser.add_argument("--learning-rate", type=float, default=None)
+    parser.add_argument("--min-learning-rate", type=float, default=None)
+    parser.add_argument("--eval-interval", type=int, default=None)
     parser.add_argument("--eval-batches", type=int, default=4)
-    parser.add_argument("--checkpoint-interval", type=int, default=100)
+    parser.add_argument("--checkpoint-interval", type=int, default=None)
     parser.add_argument("--keep-last", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="auto")
     parser.add_argument("--mixed-precision", default="auto")
+    parser.add_argument("--require-full-corpus", action="store_true")
+    parser.add_argument("--allow-reduced-corpus", action="store_true")
     args = parser.parse_args()
+
+    mc_p = Path(args.model_config)
+    if not mc_p.is_absolute():
+        mc_p = REPO_ROOT / mc_p
+    tcfg = json.loads(mc_p.read_text(encoding="utf-8")).get("training_config", {})
 
     res = run_stage_a_pretraining(
         model_config_path=args.model_config,
@@ -512,20 +535,22 @@ def main() -> None:
         run_mode=args.run_mode,
         resume_checkpoint=args.resume_checkpoint,
         drive_sync_dir=args.drive_sync_dir,
-        seq_len=args.seq_len,
-        batch_size=args.batch_size,
-        grad_accum_steps=args.grad_accum_steps,
-        max_steps=args.max_steps,
-        warmup_steps=args.warmup_steps,
-        learning_rate=args.learning_rate,
-        min_learning_rate=args.min_learning_rate,
-        eval_interval=args.eval_interval,
+        seq_len=args.seq_len if args.seq_len is not None else tcfg.get("seq_len"),
+        batch_size=int(args.batch_size if args.batch_size is not None else tcfg.get("batch_size", 2)),
+        grad_accum_steps=int(args.grad_accum_steps if args.grad_accum_steps is not None else tcfg.get("grad_accum_steps", 4)),
+        max_steps=int(args.max_steps if args.max_steps is not None else tcfg.get("max_steps", 200)),
+        warmup_steps=int(args.warmup_steps if args.warmup_steps is not None else tcfg.get("warmup_steps", 20)),
+        learning_rate=float(args.learning_rate if args.learning_rate is not None else tcfg.get("learning_rate", 3e-4)),
+        min_learning_rate=float(args.min_learning_rate if args.min_learning_rate is not None else tcfg.get("min_learning_rate", 3e-5)),
+        eval_interval=int(args.eval_interval if args.eval_interval is not None else tcfg.get("eval_interval", 50)),
         eval_batches=args.eval_batches,
-        checkpoint_interval=args.checkpoint_interval,
+        checkpoint_interval=int(args.checkpoint_interval if args.checkpoint_interval is not None else tcfg.get("checkpoint_interval", 100)),
         keep_last_checkpoints=args.keep_last,
         seed=args.seed,
         device=args.device,
         mixed_precision=args.mixed_precision,
+        require_full_corpus=args.require_full_corpus,
+        allow_reduced_corpus=args.allow_reduced_corpus,
     )
     print(json.dumps(res, indent=2))
 

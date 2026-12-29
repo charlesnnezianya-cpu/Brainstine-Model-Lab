@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact Parameter, Tensor, and Memory Audit across all Brainstine V1 and V2 architectures."""
+"""Exact Parameter, Tensor, and Memory Audit across all LIGHTNING (formerly Brainstine) V1 and V2 architectures."""
 
 from __future__ import annotations
 
@@ -186,19 +186,19 @@ def run_parameter_audit() -> Dict[str, Any]:
     models: List[Dict[str, Any]] = [
         _audit_v1(
             "brainstine_v1_starter",
-            "Brainstine V1 Starter (Preserved Baseline)",
+            "LIGHTNING V1 Starter (Preserved Baseline)",
             get_v1_authoritative_config(),
             5_853_184,
         ),
         _audit_v2(
             "brainstine_v2_comparable_starter",
-            "Brainstine V2-Comparable Starter (Preserved)",
+            "LIGHTNING V2-Comparable Starter (Preserved)",
             get_v2_comparable_cpu_config(),
             5_770_496,
         ),
         _audit_v2(
             "brainstine_v2_100m",
-            "Brainstine V2-100M (Preserved Phase 8.2)",
+            "LIGHTNING V2-100M (Preserved Phase 8.2)",
             get_v2_100m_config(gradient_checkpointing=False),
             100_000_000,
         ),
@@ -231,7 +231,7 @@ def run_parameter_audit() -> Dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Brainstine Model Parameter & Architecture Audit")
+    parser = argparse.ArgumentParser(description="LIGHTNING Model Parameter & Architecture Audit")
     parser.add_argument("--out", default="", help="Optional output JSON path")
     args = parser.parse_args()
 

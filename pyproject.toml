@@ -3,10 +3,10 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "brainstine-model-lab"
-version = "0.6.0"
-description = "Brainstine independent decoder-only Transformer language model (Phase 5 pretraining, Phase 6 instruction SFT, Phase 7 evaluation & improvement, dataset pipeline, and document intelligence)."
-readme = "docs/PHASE_7_EVALUATION_AND_IMPROVEMENT.md"
+name = "lightning-model-lab"
+version = "0.8.3"
+description = "LIGHTNING (formerly Brainstine Model Lab) — independent decoder-only Transformer language models (5.77M to 150.09M+), verified corpus pipeline, and local FTS5/BM25 Knowledge Engine."
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "torch>=2.1.0",
@@ -18,6 +18,10 @@ dev = [
 ]
 
 [project.scripts]
+lightning-data = "brainstine.cli:main"
+lightning-train = "brainstine.train_cli:main"
+lightning-intel = "brainstine.platform_cli:main"
+lightning-knowledge = "brainstine.knowledge_cli:main"
 brainstine-data = "brainstine.cli:main"
 brainstine-train = "brainstine.train_cli:main"
 brainstine-intel = "brainstine.platform_cli:main"

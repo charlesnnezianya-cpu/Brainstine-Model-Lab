@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brainstine 1-Billion-Token Resumable Streaming Corpus Acquisition Pipeline.
+"""LIGHTNING (formerly Brainstine) 1-Billion-Token Resumable Streaming Corpus Acquisition Pipeline.
 
 Builds `data/corpus_1b_v1/` incrementally on top of the immutable Phase 19
 snapshot (`data/corpus_phase19_v1`, 21,674,599 verified unique train tokens)
@@ -58,7 +58,7 @@ V2_30K_META_PATH = ROOT / "data" / "phase8_3" / "tokenizers" / "tokenizer_v2_30k
 LEGACY_V3_4K_TOK_PATH = ROOT / "data" / "corpus_phase10" / "tokenizer_v3.json"
 V3_15K_EXPECTED_VOCAB_SHA = "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553"
 V2_30K_EXPECTED_VOCAB_SHA = "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5"
-USER_AGENT = "BrainstineModelLab/2.4 (https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab; research@brainstine.local)"
+USER_AGENT = "LIGHTNING/2.5 (formerly Brainstine-Model-Lab; open-source research)"
 
 # High-value educational categories spanning STEM, programming, engineering, humanities,
 # economics, logic/reasoning, language, history, geography, literature, and general knowledge.
@@ -1037,7 +1037,11 @@ def acquire_batch(
         p19_manifest_sha = _sha256_file(PHASE19_MANIFEST)
 
     state: Dict[str, Any] = {
-        "pipeline_version": "brainstine_1b_acquisition_v4_120m_100m",
+        "pipeline_version": "lightning_1b_acquisition_v5_120m_100m",
+        "project_name": "LIGHTNING",
+        "tokenizer_v3_15k_vocab_sha256": v3_15k_sha,
+        "tokenizer_v2_30k_vocab_sha256": v2_30k_sha,
+        "stale_tokenizer_state_reset": False,
         "historical_phase19_v3_4k_baseline": {
             "snapshot": "data/corpus_phase19_v1",
             "train_tokens_v3_4k_only": p19_train_tokens,
@@ -1064,8 +1068,20 @@ def acquire_batch(
     if state_path.is_file():
         loaded_state = json.loads(state_path.read_text(encoding="utf-8"))
         if isinstance(loaded_state, dict):
+            prev_v3_sha = loaded_state.get("tokenizer_v3_15k_vocab_sha256")
+            prev_v2_sha = loaded_state.get("tokenizer_v2_30k_vocab_sha256")
+            tok_mismatch = (
+                (prev_v3_sha and prev_v3_sha != v3_15k_sha)
+                or (prev_v2_sha and prev_v2_sha != v2_30k_sha)
+            )
             state.update(loaded_state)
-            state["pipeline_version"] = "brainstine_1b_acquisition_v4_120m_100m"
+            if tok_mismatch:
+                state["completed_categories"] = []
+                state["stale_tokenizer_state_reset"] = True
+            state["tokenizer_v3_15k_vocab_sha256"] = v3_15k_sha
+            state["tokenizer_v2_30k_vocab_sha256"] = v2_30k_sha
+            state["pipeline_version"] = "lightning_1b_acquisition_v5_120m_100m"
+            state["project_name"] = "LIGHTNING"
             state["historical_phase19_v3_4k_baseline"] = {
                 "snapshot": "data/corpus_phase19_v1",
                 "train_tokens_v3_4k_only": p19_train_tokens,

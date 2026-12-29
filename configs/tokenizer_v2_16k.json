@@ -1,0 +1,13 @@
+{
+  "project": "LIGHTNING",
+  "tokenizer_id": "tokenizer_v2_16k",
+  "display_name": "LIGHTNING Tokenizer V2-16K (Leading-Space V4 Format)",
+  "tokenizer_class": "BrainstineTokenizerV4",
+  "format_version": 4,
+  "vocab_size": 16384,
+  "vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+  "file_sha256": "60062bb9552e606ad013d8c5d85ffe61751302cdbfeeb84ab952105287b0856a",
+  "compatible_models": ["lightning_v2_100m"],
+  "output_path": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
+  "shards_dir": "data/phase8_2/shards_v2_16k"
+}

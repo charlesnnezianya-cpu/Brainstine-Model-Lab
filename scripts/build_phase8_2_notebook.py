@@ -23,7 +23,9 @@ def _code(lines: List[str]) -> Dict[str, Any]:
 def build_notebook() -> Dict[str, Any]:
     cells: List[Dict[str, Any]] = [
         _md([
-            "# Brainstine Model Lab — Phase 8.2 Scaling & Recovery Training (V1 & V2 100M)",
+            "# LIGHTNING — Phase 8.2 Scaling & Recovery Training (V1 & V2 100M)",
+            "",
+            "Formerly Brainstine Model Lab. Preserves all architecture IDs and checkpoints.",
             "",
             "- **V1 (`BrainstineLM`)**: 5,853,184 params, 101 tensors, Tokenizer V3 (4,096), ctx 256",
             "- **V2 (`BrainstineLMv2`)**: 99,306,240 params (~100M), GQA-4 + RoPE + RMSNorm + SwiGLU, Tokenizer V2 (16,384), ctx 2,048",

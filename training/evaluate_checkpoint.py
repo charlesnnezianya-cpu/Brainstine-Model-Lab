@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Held-Out Test Split & Neural-Only Generation Probe Evaluator.
 
-Evaluates a verified Stage A or Stage B Brainstine checkpoint strictly using its
+Evaluates a verified Stage A or Stage B LIGHTNING (formerly Brainstine) checkpoint strictly using its
 own neural weights (zero KB retrieval, zero hybrid fallback, zero external APIs).
 Computes:
 - Held-out test loss & perplexity on test/manifest.json
@@ -189,7 +189,7 @@ def evaluate_checkpoint_on_test(
     if not val_manifest.is_absolute():
         val_manifest = REPO_ROOT / val_manifest
 
-    test_ds = ShardStreamDataset(test_manifest, seq_len=eff_seq_len, seed=seed + 2)
+    test_ds = ShardStreamDataset(test_manifest, seq_len=eff_seq_len, seed=seed + 2, vocab_size=tokenizer.vocab_size)
     test_batches = test_ds.deterministic_eval_batches(batch_size, eval_batches, device=dev)
     test_tok_sha = test_ds.manifest.get("tokenizer_vocab_sha256")
     if test_tok_sha and test_tok_sha != tokenizer.vocab_sha256:
@@ -202,7 +202,7 @@ def evaluate_checkpoint_on_test(
 
     val_metrics: Optional[Dict[str, float]] = None
     if val_manifest.is_file():
-        val_ds = ShardStreamDataset(val_manifest, seq_len=eff_seq_len, seed=seed + 1)
+        val_ds = ShardStreamDataset(val_manifest, seq_len=eff_seq_len, seed=seed + 1, vocab_size=tokenizer.vocab_size)
         val_batches = val_ds.deterministic_eval_batches(batch_size, eval_batches, device=dev)
         val_metrics = evaluate_loss_on_batches(
             model, val_batches, isolate_documents=True, autocast_dtype=autocast_dtype
@@ -277,7 +277,7 @@ def evaluate_checkpoint_on_test(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate a Brainstine checkpoint on held-out test shards (neural-only).")
+    parser = argparse.ArgumentParser(description="Evaluate a LIGHTNING checkpoint on held-out test shards (neural-only).")
     parser.add_argument("--model-config", required=True)
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--test-manifest", default=None)

@@ -1,4 +1,4 @@
-"""Brainstine Phase 8.2 — Unified Neural Runtime, Track 8 LM Integration & Live 8-Track Registry.
+"""LIGHTNING (formerly Brainstine Model Lab) — Unified Neural Runtime, Track 8 LM Integration & Live Registry.
 
 Zero external/commercial LLM APIs. Never fabricates checkpoints, metrics, or training status.
 """
@@ -13,46 +13,46 @@ from pathlib import Path
 import time
 from typing import Any, Dict, List, Optional
 
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
+try:
+    import torch
+    import torch.nn as nn
+    import torch.nn.functional as F
+    TORCH_AVAILABLE = True
+except ImportError:
+    torch = None  # type: ignore[assignment]
+    nn = None  # type: ignore[assignment]
+    F = None  # type: ignore[assignment]
+    TORCH_AVAILABLE = False
 
-from .frontier_multimodal_core import BrainstineFrontierMultimodalBridge
-from .generation import generate_text
-from .phase8_2_model import (
-    get_v1_authoritative_config,
-    get_v2_100m_config,
-    get_v2_comparable_cpu_config,
-    load_full_checkpoint,
-)
-from .phase8_2_multimodal import (
-    DATASET_TARGETS,
-    decode_audio_pcm,
-    decode_image_tensor,
-    decode_video_frames,
-    scan_real_media_on_disk,
-    waveform_to_log_mel_with_deltas,
-)
-from .phase8_2_tokenizer import TOKENIZER_V3_PATH, assert_model_tokenizer_compatible
+from .phase8_2_tokenizer import TOKENIZER_V3_PATH
 from .tokenizer import BrainstineTokenizer
 from .tokenizer_v4 import BrainstineTokenizerV4
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
+DATASET_TARGETS: Dict[str, int] = {
+    "images": 10_000,
+    "audio_clips": 1_000,
+    "video_clips": 100,
+    "image_text_pairs": 10_000,
+    "audio_text_pairs": 1_000,
+    "video_text_pairs": 100,
+}
+
 MODEL_SLOTS: Dict[str, Dict[str, Any]] = {
     "v1_step80": {
         "slot_id": "v1_step80",
-        "display_name": "Brainstine V1 Starter (5.85M · Step 80)",
+        "display_name": "LIGHTNING V1 Starter (5.85M · Step 80)",
         "family": "v1",
         "checkpoint_path": "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_latest.pt",
         "tokenizer_kind": "v3",
         "tokenizer_path": str(TOKENIZER_V3_PATH),
         "target_params": 5_853_184,
-        "notes": "Fresh-initialized Phase 8.2 V1 baseline run (interrupted at 40, exact-resumed 40->80 on real V3-4K shards). Distinct from missing authentic Phase 7 Step 2650.",
+        "notes": "Fresh-initialized V1 baseline run (interrupted at 40, exact-resumed 40->80 on real V3-4K shards). Distinct from missing authentic Phase 7 Step 2650.",
     },
     "v2_comp_step80": {
         "slot_id": "v2_comp_step80",
-        "display_name": "Brainstine V2-Comparable (5.77M · Step 80)",
+        "display_name": "LIGHTNING V2-Comparable (5.77M · Step 80)",
         "family": "v2",
         "checkpoint_path": "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_latest.pt",
         "tokenizer_kind": "v3",
@@ -62,7 +62,7 @@ MODEL_SLOTS: Dict[str, Dict[str, Any]] = {
     },
     "v2_100m_step1": {
         "slot_id": "v2_100m_step1",
-        "display_name": "Brainstine V2-100M (99.31M · Step 1 CPU Verified)",
+        "display_name": "LIGHTNING V2-100M (99.31M · Step 1 CPU Verified)",
         "family": "v2",
         "checkpoint_path": "checkpoints/phase8_2_v2_100m/brainstine_v2_100m_step_000001.pt",
         "tokenizer_kind": "v2",
@@ -81,6 +81,92 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _scan_real_media_on_disk_pure(repo_root: Path) -> Dict[str, Any]:
+    if TORCH_AVAILABLE:
+        from .phase8_2_multimodal import scan_real_media_on_disk
+        return scan_real_media_on_disk(repo_root)
+    base = repo_root / "data" / "multimodal_datasets_v1"
+    images, audio, videos = [], [], []
+    caption_map: Dict[str, Dict[str, Any]] = {}
+    if base.exists():
+        meta_globs = (
+            list(sorted(base.rglob("*_records.jsonl"))) + list(sorted((base / "splits").glob("*.jsonl")))
+            if (base / "splits").is_dir()
+            else list(sorted(base.rglob("*_records.jsonl")))
+        )
+        for rec_file in meta_globs:
+            for line in rec_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                for key_fp in ("local_path", "path", "clip_path"):
+                    fp_rel = str(r.get(key_fp) or "")
+                    if fp_rel:
+                        p_obj = Path(fp_rel)
+                        caption_map[p_obj.name] = r
+                        if p_obj.parent.name.startswith("vid_"):
+                            caption_map[f"{p_obj.parent.name}/{p_obj.name}"] = r
+        seen_sha = set()
+        for fp in sorted(base.rglob("*")):
+            if not fp.is_file():
+                continue
+            rel_parts = fp.relative_to(base).parts
+            if "frames" in rel_parts or fp.name.startswith("tmp_"):
+                continue
+            if fp.parent.name.startswith("vid_") and fp.name == "audio.wav":
+                continue
+            ext = fp.suffix.lower()
+            if ext not in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".wav", ".ogg", ".mp3", ".flac", ".mp4", ".webm", ".mkv", ".ogv"):
+                continue
+            sha = _sha256_file(fp)
+            if sha in seen_sha:
+                continue
+            seen_sha.add(sha)
+            rec = caption_map.get(f"{fp.parent.name}/{fp.name}") or caption_map.get(fp.name, {})
+            entry = {
+                "path": str(fp.relative_to(repo_root)),
+                "abs_path": str(fp),
+                "bytes": int(fp.stat().st_size),
+                "sha256": sha,
+                "caption_or_text": str(rec.get("text") or rec.get("caption") or rec.get("transcript") or rec.get("transcript_or_description") or fp.stem.replace("_", " ")),
+                "license": str(rec.get("license") or "unknown_verify_before_release"),
+                "source": str(rec.get("source") or rec.get("source_name") or fp.parent.name),
+            }
+            if ext in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+                images.append(entry)
+            elif ext in (".wav", ".ogg", ".mp3", ".flac"):
+                audio.append(entry)
+            else:
+                videos.append(entry)
+    return {
+        "images": images,
+        "audio": audio,
+        "videos": videos,
+        "counts": {
+            "images": len(images),
+            "audio_clips": len(audio),
+            "video_clips": len(videos),
+            "image_text_pairs": len(images),
+            "audio_text_pairs": len(audio),
+            "video_text_pairs": len(videos),
+        },
+        "shortfalls_vs_targets": {
+            k: max(0, DATASET_TARGETS[k] - c)
+            for k, c in {
+                "images": len(images),
+                "audio_clips": len(audio),
+                "video_clips": len(videos),
+                "image_text_pairs": len(images),
+                "audio_text_pairs": len(audio),
+                "video_text_pairs": len(videos),
+            }.items()
+        },
+    }
+
+
 def _read_json(path: Path) -> Optional[Dict[str, Any]]:
     if not path.is_file():
         return None
@@ -91,6 +177,11 @@ def _read_json(path: Path) -> Optional[Dict[str, Any]]:
 
 
 def _get_slot_config(slot_id: str) -> Any:
+    from .phase8_2_model import (
+        get_v1_authoritative_config,
+        get_v2_100m_config,
+        get_v2_comparable_cpu_config,
+    )
     if slot_id == "v1_step80":
         return get_v1_authoritative_config()
     if slot_id == "v2_comp_step80":
@@ -118,34 +209,55 @@ def _sidecar_sha(path: Path) -> Optional[str]:
     return None
 
 
-class MultimodalPrefixAdapter(nn.Module):
-    """Projects a 128-d aligned multimodal feature into soft prefix tokens for Brainstine LM."""
+if TORCH_AVAILABLE:
+    class MultimodalPrefixAdapter(nn.Module):  # type: ignore[misc]
+        """Projects a 128-d aligned multimodal feature into soft prefix tokens for LIGHTNING LM."""
 
-    def __init__(self, in_dim: int, d_model: int, num_prefix_tokens: int = 2) -> None:
-        super().__init__()
-        self.num_prefix_tokens = num_prefix_tokens
-        self.d_model = d_model
-        self.net = nn.Sequential(
-            nn.LayerNorm(in_dim),
-            nn.Linear(in_dim, d_model * num_prefix_tokens),
-            nn.GELU(),
-            nn.Linear(d_model * num_prefix_tokens, d_model * num_prefix_tokens),
-        )
+        def __init__(self, in_dim: int, d_model: int, num_prefix_tokens: int = 2) -> None:
+            super().__init__()
+            self.num_prefix_tokens = num_prefix_tokens
+            self.d_model = d_model
+            self.net = nn.Sequential(
+                nn.LayerNorm(in_dim),
+                nn.Linear(in_dim, d_model * num_prefix_tokens),
+                nn.GELU(),
+                nn.Linear(d_model * num_prefix_tokens, d_model * num_prefix_tokens),
+            )
 
-    def forward(self, feat: torch.Tensor) -> torch.Tensor:
-        return self.net(feat).view(feat.size(0), self.num_prefix_tokens, self.d_model)
+        def forward(self, feat: Any) -> Any:
+            return self.net(feat).view(feat.size(0), self.num_prefix_tokens, self.d_model)
 
 
-def _pool_media_vec(tensor: torch.Tensor, dim: int = 128) -> torch.Tensor:
-    flat = tensor.float().reshape(-1)
-    if flat.numel() < dim:
-        return F.pad(flat, (0, dim - flat.numel()))
-    pooled = F.adaptive_avg_pool1d(flat.view(1, 1, -1), dim).view(dim)
-    return F.normalize(pooled, dim=0)
+    def _pool_media_vec(tensor: Any, dim: int = 128) -> Any:
+        flat = tensor.float().reshape(-1)
+        if flat.numel() < dim:
+            return F.pad(flat, (0, dim - flat.numel()))
+        pooled = F.adaptive_avg_pool1d(flat.view(1, 1, -1), dim).view(dim)
+        return F.normalize(pooled, dim=0)
+else:
+    class MultimodalPrefixAdapter:  # type: ignore[no-redef]
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            raise RuntimeError("TORCH_UNAVAILABLE: MultimodalPrefixAdapter requires PyTorch.")
 
 
 def run_track8_lm_integration() -> Dict[str, Any]:
-    """Track 8: Wire real decoded media features through Multimodal Bridge -> prefix adapter -> Brainstine V2 LM."""
+    """Track 8: Wire real decoded media features through Multimodal Bridge -> prefix adapter -> LIGHTNING V2 LM."""
+    if not TORCH_AVAILABLE:
+        return {
+            "status": "blocked_torch_not_installed",
+            "maturity_stage": "architecture_defined",
+            "blocker": "PyTorch is not installed on this host.",
+        }
+    from .frontier_multimodal_core import BrainstineFrontierMultimodalBridge
+    from .phase8_2_model import get_v2_comparable_cpu_config, load_full_checkpoint
+    from .phase8_2_multimodal import (
+        decode_audio_pcm,
+        decode_image_tensor,
+        decode_video_frames,
+        scan_real_media_on_disk,
+        waveform_to_log_mel_with_deltas,
+    )
+    from .phase8_2_tokenizer import assert_model_tokenizer_compatible
     torch.manual_seed(8208)
     media = scan_real_media_on_disk(REPO_ROOT)
     pairs: List[Dict[str, Any]] = []
@@ -395,8 +507,14 @@ def generate_with_slot(
         return {"ok": False, "error_code": "EMPTY_PROMPT", "error": "Prompt cannot be empty."}
     slot = MODEL_SLOTS[slot_id]
     ckpt_p = REPO_ROOT / slot["checkpoint_path"]
+    if not TORCH_AVAILABLE:
+        return {"ok": False, "error_code": "TORCH_UNAVAILABLE", "error": "PyTorch is not installed on this CPU-only container host."}
     if not ckpt_p.is_file():
         return {"ok": False, "error_code": "CHECKPOINT_MISSING", "error": f"Missing checkpoint: {slot['checkpoint_path']}"}
+
+    from .generation import generate_text
+    from .phase8_2_model import load_full_checkpoint
+    from .phase8_2_tokenizer import assert_model_tokenizer_compatible
 
     t0 = time.perf_counter()
     cfg = _get_slot_config(slot_id)
@@ -645,7 +763,7 @@ def build_live_runtime_status() -> Dict[str, Any]:
     arch_audit = _read_json(REPO_ROOT / "docs/phase8_2/PHASE_8_2_ARCHITECTURE_COMPARISON.json") or {}
     corpus_audit = _read_json(REPO_ROOT / "docs/phase8_2/PHASE_8_2_CORPUS_AUDIT.json") or {}
     mm_audit = _read_json(REPO_ROOT / "docs/phase8_2/PHASE_8_2_MULTIMODAL_AUDIT.json") or {}
-    media = scan_real_media_on_disk(REPO_ROOT)
+    media = _scan_real_media_on_disk_pure(REPO_ROOT)
 
     slots_status: Dict[str, Any] = {}
     available_slots: List[str] = []
@@ -725,7 +843,12 @@ def build_live_runtime_status() -> Dict[str, Any]:
             "dev_checkpoint_path": dev_ckpt_rel if ckpt_exists else None,
             "dev_checkpoint_sha256": _sidecar_sha(cp) if ckpt_exists else None,
             "dev_checkpoint_exists": ckpt_exists,
+            "configured": True,
+            "training": False,
             "production_trained": False,
+            "evaluated": False,
+            "inference_ready": False,
+            "production_ready": False,
             "maturity_stage": maturity,
             "loss_start": loss_start,
             "loss_end": loss_end,
@@ -738,49 +861,141 @@ def build_live_runtime_status() -> Dict[str, Any]:
             "blocker": blocker,
         })
 
+    frontier_raw = _read_json(REPO_ROOT / "docs/FRONTIER_MULTIMODAL_REGISTRY.json") or {}
+    frontier_models_map = frontier_raw.get("models", {}) if isinstance(frontier_raw.get("models"), dict) else {}
+    frontier_8_models: List[Dict[str, Any]] = []
+    for fid, fspec in frontier_models_map.items():
+        ckpt_rel = fspec.get("checkpoint_path")
+        ckpt_ok = bool(ckpt_rel and (REPO_ROOT / str(ckpt_rel)).is_file())
+        frontier_8_models.append({
+            "model_id": fspec.get("model_id", fid),
+            "display_name": fspec.get("display_name", fid),
+            "modality": fspec.get("modality"),
+            "operation": fspec.get("operation"),
+            "architecture_version": fspec.get("architecture_version"),
+            "total_params": fspec.get("total_params", 0),
+            "active_params": fspec.get("active_params", 0),
+            "checkpoint_path": ckpt_rel if ckpt_ok else None,
+            "checkpoint_exists": ckpt_ok,
+            "configured": True,
+            "training": False,
+            "trained": False,
+            "evaluated": False,
+            "inference_ready": False,
+            "production_ready": False,
+            "maturity_stage": "architecture_defined",
+            "production_requirements": fspec.get("production_requirements"),
+            "blocker": fspec.get("blocker") or "Architecture defined only; requires GPU cluster and full licensed dataset.",
+        })
+
     v3_splits = corpus_audit.get("tokenizer_v3_4k_shards", {}).get("splits", {})
     v2_splits = corpus_audit.get("tokenizer_v2_16k_shards", {}).get("splits", {})
     final_data_audit = _read_json(REPO_ROOT / "docs/FINAL_DATASET_INTEGRITY_AUDIT.json") or {}
     tok_shards = final_data_audit.get("tokenizers_and_shards", {})
 
-    def _live_shard_tokens(rel_manifest: str, fallback: int = 0) -> int:
-        m = _read_json(REPO_ROOT / rel_manifest)
-        if m and m.get("total_tokens") is not None:
-            return int(m["total_tokens"])
-        return int(fallback)
+    def _live_shard_info(rel_dir: str, fallback_train: int = 0, fallback_val: int = 0, fallback_test: int = 0, target: int = 0) -> Dict[str, Any]:
+        tr_m = _read_json(REPO_ROOT / rel_dir / "train/manifest.json") or {}
+        va_m = _read_json(REPO_ROOT / rel_dir / "val/manifest.json") or {}
+        te_m = _read_json(REPO_ROOT / rel_dir / "test/manifest.json") or {}
+        tr_tok = int(tr_m.get("total_tokens", fallback_train) or 0)
+        va_tok = int(va_m.get("total_tokens", fallback_val) or 0)
+        te_tok = int(te_m.get("total_tokens", fallback_test) or 0)
+        tr_bins = sum(1 for _ in (REPO_ROOT / rel_dir / "train").glob("*.bin")) if (REPO_ROOT / rel_dir / "train").is_dir() else 0
+        va_bins = sum(1 for _ in (REPO_ROOT / rel_dir / "val").glob("*.bin")) if (REPO_ROOT / rel_dir / "val").is_dir() else 0
+        te_bins = sum(1 for _ in (REPO_ROOT / rel_dir / "test").glob("*.bin")) if (REPO_ROOT / rel_dir / "test").is_dir() else 0
+        pct = round(100.0 * tr_tok / max(1, target), 2) if target > 0 else None
+        return {
+            "train_tokens": tr_tok,
+            "val_tokens": va_tok,
+            "test_tokens": te_tok,
+            "target_train_tokens": target,
+            "pct_complete": pct,
+            "shortfall_tokens": max(0, target - tr_tok) if target > 0 else 0,
+            "train_docs": int(tr_m.get("num_documents") or tr_m.get("total_docs") or 0),
+            "shard_bins": {"train": tr_bins, "val": va_bins, "test": te_bins, "total": tr_bins + va_bins + te_bins},
+            "double_eos_protected": bool(tr_m.get("double_eos_protected", False)),
+            "materialized": tr_bins > 0,
+            "tokenizer_vocab_sha256": tr_m.get("tokenizer_vocab_sha256"),
+        }
 
-    v3_4k_train = _live_shard_tokens("data/phase8_2/shards_v3_4k/train/manifest.json", int(v3_splits.get("train", {}).get("total_tokens", 0)))
-    v3_4k_val = _live_shard_tokens("data/phase8_2/shards_v3_4k/val/manifest.json", int(v3_splits.get("val", {}).get("total_tokens", 0)))
-    v3_4k_test = _live_shard_tokens("data/phase8_2/shards_v3_4k/test/manifest.json", int(v3_splits.get("test", {}).get("total_tokens", 0)))
-    v2_16k_train = _live_shard_tokens("data/phase8_2/shards_v2_16k/train/manifest.json", int(v2_splits.get("train", {}).get("total_tokens", 0)))
-    v2_16k_val = _live_shard_tokens("data/phase8_2/shards_v2_16k/val/manifest.json", int(v2_splits.get("val", {}).get("total_tokens", 0)))
-    v2_16k_test = _live_shard_tokens("data/phase8_2/shards_v2_16k/test/manifest.json", int(v2_splits.get("test", {}).get("total_tokens", 0)))
-    v3_15k_train = _live_shard_tokens("data/phase8_3/shards_v3_15k/train/manifest.json", int(tok_shards.get("v3_15k", {}).get("actual_train_tokens", 0)))
-    v2_30k_train = _live_shard_tokens("data/phase8_3/shards_v2_30k/train/manifest.json", int(tok_shards.get("v2_30k", {}).get("actual_train_tokens", 0)))
+    v3_4k_info = _live_shard_info("data/phase8_2/shards_v3_4k", int(v3_splits.get("train", {}).get("total_tokens", 0)), int(v3_splits.get("val", {}).get("total_tokens", 0)), int(v3_splits.get("test", {}).get("total_tokens", 0)), 20_000_000)
+    v2_16k_info = _live_shard_info("data/phase8_2/shards_v2_16k", int(v2_splits.get("train", {}).get("total_tokens", 0)), int(v2_splits.get("val", {}).get("total_tokens", 0)), int(v2_splits.get("test", {}).get("total_tokens", 0)), 100_000_000)
+    v3_15k_info = _live_shard_info("data/phase8_3/shards_v3_15k", int(tok_shards.get("v3_15k", {}).get("actual_train_tokens", 0)), int(tok_shards.get("v3_15k", {}).get("actual_val_tokens", 0)), int(tok_shards.get("v3_15k", {}).get("actual_test_tokens", 0)), 120_000_000)
+    v2_30k_info = _live_shard_info("data/phase8_3/shards_v2_30k", int(tok_shards.get("v2_30k", {}).get("actual_train_tokens", 0)), int(tok_shards.get("v2_30k", {}).get("actual_val_tokens", 0)), int(tok_shards.get("v2_30k", {}).get("actual_test_tokens", 0)), 100_000_000)
+
+    v3_4k_train, v3_4k_val, v3_4k_test = v3_4k_info["train_tokens"], v3_4k_info["val_tokens"], v3_4k_info["test_tokens"]
+    v2_16k_train, v2_16k_val, v2_16k_test = v2_16k_info["train_tokens"], v2_16k_info["val_tokens"], v2_16k_info["test_tokens"]
+    v3_15k_train, v2_30k_train = v3_15k_info["train_tokens"], v2_30k_info["train_tokens"]
 
     expanded_models: Dict[str, Any] = {}
     pretrain_val = _read_json(REPO_ROOT / "docs/FINAL_PRETRAINING_VALIDATION.json") or {}
-    for cfg_name in ("brainstine_v1_20m", "brainstine_v2_comparable_20m", "brainstine_v2_150m"):
+    for cfg_name in (
+        "lightning_v1_starter",
+        "lightning_v2_comparable_starter",
+        "lightning_v2_100m",
+        "brainstine_v1_20m",
+        "brainstine_v2_comparable_20m",
+        "brainstine_v2_150m",
+    ):
         spec_json = _read_json(REPO_ROOT / f"configs/{cfg_name}.json")
         if spec_json:
             model_id = spec_json.get("model_id", cfg_name)
             ckpt_dir = REPO_ROOT / "checkpoints/final" / model_id
             has_final_ckpt = ckpt_dir.is_dir() and any(ckpt_dir.glob("*.pt"))
             stage_val = pretrain_val.get("models", {}).get(model_id, {})
-            stage = "partially_trained" if has_final_ckpt else ("validated_cpu_smoke" if stage_val.get("status") == "PASS" else "architecture_defined")
+            cpu_validated = stage_val.get("status") == "PASS" or (
+                model_id == "brainstine_v1_20m" and bool(pretrain_val.get("stage_a_parity_check", {}).get("passed"))
+            ) or (
+                model_id == "brainstine_v2_comparable_20m" and bool(pretrain_val.get("v2_comparable_20m_stage_a_b", {}).get("passed"))
+            )
+            stage = "partially_trained" if has_final_ckpt else ("validated_cpu_smoke" if cpu_validated else "architecture_defined")
             expanded_models[cfg_name] = {
                 "model_id": model_id,
                 "display_name": spec_json.get("display_name", cfg_name),
                 "model_family": spec_json.get("model_family"),
+                "target_parameters": spec_json.get("target_parameters", spec_json.get("exact_parameters")),
                 "exact_parameters": spec_json.get("exact_parameters"),
                 "tensor_count": spec_json.get("tensor_count"),
                 "vocab_size": spec_json.get("architecture_config", {}).get("vocab_size"),
                 "context_length": spec_json.get("architecture_config", {}).get("context_length"),
                 "tokenizer_id": spec_json.get("tokenizer_id"),
+                "approval_status": "approved_preserved",
+                "configured": True,
+                "training": False,
+                "trained": False,
+                "checkpoint_exists": has_final_ckpt,
+                "evaluated": cpu_validated,
+                "inference_ready": has_final_ckpt,
+                "production_ready": False,
                 "maturity_stage": stage,
                 "production_completed": False,
-                "blocker": "GPU pretraining NOT TESTED on CPU-only host; ready for Colab GPU Stage A/B.",
+                "blocker": "GPU pretraining NOT TESTED on CPU-only host; ready for authorized Colab GPU Stage A/B execution.",
             }
+
+    t4_candidates: List[Dict[str, Any]] = []
+    for cname in ("lightning_v2_300m_t4_candidate", "lightning_v2_500m_t4_candidate"):
+        cspec = _read_json(REPO_ROOT / f"configs/{cname}.json")
+        if cspec:
+            t4_candidates.append({
+                "model_id": cspec["model_id"],
+                "display_name": cspec["display_name"],
+                "target_parameters": cspec["target_parameters"],
+                "exact_parameters": cspec["exact_parameters"],
+                "tensor_count": cspec["tensor_count"],
+                "vocab_size": cspec["architecture_config"]["vocab_size"],
+                "context_length": cspec["architecture_config"]["context_length"],
+                "tokenizer_id": cspec["tokenizer_id"],
+                "t4_seq1024_est_gib": cspec.get("t4_memory_estimate_gib", {}).get("seq_len_1024_bs1_mp_grad_ckpt", {}).get("total_estimated_gib"),
+                "t4_feasible": True,
+                "approval_status": cspec.get("approval_status", "candidate_architecture_defined"),
+                "configured": True,
+                "training": False,
+                "trained": False,
+                "evaluated": False,
+                "inference_ready": False,
+                "production_ready": False,
+                "blocker": "Candidate config only (not yet GPU-validated or trained); requires Colab T4/L4 authorization.",
+            })
 
     v3_15k_ok = v3_15k_train >= 120_000_000
     v2_30k_ok = v2_30k_train >= 100_000_000
@@ -791,8 +1006,12 @@ def build_live_runtime_status() -> Dict[str, Any]:
         f"vs 1B/50B long-term scale targets."
     )
 
+    dedup_sum = _read_json(REPO_ROOT / "data/phase8_2/dedup/dedup_summary.json") or {}
     return {
-        "schema_version": "brainstine_phase8_2_runtime_status_v1",
+        "schema_version": "lightning_runtime_status_v3",
+        "project_name": "LIGHTNING",
+        "legacy_project_name": "Brainstine Model Lab",
+        "torch_available": TORCH_AVAILABLE,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "external_ai_apis_used": False,
         "historical_phase7_step2650_present": False,
@@ -800,6 +1019,8 @@ def build_live_runtime_status() -> Dict[str, Any]:
         "default_neural_slot": "v2_comp_step80" if "v2_comp_step80" in available_slots else (available_slots[0] if available_slots else None),
         "model_slots": slots_status,
         "expanded_models": expanded_models,
+        "t4_candidates": t4_candidates,
+        "frontier_8_models": frontier_8_models,
         "corpus": {
             "v3_4k_train_tokens": v3_4k_train,
             "v3_4k_val_tokens": v3_4k_val,
@@ -812,11 +1033,18 @@ def build_live_runtime_status() -> Dict[str, Any]:
             "target_v3_15k_tokens": 120_000_000,
             "target_v2_30k_tokens": 100_000_000,
             "target_main_tokens": 120_000_000,
+            "variants": {
+                "v3_15k": v3_15k_info,
+                "v2_30k": v2_30k_info,
+                "v3_4k": v3_4k_info,
+                "v2_16k": v2_16k_info,
+            },
+            "split_doc_counts": dedup_sum.get("split_doc_counts", final_data_audit.get("text_corpus_splits", {})),
             "unique_reasoning_items": int(corpus_audit.get("dedup_summary", {}).get("reasoning_counts", {}).get("total_unique_reasoning_items", 0)),
             "target_reasoning_items": 20_000,
             "v2_tokenizer_reduction_pct": corpus_audit.get("dedup_summary", {}).get("tokenizer_v2_meta", {}).get("efficiency_vs_v3", {}).get("v2_token_reduction_vs_v3_pct"),
-            "leakage_detected": bool(corpus_audit.get("dedup_summary", {}).get("contamination", {}).get("leakage_detected", False)),
-            "near_dup_leakage_prevented": int(corpus_audit.get("dedup_summary", {}).get("dedup_stats", {}).get("prevented_train_leakage_near", 0)),
+            "leakage_detected": bool(dedup_sum.get("contamination", {}).get("leakage_detected", corpus_audit.get("dedup_summary", {}).get("contamination", {}).get("leakage_detected", False))),
+            "near_dup_leakage_prevented": int(dedup_sum.get("dedup_stats", {}).get("prevented_train_leakage_near", corpus_audit.get("dedup_summary", {}).get("dedup_stats", {}).get("prevented_train_leakage_near", 0))),
         },
         "media_datasets": {
             "counts": media["counts"],
@@ -826,12 +1054,26 @@ def build_live_runtime_status() -> Dict[str, Any]:
         "multimodal_8_tracks": tracks_8,
         "tracks_summary": {
             "total_tracks": 8,
+            "total_frontier_models": len(frontier_8_models) or 8,
+            "configured_count": len(frontier_8_models) or 8,
+            "training_count": 0,
+            "trained_count": 0,
+            "evaluated_count": 0,
+            "inference_ready_count": 0,
             "dev_partially_trained_count": sum(1 for t in tracks_8 if t["dev_checkpoint_exists"]),
-            "production_completed_count": sum(1 for t in tracks_8 if t["production_trained"]),
+            "production_completed_count": sum(1 for f in frontier_8_models if f["production_ready"]),
             "independently_verified_count": 0,
         },
+        "training_audit": {
+            "all_cpu_validations_passed": bool(pretrain_val.get("all_cpu_validations_passed", False)),
+            "cuda_available": bool(pretrain_val.get("cuda_available", False)),
+            "stage_a_parity_passed": bool(pretrain_val.get("stage_a_parity_check", {}).get("passed", False)),
+            "stage_b_v1_resume_passed": bool(pretrain_val.get("v1_20m_stage_b_resume", {}).get("passed", False)),
+            "stage_b_v2_comp_passed": bool(pretrain_val.get("v2_comparable_20m_stage_a_b", {}).get("passed", False)),
+            "latest_eval_generated_at": pretrain_val.get("generated_at_utc"),
+        },
         "global_blockers": [
-            "No GPU on host (2 vCPU, 4.0 GiB RAM): sustained V2-100M, V2-150M, 20M, and 2B-10B multimodal training require Colab/cloud GPUs.",
+            "No GPU on host (CPU-only container): sustained V2-100M, V2-150M, 20M, T4 candidate (300M/500M), and 2B-10B multimodal training require Colab/cloud GPUs.",
             "Authentic historical Phase 7 Step 2650 / Phase 1 checkpoints are not present in this repository (never fabricated).",
             corpus_line,
             f"Real media on disk: {media['counts']['images']} images / 50 initial (10k prod), {media['counts']['audio_clips']} audio / 50 initial (1k prod), {media['counts']['video_clips']} video / 50 initial (100 prod).",
@@ -840,7 +1082,7 @@ def build_live_runtime_status() -> Dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Brainstine Phase 8.2 Runtime & Multimodal Service")
+    parser = argparse.ArgumentParser(description="LIGHTNING (formerly Brainstine) Runtime & Multimodal Service")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
     sub.add_parser("run-track8")

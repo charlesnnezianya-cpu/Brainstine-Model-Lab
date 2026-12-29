@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brainstine Stage B — Continued Pretraining Pipeline with Full Resumption & Stage A SHA-256 Guard.
+"""LIGHTNING (formerly Brainstine) Stage B — Continued Pretraining Pipeline with Full Resumption & Stage A SHA-256 Guard.
 
 Distinct from Stage A (random-init base pretraining) and distinct from instruction tuning.
 Features:
@@ -45,7 +45,7 @@ from brainstine.phase8_2_trainer import (  # noqa: E402
     get_peak_rss_mib,
     resolve_device_and_precision,
 )
-from training.final_pretraining import _sync_to_drive, load_model_and_tokenizer_from_config  # noqa: E402
+from training.final_pretraining import _sync_to_drive, load_model_and_tokenizer_from_config, resolve_corpus_target  # noqa: E402
 
 
 def run_stage_b_continued_pretraining(
@@ -128,8 +128,8 @@ def run_stage_b_continued_pretraining(
     if not v_manifest.is_absolute():
         v_manifest = REPO_ROOT / v_manifest
 
-    train_ds = ShardStreamDataset(t_manifest, seq_len=eff_seq_len, seed=seed)
-    val_ds = ShardStreamDataset(v_manifest, seq_len=eff_seq_len, seed=seed + 1)
+    train_ds = ShardStreamDataset(t_manifest, seq_len=eff_seq_len, seed=seed, vocab_size=tokenizer.vocab_size)
+    val_ds = ShardStreamDataset(v_manifest, seq_len=eff_seq_len, seed=seed + 1, vocab_size=tokenizer.vocab_size)
     val_batches = val_ds.deterministic_eval_batches(batch_size, eval_batches, device=dev)
 
     manifest_tok_sha = train_ds.manifest.get("tokenizer_vocab_sha256")
@@ -138,7 +138,7 @@ def run_stage_b_continued_pretraining(
             f"TOKENIZER_SHARD_MISMATCH: shard manifest vocab_sha256={manifest_tok_sha} != tokenizer={tokenizer.vocab_sha256}"
         )
 
-    corpus_target = 120_000_000 if "v3_15k" in str(spec.get("tokenizer_id", "")) else (100_000_000 if "v2_30k" in str(spec.get("tokenizer_id", "")) else 0)
+    corpus_target = resolve_corpus_target(spec)
     corpus_target_met = (corpus_target == 0) or (train_ds.total_tokens >= corpus_target)
     if require_full_corpus and not corpus_target_met and not allow_reduced_corpus:
         raise RuntimeError(
@@ -256,6 +256,12 @@ def run_stage_b_continued_pretraining(
             else "partial_continuation_missing_stream_or_rng_state"
         )
 
+    param_count = count_unique_parameters(model, trainable_only=False)
+    expected_exact = spec.get("exact_parameters")
+    if expected_exact is not None and param_count != int(expected_exact):
+        raise ValueError(
+            f"EXACT_PARAMETER_COUNT_MISMATCH: model {model_id} has {param_count:,} params != config exact_parameters {int(expected_exact):,}"
+        )
     prefix = f"{model_id}_stage_b"
     metrics_log = out_dir / f"{prefix}_metrics.jsonl"
     stage_b_cfg_dict = {
@@ -473,7 +479,7 @@ def run_stage_b_continued_pretraining(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Brainstine Stage B Continued Pretraining Pipeline")
+    parser = argparse.ArgumentParser(description="LIGHTNING Stage B Continued Pretraining Pipeline")
     parser.add_argument("--model-config", required=True)
     parser.add_argument("--stage-a-checkpoint", required=True)
     parser.add_argument("--output-dir", required=True)

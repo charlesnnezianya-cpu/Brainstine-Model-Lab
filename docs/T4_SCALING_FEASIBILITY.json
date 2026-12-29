@@ -1,0 +1,135 @@
+{
+  "schema_version": "lightning_t4_scaling_feasibility_v1",
+  "project_name": "LIGHTNING",
+  "hardware_baseline": {
+    "gpu": "NVIDIA Tesla T4",
+    "usable_vram_gib": 14.56,
+    "safe_target_budget_gib": 13.5,
+    "precision": "FP16 mixed precision (BF16 unsupported natively on Turing T4) + FP32 AdamW master/moments",
+    "notes": "Requires gradient checkpointing and micro-batch size 1 with gradient accumulation for 150M+ models."
+  },
+  "approved_models_preserved": [
+    {
+      "model_id": "lightning_v1_starter",
+      "nominal": "5.85M",
+      "exact_parameters": 5853184,
+      "tensor_count": 101,
+      "family": "v1",
+      "tokenizer": "v3_4k",
+      "context_length": 256,
+      "t4_feasible": true,
+      "status": "approved_preserved"
+    },
+    {
+      "model_id": "lightning_v2_comparable_starter",
+      "nominal": "5.77M",
+      "exact_parameters": 5770496,
+      "tensor_count": 57,
+      "family": "v2",
+      "tokenizer": "v3_4k",
+      "context_length": 256,
+      "t4_seq1024_est_gib": 0.783,
+      "t4_feasible": true,
+      "status": "approved_preserved"
+    },
+    {
+      "model_id": "brainstine_v1_20m",
+      "nominal": "20M",
+      "exact_parameters": 20025376,
+      "tensor_count": 197,
+      "family": "v1",
+      "tokenizer": "v3_15k",
+      "context_length": 3072,
+      "t4_feasible": true,
+      "status": "approved_preserved"
+    },
+    {
+      "model_id": "brainstine_v2_comparable_20m",
+      "nominal": "20M",
+      "exact_parameters": 20050240,
+      "tensor_count": 75,
+      "family": "v2",
+      "tokenizer": "v2_30k",
+      "context_length": 3072,
+      "t4_seq1024_est_gib": 1.198,
+      "t4_feasible": true,
+      "status": "approved_preserved"
+    },
+    {
+      "model_id": "lightning_v2_100m",
+      "nominal": "100M",
+      "exact_parameters": 99306240,
+      "tensor_count": 111,
+      "family": "v2",
+      "tokenizer": "v2_16k",
+      "context_length": 2048,
+      "t4_seq1024_est_gib": 2.302,
+      "delta_vs_nominal_pct": -0.694,
+      "t4_feasible": true,
+      "status": "approved_preserved",
+      "note": "99,306,240 is the authentic exact unique parameter count of the approved 12L/768d/8Q-4KV/2368ff SwiGLU/16,384v model (-0.69% vs nominal 100M), not a failed expansion."
+    },
+    {
+      "model_id": "brainstine_v2_150m",
+      "nominal": "150M",
+      "exact_parameters": 150093440,
+      "tensor_count": 183,
+      "family": "v2",
+      "tokenizer": "v2_30k",
+      "context_length": 3072,
+      "t4_seq1024_est_gib": 3.161,
+      "t4_feasible": true,
+      "status": "approved_preserved"
+    }
+  ],
+  "larger_t4_candidates": [
+    {
+      "model_id": "lightning_v2_300m_t4_candidate",
+      "config_path": "configs/lightning_v2_300m_t4_candidate.json",
+      "nominal": "300M",
+      "exact_parameters": 301302784,
+      "tensor_count": 219,
+      "family": "v2",
+      "tokenizer": "v2_30k",
+      "context_length": 2048,
+      "t4_seq1024_est_gib": 5.429,
+      "t4_seq2048_est_gib": 5.719,
+      "single_ckpt_gib": 3.367,
+      "t4_feasible": true,
+      "recommendation": "Recommended next step up on Tesla T4; strong VRAM headroom with grad_checkpointing=true.",
+      "status": "candidate_architecture_defined"
+    },
+    {
+      "model_id": "lightning_v2_500m_t4_candidate",
+      "config_path": "configs/lightning_v2_500m_t4_candidate.json",
+      "nominal": "500M",
+      "exact_parameters": 520162560,
+      "tensor_count": 255,
+      "family": "v2",
+      "tokenizer": "v2_30k",
+      "context_length": 2048,
+      "t4_seq1024_est_gib": 8.705,
+      "t4_seq2048_est_gib": 9.009,
+      "single_ckpt_gib": 5.813,
+      "t4_feasible": true,
+      "recommendation": "Practical T4 upper bound with FP32 AdamW + grad_checkpointing=true + bs=1; leaves ~5.5 GiB for CUDA allocator fragmentation.",
+      "status": "candidate_architecture_defined"
+    },
+    {
+      "model_id": "lightning_v2_700m_l4_candidate",
+      "config_path": null,
+      "nominal": "700M",
+      "exact_parameters": 699788672,
+      "tensor_count": 291,
+      "family": "v2",
+      "tokenizer": "v2_30k",
+      "context_length": 2048,
+      "t4_seq1024_est_gib": 11.39,
+      "t4_seq2048_est_gib": 11.701,
+      "single_ckpt_gib": 7.821,
+      "t4_feasible": false,
+      "recommendation": "Not recommended as default on T4 due to fragmentation risk above ~11.5 GiB; prefer L4 (24 GiB) or A100 (40 GiB) or 8-bit AdamW.",
+      "status": "analysis_only"
+    }
+  ]
+}

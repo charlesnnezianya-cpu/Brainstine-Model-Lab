@@ -1,7 +1,7 @@
 {
-  "name": "react-example",
+  "name": "lightning-model-lab",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.8.3",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",

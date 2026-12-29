@@ -1,0 +1,13 @@
+{
+  "project": "LIGHTNING",
+  "tokenizer_id": "tokenizer_v3_4k",
+  "display_name": "LIGHTNING Tokenizer V3-4K (Preserved Starter)",
+  "tokenizer_class": "BrainstineTokenizer",
+  "format_version": 3,
+  "vocab_size": 4096,
+  "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+  "file_sha256": "bc1b6d05ea11f2f90e5ebc7fcffd2294221d61e3162eb4c30416cae8067f78d4",
+  "compatible_models": ["lightning_v1_starter", "lightning_v2_comparable_starter"],
+  "output_path": "data/corpus_phase10/tokenizer_v3.json",
+  "shards_dir": "data/phase8_2/shards_v3_4k"
+}

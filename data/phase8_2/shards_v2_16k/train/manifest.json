@@ -4,90 +4,45 @@
   "tokenizer_vocab_size": 16384,
   "tokenizer_vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
   "tokenizer_format_version": 4,
+  "deterministic_sort": false,
+  "streaming_builder": "scripts/build_shards_streaming.py",
+  "double_eos_protected": true,
   "split": "train",
-  "num_documents": 7518,
-  "total_tokens": 18740488,
-  "eos_boundary_tokens": 7518,
-  "content_tokens_excl_eos": 18732970,
+  "num_documents": 5833,
+  "total_tokens": 15579171,
+  "eos_boundary_tokens": 5833,
+  "content_tokens_excl_eos": 15573338,
   "shards": [
     {
       "filename": "shard_0000.bin",
       "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0000.bin",
-      "num_tokens": 2001339,
-      "size_bytes": 4002678,
-      "sha256": "a107b84790cd8549ba0b8cc1000253263dd96392fbec7a8fdc54276d46932fcf",
+      "num_tokens": 4001487,
+      "size_bytes": 8002974,
+      "sha256": "ebeb2dfa8b181b1be9fd59b8a483accc90768eda1657336c663ef37848661e7b",
       "dtype": "uint16"
     },
     {
       "filename": "shard_0001.bin",
       "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0001.bin",
-      "num_tokens": 2000148,
-      "size_bytes": 4000296,
-      "sha256": "9c716adaa35f727f595df69ae39270c8a3cb2080de8c11b9ee892af934c3025f",
+      "num_tokens": 4003198,
+      "size_bytes": 8006396,
+      "sha256": "e2281527d01f6c412b276ebdff794fbb1d631a311ea9b936d2f33e51f5166e66",
       "dtype": "uint16"
     },
     {
       "filename": "shard_0002.bin",
       "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0002.bin",
-      "num_tokens": 2000210,
-      "size_bytes": 4000420,
-      "sha256": "758bc2ef7856c99455e09bab6d4ed9c3c99624cbc0a7fbf6f17e52d133f23fa6",
+      "num_tokens": 4001230,
+      "size_bytes": 8002460,
+      "sha256": "c9647238199576527a49f6ac02231d62e301776c3e030d3cc6eb29957aa1ee5f",
       "dtype": "uint16"
     },
     {
       "filename": "shard_0003.bin",
       "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0003.bin",
-      "num_tokens": 2002988,
-      "size_bytes": 4005976,
-      "sha256": "8652029b2a26e54906e9991768c5e6d4ba45a9b1fbbf34151ce7301b80de0d6d",
-      "dtype": "uint16"
-    },
-    {
-      "filename": "shard_0004.bin",
-      "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0004.bin",
-      "num_tokens": 2007078,
-      "size_bytes": 4014156,
-      "sha256": "2ea9b5594f4e2642c4e1db9363f547424731d41540e420c08ced509e19739f32",
-      "dtype": "uint16"
-    },
-    {
-      "filename": "shard_0005.bin",
-      "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0005.bin",
-      "num_tokens": 2005144,
-      "size_bytes": 4010288,
-      "sha256": "a8a4ce710b49ba597b9017f7ca9e9d286e30b9edd1774627e4d07ef8c4d1118c",
-      "dtype": "uint16"
-    },
-    {
-      "filename": "shard_0006.bin",
-      "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0006.bin",
-      "num_tokens": 2019807,
-      "size_bytes": 4039614,
-      "sha256": "93f16af03ed48a9cc090bd5cd1f58f4b3a1b957daba2f0dbc93d845c16d69710",
-      "dtype": "uint16"
-    },
-    {
-      "filename": "shard_0007.bin",
-      "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0007.bin",
-      "num_tokens": 2008617,
-      "size_bytes": 4017234,
-      "sha256": "872596e9fae052e6559bdf33ea07388519c7eb9f65057a80419cb8175dec7e09",
-      "dtype": "uint16"
-    },
-    {
-      "filename": "shard_0008.bin",
-      "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0008.bin",
-      "num_tokens": 2000603,
-      "size_bytes": 4001206,
-      "sha256": "280c1ab9a7c2e69b9ae18fa7fa0e17f95db8db773545056b1ce68d8e074a6201",
-      "dtype": "uint16"
-    },
-    {
-      "filename": "shard_0009.bin",
-      "path": "/app/applet/data/phase8_2/shards_v2_16k/train/shard_0009.bin",
-      "num_tokens": 694554,
-      "size_bytes": 1389108,
-      "sha256": "af0317dc5aec1ff56afa5f60e893dc3952786016aabdd50b4dbf7c5b1483f91f",
+      "num_tokens": 3573256,
+      "size_bytes": 7146512,
+      "sha256": "56393539e22000e5c66d977e7a5f11ea542a5c5d5ed7024983060916f049980e",
       "dtype": "uint16"
     }
   ]

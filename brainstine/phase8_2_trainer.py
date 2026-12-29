@@ -1,4 +1,4 @@
-"""Brainstine Phase 8.2 — Production-Grade Trainer (V1 & V2) with Full Recovery."""
+"""LIGHTNING (formerly Brainstine) Phase 8.2 — Production-Grade Trainer (V1 & V2) with Full Recovery."""
 
 from __future__ import annotations
 
@@ -90,13 +90,21 @@ def resolve_device_and_precision(device_req: str, mp_req: str) -> Tuple[str, str
 
 
 class ShardStreamDataset:
-    def __init__(self, manifest_path: Union[str, Path], *, seq_len: int, seed: int = 42) -> None:
+    def __init__(
+        self,
+        manifest_path: Union[str, Path],
+        *,
+        seq_len: int,
+        seed: int = 42,
+        vocab_size: Optional[int] = None,
+    ) -> None:
         self.manifest_path = Path(manifest_path)
         if not self.manifest_path.is_file():
             raise FileNotFoundError(f"SHARD_MANIFEST_MISSING: {self.manifest_path}")
         self.manifest_sha256 = sha256_file(self.manifest_path)
         self.manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         self.seq_len = int(seq_len)
+        self.vocab_size = int(vocab_size or self.manifest.get("tokenizer_vocab_size") or 0)
         self._rng = np.random.default_rng(int(seed))
         self.arrays: List[np.ndarray] = []
         self.shard_lengths: List[int] = []
@@ -105,6 +113,12 @@ class ShardStreamDataset:
             if not sp.is_file():
                 raise FileNotFoundError(f"SHARD_FILE_MISSING: {sp}")
             arr = np.memmap(sp, dtype=np.uint16, mode="r")
+            if self.vocab_size > 0 and arr.size > 0:
+                max_tok = int(arr.max())
+                if max_tok >= self.vocab_size:
+                    raise ValueError(
+                        f"SHARD_TOKEN_OUT_OF_RANGE: {sp} contains token id {max_tok} >= vocab_size {self.vocab_size}"
+                    )
             if arr.size >= self.seq_len + 1:
                 self.arrays.append(arr)
                 self.shard_lengths.append(int(arr.size))

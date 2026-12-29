@@ -1,6 +1,6 @@
-# Brainstine Model Lab — Final Architecture Comparison
+# LIGHTNING (formerly Brainstine Model Lab) — Final Architecture Comparison
 
-Generated: `2026-12-28T06:01:15.940465+00:00` | Source: `docs/FINAL_MODEL_PARAMETER_AUDIT.json`.
+Generated: `2026-12-29T16:05:49.615051+00:00` | Source: `docs/FINAL_MODEL_PARAMETER_AUDIT.json`.
 
 ## Preserved Original Baselines vs. Expanded Architectures (6 Models)
 
@@ -15,12 +15,12 @@ Generated: `2026-12-28T06:01:15.940465+00:00` | Source: `docs/FINAL_MODEL_PARAME
 
 ## Tokenizer Efficiency Across Sharded Splits
 
-| Tokenizer | Vocab Size | Train Tokens (`7,518` docs) | Val Tokens (`199` docs) | Test Tokens (`263` docs) | Immediate Target | Shortfall vs Immediate | IDs In Range | Manifests Match |
+| Tokenizer | Vocab Size | Train Tokens (`5,833` docs) | Val Tokens (`199` docs) | Test Tokens (`263` docs) | Immediate Target | Shortfall vs Immediate | IDs In Range | Manifests Match |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |
-| `v3_4k` | 4,096 | 34,371,921 | 583,735 | 845,890 | 80,000,000 | **45,628,079** | True | True |
-| `v2_16k` | 16,384 | 18,740,488 | 310,411 | 463,669 | 80,000,000 | **61,259,512** | True | True |
-| `v3_15k` | 15,000 | 28,738,626 | 509,554 | 738,473 | 60,000,000 | **31,261,374** | True | True |
-| `v2_30k` | 30,000 | 17,042,912 | 293,954 | 431,554 | 40,000,000 | **22,957,088** | True | True |
+| `v3_4k` | 4,096 | 28,512,667 | 583,735 | 845,890 | 120,000,000 | **91,487,333** | True | True |
+| `v2_16k` | 16,384 | 15,579,171 | 310,411 | 463,669 | 100,000,000 | **84,420,829** | True | True |
+| `v3_15k` | 15,000 | 23,607,047 | 509,554 | 738,473 | 120,000,000 | **96,392,953** | True | True |
+| `v2_30k` | 30,000 | 14,063,029 | 293,954 | 431,554 | 100,000,000 | **85,936,971** | True | True |
 
 ## Deterministic GPU VRAM Estimates (`batch_size=1`, Mixed Precision + FP32 AdamW)
 

@@ -43,6 +43,49 @@ async function startServer() {
   };
   let activeCheckpointPath: string | null = resolveCheckpointPath();
 
+  // Auto-seed empty Knowledge DB on cold container start using verified local open JSONL sources
+  const ensureKnowledgeDbSeeded = () => {
+    try {
+      const checkPy = [
+        "import sqlite3, pathlib, sys",
+        "db = pathlib.Path(sys.argv[1])",
+        "docs = 0",
+        "chunks = 0",
+        "fts = 0",
+        "if db.is_file():",
+        "    con = sqlite3.connect(str(db))",
+        "    try:",
+        "        docs = int(con.execute('SELECT COUNT(*) FROM documents').fetchone()[0])",
+        "        chunks = int(con.execute('SELECT COUNT(*) FROM chunks').fetchone()[0])",
+        "        fts = int(con.execute('SELECT COUNT(*) FROM chunks_fts').fetchone()[0])",
+        "    except Exception:",
+        "        docs = chunks = fts = 0",
+        "    finally:",
+        "        con.close()",
+        "if docs == 0 or chunks != fts:",
+        "    from scripts.populate_phase8_2_kb import populate",
+        "    populate(str(db), limit=250)",
+        "else:",
+        "    print(f'KB already populated: docs={docs} chunks={chunks} fts={fts}')",
+      ].join("\n");
+      execFile(
+        pythonBin,
+        ["-c", checkPy, knowledgeDbPath],
+        { cwd: __dirname, timeout: 45000, env: { ...process.env, PYTHONPATH: __dirname } },
+        (err, stdout, stderr) => {
+          if (err) {
+            console.warn("[LIGHTNING KB Init] Auto-seed check warning:", (stderr || err.message).slice(0, 300));
+          } else if (stdout.trim()) {
+            console.log(`[LIGHTNING KB Init] ${stdout.trim()}`);
+          }
+        }
+      );
+    } catch (err: any) {
+      console.warn("[LIGHTNING KB Init] Skipped:", err?.message || err);
+    }
+  };
+  ensureKnowledgeDbSeeded();
+
   const runPhase82Service = (args: string[], timeoutMs = 45000): Promise<{ code: number; data: any }> =>
     new Promise((resolve) => {
       execFile(
@@ -220,8 +263,10 @@ async function startServer() {
   app.get("/api/health", (req, res) => {
     res.json({
       status: "healthy",
-      service: "brainstine-model-lab-backend",
-      version: "0.6.0",
+      service: "lightning-model-lab-backend",
+      project_name: "LIGHTNING",
+      legacy_project_name: "Brainstine Model Lab",
+      version: "0.8.3",
       timestamp_utc: new Date().toISOString(),
     });
   });
@@ -408,11 +453,18 @@ async function startServer() {
     const v2CompVal = archAudit?.v2_comparable_0_to_80?.val_loss_step80?.loss ?? null;
 
     return {
-      manifest_version: "brainstine_phase8_2_live_registry_v2",
+      manifest_version: "lightning_live_registry_v4",
+      project_name: "LIGHTNING",
+      legacy_project_name: "Brainstine Model Lab",
       total_frontier_models: 8,
+      configured_count: Number(liveStatus?.tracks_summary?.configured_count ?? 8),
+      training_count: Number(liveStatus?.tracks_summary?.training_count ?? 0),
+      trained_count: Number(liveStatus?.tracks_summary?.trained_count ?? 0),
+      evaluated_count: Number(liveStatus?.tracks_summary?.evaluated_count ?? 0),
+      inference_ready_count: Number(liveStatus?.tracks_summary?.inference_ready_count ?? 0),
       dev_partially_trained_count: devTrainedCount,
       production_completed_count: prodTrainedCount,
-      total_unique_parameters_across_8_models: Number(raw?.total_unique_parameters_across_8_models ?? 25620000000),
+      total_unique_parameters_across_8_models: Number(raw?.total_unique_parameters_across_8_models ?? 296427883280),
       shared_components_double_counted: Boolean(raw?.shared_components_double_counted ?? false),
       any_frontier_model_trained: prodTrainedCount > 0,
       any_dev_prototype_trained: devTrainedCount > 0,
@@ -420,11 +472,16 @@ async function startServer() {
       default_neural_slot: liveStatus?.default_neural_slot || (v2CompExists ? "v2_comp_step80" : v1Exists ? "v1_step80" : null),
       model_slots: liveStatus?.model_slots || {},
       expanded_models: liveStatus?.expanded_models || {},
+      t4_candidates: Array.isArray(liveStatus?.t4_candidates) ? liveStatus.t4_candidates : [],
+      frontier_8_models: Array.isArray(liveStatus?.frontier_8_models)
+        ? liveStatus.frontier_8_models
+        : Object.values(raw?.models || {}),
       corpus_tokenizers: liveStatus?.corpus || null,
+      training_audit: liveStatus?.training_audit || null,
       base_language_models: {
         brainstine_lm_v1: {
           model_id: "brainstine_lm_v1",
-          display_name: "Brainstine V1 Starter (5.85M · 6L/256d/8H/4K)",
+          display_name: "LIGHTNING V1 Starter (5.85M · 6L/256d/8H/4K)",
           total_params: 5853184,
           checkpoint_path: v1Exists ? "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_latest.pt" : null,
           checkpoint_exists: v1Exists,
@@ -435,7 +492,7 @@ async function startServer() {
         },
         brainstine_lm_v2_comparable: {
           model_id: "brainstine_lm_v2_comparable",
-          display_name: "Brainstine V2-Comparable (5.77M · GQA/SwiGLU/RoPE)",
+          display_name: "LIGHTNING V2-Comparable (5.77M · GQA/SwiGLU/RoPE)",
           total_params: 5770496,
           checkpoint_path: v2CompExists ? "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_latest.pt" : null,
           checkpoint_exists: v2CompExists,
@@ -446,7 +503,7 @@ async function startServer() {
         },
         brainstine_lm_v2_100m: {
           model_id: "brainstine_lm_v2_100m",
-          display_name: "Brainstine V2 Scale Target (99.31M · 12L/768d/8Q-4KV/16K/2048ctx)",
+          display_name: "LIGHTNING V2-100M (99.31M verified · 12L/768d/8Q-4KV/16K)",
           total_params: 99306240,
           checkpoint_path: liveStatus?.model_slots?.v2_100m_step1?.checkpoint_exists
             ? "checkpoints/phase8_2_v2_100m/brainstine_v2_100m_step_000001.pt"
@@ -455,7 +512,7 @@ async function startServer() {
           loaded_in_runtime: Boolean(liveStatus?.model_slots?.v2_100m_step1?.checkpoint_exists),
           trained: false,
           maturity_stage: "architecture_defined",
-          blocker: "Sustained pretraining requires Colab/cloud GPU; host has 2 vCPU / 4.0 GiB RAM.",
+          blocker: "Sustained pretraining requires Colab/cloud GPU; CPU-only container host.",
         },
       },
       models: enrichedModels,
@@ -463,7 +520,7 @@ async function startServer() {
       media_datasets: liveStatus?.media_datasets || null,
       historical_phase7_step2650_present: false,
       global_blockers: liveStatus?.global_blockers || [
-        "No GPU on host (2 vCPU, 4.0 GiB RAM): sustained V2-100M, V2-150M, 20M, and 2B-10B multimodal training require Colab/cloud GPUs.",
+        "No GPU on host (CPU-only container): sustained V2-100M, V2-150M, 20M, T4 candidate (300M/500M), and 2B-10B multimodal training require Colab/cloud GPUs.",
         "Authentic historical Phase 7 Step 2650 checkpoint is not present in this repository (never fabricated).",
       ],
       memory_estimates_4k_ctx: raw?.memory_estimates_4k_ctx || {},
@@ -555,17 +612,19 @@ async function startServer() {
       frontier_models_dev_trained: devTracks,
       frontier_models_trained: prodTracks,
       historical_phase7_step2650_present: false,
-      provider: neuralOnDisk ? "brainstine-local-neural-plus-kb" : "brainstine-internal-knowledge-engine",
+      project_name: "LIGHTNING",
+      legacy_project_name: "Brainstine Model Lab",
+      provider: neuralOnDisk ? "lightning-local-neural-plus-kb" : "lightning-internal-knowledge-engine",
       parameter_count: 5853184,
       v2_scale_parameter_count: 99306240,
       vocab_size: 4096,
       v2_vocab_size: 16384,
       checkpoint: activeCheckpointPath,
-      architecture: "V1 (5.85M pre-norm MHA/GELU) + V2 (99.31M GQA/SwiGLU/RoPE/RMSNorm)",
+      architecture: "V1 (5.85M / 20.03M MHA/GELU) + V2 (5.77M / 20.05M / 99.31M / 150.09M GQA/SwiGLU/RoPE/RMSNorm)",
       note: neuralOnDisk && kbReady
-        ? `Live neural checkpoints online (${neuralSlots.join(", ")}) alongside verified local SQLite FTS5/BM25 + TF-IDF KB (${kbDocCount} docs). Dev multimodal tracks: ${devTracks}/8 partially trained; production 2B-10B tracks: ${prodTracks}/8.`
+        ? `LIGHTNING live neural checkpoints online (${neuralSlots.join(", ")}) alongside verified local SQLite FTS5/BM25 + TF-IDF KB (${kbDocCount} docs). Dev multimodal tracks: ${devTracks}/8 partially trained; production 2B-10B tracks: ${prodTracks}/8.`
         : kbReady
-          ? `Serving grounded extractive answers via Brainstine's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine (${kbDocCount} documents).`
+          ? `Serving grounded extractive answers via LIGHTNING's local SQLite FTS5/BM25 + TF-IDF Knowledge Engine (${kbDocCount} documents).`
           : "No .pt neural checkpoint loaded and Knowledge DB is missing or empty.",
     });
   });
@@ -573,6 +632,89 @@ async function startServer() {
   app.get("/api/models/registry", async (_req, res) => {
     const liveStatus = await getLiveRuntimeStatus(false);
     res.json(getRegistryPayload(liveStatus));
+  });
+
+  app.get("/api/system/overview", async (req, res) => {
+    const force = req.query.refresh === "1" || req.query.refresh === "true";
+    const liveStatus = await getLiveRuntimeStatus(force);
+    const registry = getRegistryPayload(liveStatus);
+    const corpus = liveStatus?.corpus || {};
+    let kbStats: any = null;
+    let plantCheck: any = null;
+    try {
+      kbStats = await runKnowledgeCli(["stats"]);
+    } catch {
+      kbStats = null;
+    }
+    if (Number(kbStats?.document_count ?? 0) > 0) {
+      try {
+        const pr = await runKnowledgeCli(["ask", "--question", "What is a plant?"]);
+        plantCheck = {
+          query: "What is a plant?",
+          evidence_status: pr?.evidence_status || "unknown",
+          top_title: pr?.retrieved_evidence?.[0]?.title || null,
+          source_name: pr?.sources?.[0]?.source_name || null,
+          license: pr?.sources?.[0]?.license || null,
+          passed: pr?.evidence_status === "sufficient" && pr?.retrieved_evidence?.[0]?.title === "Plant",
+        };
+      } catch {
+        plantCheck = { query: "What is a plant?", evidence_status: "error", passed: false };
+      }
+    }
+    const variants = corpus?.variants || {};
+    const v3_15k = variants?.v3_15k || {};
+    const v2_30k = variants?.v2_30k || {};
+    const kbReady = Number(kbStats?.document_count ?? 0) > 0 && kbStats?.fts_in_sync !== false;
+    const shardsReady = Boolean(v3_15k?.materialized && v2_30k?.materialized);
+    const targetsMet = (Number(v3_15k?.train_tokens ?? 0) >= 120000000) && (Number(v2_30k?.train_tokens ?? 0) >= 100000000);
+    const ckptsAvailable = Array.isArray(liveStatus?.neural_checkpoints_available) ? liveStatus.neural_checkpoints_available.length : 0;
+    const cpuValOk = Boolean(liveStatus?.training_audit?.all_cpu_validations_passed);
+
+    res.json({
+      schema_version: "lightning_system_overview_v1",
+      project_name: "LIGHTNING",
+      generated_at_utc: new Date().toISOString(),
+      model_registry: {
+        approved_language_models: Object.values(registry.expanded_models || {}),
+        t4_candidates: registry.t4_candidates || [],
+        frontier_8_models: registry.frontier_8_models || [],
+        multimodal_8_tracks: registry.multimodal_8_tracks || [],
+        frontier_summary: {
+          total: 8,
+          configured: registry.configured_count ?? 8,
+          training: registry.training_count ?? 0,
+          trained: registry.trained_count ?? 0,
+          evaluated: registry.evaluated_count ?? 0,
+          inference_ready: registry.inference_ready_count ?? 0,
+          production_ready: registry.production_completed_count ?? 0,
+          total_unique_parameters: registry.total_unique_parameters_across_8_models,
+        },
+      },
+      corpus_expansion: corpus,
+      training: {
+        stage: ckptsAvailable > 0 ? "partial_cpu_checkpoint_present" : "pretraining_ready_awaiting_gpu",
+        checkpoints_on_disk: ckptsAvailable,
+        audit: liveStatus?.training_audit || {},
+        host_gpu_available: false,
+        host_torch_available: Boolean(liveStatus?.torch_available),
+        blockers: registry.global_blockers || [],
+      },
+      knowledge_db: {
+        db_path: knowledgeDbPath,
+        stats: kbStats,
+        fts_available: Boolean(kbStats?.fts_in_sync),
+        indexing_status: kbReady ? "indexed_and_synced" : (Number(kbStats?.document_count ?? 0) === 0 ? "empty" : "out_of_sync"),
+        retrieval_test: plantCheck,
+      },
+      system_readiness: [
+        { area: "Corpus (V3-15K 120M / V2-30K 100M)", stage: targetsMet ? "Acquired" : shardsReady ? "Materialized" : "Target", status: targetsMet ? "PASS" : shardsReady ? "PARTIAL" : "BLOCKED", detail: `V3-15K ${(Number(v3_15k?.train_tokens ?? 0) / 1e6).toFixed(2)}M/120M · V2-30K ${(Number(v2_30k?.train_tokens ?? 0) / 1e6).toFixed(2)}M/100M` },
+        { area: "Pretraining Pipelines (Stage A/B)", stage: cpuValOk ? "Evaluated" : "Configured", status: "READY_GPU_PENDING", detail: "Stage A/B code & CPU parity audited; GPU run pending Colab authorization." },
+        { area: "Training & Checkpoints", stage: ckptsAvailable > 0 ? "Trained" : "Configured", status: ckptsAvailable > 0 ? "PARTIAL" : "NO_CHECKPOINTS_ON_DISK", detail: `${ckptsAvailable} local .pt checkpoint(s) materialized on disk.` },
+        { area: "Knowledge Retrieval (FTS5/BM25)", stage: plantCheck?.passed ? "Deployed" : kbReady ? "Materialized" : "Target", status: plantCheck?.passed ? "PASS" : kbReady ? "PARTIAL" : "FAIL", detail: `${kbStats?.document_count ?? 0} docs · ${kbStats?.chunk_count ?? 0} chunks · Plant check: ${plantCheck?.passed ? "PASS" : "FAIL"}` },
+        { area: "Neural Inference", stage: ckptsAvailable > 0 ? "Deployed" : "Configured", status: ckptsAvailable > 0 ? "PARTIAL" : "BLOCKED", detail: liveStatus?.torch_available ? "PyTorch installed." : "PyTorch & .pt checkpoints absent on host." },
+        { area: "Multimodal Frontier (8 models)", stage: "Configured", status: "0/8_PRODUCTION", detail: "8/8 architectures defined; 0/8 trained or production-ready." },
+      ],
+    });
   });
 
   app.get("/api/capabilities/matrix", async (_req, res) => {
@@ -670,12 +812,14 @@ async function startServer() {
 
   app.get("/api/providers", (_req, res) => {
     res.json({
+      project_name: "LIGHTNING",
       providers: [
         {
-          id: "brainstine",
-          name: "Brainstine Local Engine (Knowledge Engine + Neural Spec v0.6.0)",
-          description: "Independently developed architecture specs plus grounded local SQLite Knowledge Engine. Zero external pretrained weights.",
+          id: "lightning",
+          name: "LIGHTNING Local Engine (Knowledge Engine + Neural Suite v0.8.3)",
+          description: "Independently developed LIGHTNING (formerly Brainstine Model Lab) architecture specs plus grounded local SQLite Knowledge Engine. Zero external pretrained weights.",
           is_default: true,
+          aliases: ["brainstine"],
           capabilities: ["chat", "tutor", "summarizer", "quiz", "reasoning"],
         },
         {
@@ -710,8 +854,10 @@ async function startServer() {
     const bestPpl = defaultSlot?.val_loss != null ? Math.exp(Number(defaultSlot.val_loss)).toFixed(2) : "N/A";
 
     res.json({
-      model_name: "Brainstine V1 (5.85M) + V2 (99.31M Scale Target)",
-      version: "0.8.2",
+      project_name: "LIGHTNING",
+      legacy_project_name: "Brainstine Model Lab",
+      model_name: "LIGHTNING V1 (5.85M / 20.03M) + V2 (5.77M / 20.05M / 99.31M / 150.09M)",
+      version: "0.8.3",
       model_loaded: neuralLoaded || pythonServerReady,
       checkpoint_loaded: neuralLoaded || pythonServerReady,
       checkpoint_path: defaultSlot?.checkpoint_path || activeCheckpointPath,
@@ -761,7 +907,7 @@ async function startServer() {
     const {
       prompt,
       system_prompt,
-      provider = "brainstine",
+      provider = "lightning",
       max_new_tokens = 32,
       temperature = 0.7,
       top_p = 0.9,
@@ -780,18 +926,19 @@ async function startServer() {
       }
     }
 
-    if (provider === "brainstine") {
+    if (provider === "lightning" || provider === "brainstine") {
+      const resolvedProvider = provider === "brainstine" ? "brainstine" : "lightning";
       const startedAt = Date.now();
       const taskType = typeof req.body?.task_type === "string" ? req.body.task_type : "chat";
 
       // 0. Explicit truthful refusal for untrained neural-only or multimodal generation/understanding requests
       const untrainedModalities = new Set(["vision", "image_generation", "audio", "video", "cross_modal"]);
       if (untrainedModalities.has(taskType)) {
-        const msg = `Brainstine's independent neural '${taskType}' model is architecturally implemented and upgraded, but not yet trained on real licensed media data with GPU compute (0/7 neural modalities trained). No external AI API fallback was used.`;
+        const msg = `LIGHTNING's independent neural '${taskType}' model is architecturally implemented and upgraded, but not yet trained on real licensed media data with GPU compute. No external AI API fallback was used.`;
         return res.json({
           status: "unavailable",
-          provider: "brainstine",
-          model: "brainstine-capability-router-v1",
+          provider: resolvedProvider,
+          model: "lightning-capability-router-v1",
           response_source: "modality_untrained_unavailable",
           requested_modality: taskType,
           neural_checkpoint_online: false,
@@ -825,7 +972,7 @@ async function startServer() {
           const outText = d.completion || "";
           return res.json({
             status: d.status || "success",
-            provider: "brainstine",
+            provider: "lightning",
             model: d.display_name,
             slot_id: d.slot_id,
             mode: d.mode || "retrieval_assisted_neural",
@@ -854,7 +1001,7 @@ async function startServer() {
         }
         return res.status(503).json({
           status: "unavailable",
-          provider: "brainstine",
+          provider: "lightning",
           response_source: "neural_checkpoint_unavailable",
           error: ragRes.data?.error || "Retrieval-assisted neural generation unavailable.",
           external_ai_apis_used: false,
@@ -876,7 +1023,7 @@ async function startServer() {
           const outText = d.completion || "";
           return res.json({
             status: d.status || "success",
-            provider: "brainstine",
+            provider: "lightning",
             model: d.display_name,
             slot_id: d.slot_id,
             checkpoint_path: d.checkpoint_path,
@@ -902,7 +1049,7 @@ async function startServer() {
         if (!pythonServerReady) {
           return res.status(503).json({
             status: "unavailable",
-            provider: "brainstine",
+            provider: "lightning",
             model: "brainstine-capability-router-v1",
             response_source: "modality_untrained_unavailable",
             neural_checkpoint_online: false,
@@ -911,8 +1058,8 @@ async function startServer() {
             original_query: prompt.trim(),
             normalized_query: prompt.trim(),
             latency_ms: Date.now() - startedAt,
-            error: genRes.data?.error || "No trained Brainstine neural .pt checkpoint available for the requested slot.",
-            text: genRes.data?.error || "No trained Brainstine neural .pt checkpoint available for the requested slot.",
+            error: genRes.data?.error || "No trained LIGHTNING neural .pt checkpoint available for the requested slot.",
+            text: genRes.data?.error || "No trained LIGHTNING neural .pt checkpoint available for the requested slot.",
           });
         }
         const pyResp = await fetchPythonServer("/v1/generate", {
@@ -931,7 +1078,7 @@ async function startServer() {
           const pyData = await pyResp.json();
           return res.json({
             status: "success",
-            provider: "brainstine",
+            provider: "lightning",
             model: "brainstine-decoder-transformer-v0.6.0",
             response_source: "neural_language_model",
             checkpoint_path: activeCheckpointPath,
@@ -951,7 +1098,7 @@ async function startServer() {
           const intel = await runIntelligenceCli(taskType, prompt.trim());
           return res.json({
             status: "success",
-            provider: "brainstine",
+            provider: "lightning",
             model: "brainstine-local-intelligence-v2.0",
             response_source: "retrieval_grounded",
             checkpoint_path: activeCheckpointPath,
@@ -991,10 +1138,10 @@ async function startServer() {
 
         return res.json({
           status: "success",
-          provider: "brainstine",
+          provider: "lightning",
           model: pythonServerReady
-            ? "brainstine-hybrid-knowledge-plus-checkpoint"
-            : "brainstine-knowledge-engine-v2.0",
+            ? "lightning-hybrid-knowledge-plus-checkpoint"
+            : "lightning-knowledge-engine-v2.0",
           response_source: responseSource,
           checkpoint_path: pythonServerReady ? activeCheckpointPath : null,
           neural_checkpoint_online: pythonServerReady,
@@ -1016,8 +1163,8 @@ async function startServer() {
       } catch (err: any) {
         return res.status(500).json({
           status: "error",
-          provider: "brainstine",
-          error: `Local Brainstine engine error: ${err.message}`,
+          provider: "lightning",
+          error: `Local LIGHTNING engine error: ${err.message}`,
         });
       }
     }
@@ -1026,7 +1173,7 @@ async function startServer() {
     return res.status(400).json({
       status: "error",
       provider: provider,
-      error: `Unsupported provider ${provider}. Select 'brainstine' for the independent Brainstine engine.`,
+      error: `Unsupported provider ${provider}. Select 'lightning' (or legacy alias 'brainstine') for the independent LIGHTNING engine.`,
     });
   });
 
@@ -1809,7 +1956,7 @@ async function startServer() {
   app.use(vite.middlewares);
 
   app.listen(port, host, () => {
-    console.log(`Brainstine Model Lab server running at http://${host}:${port}`);
+    console.log(`LIGHTNING server running at http://${host}:${port}`);
   });
 }
 

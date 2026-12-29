@@ -27,10 +27,10 @@ def _code(text: str) -> dict:
 def build_notebook() -> dict:
     cells = [
         _md(
-            "# Brainstine Model Lab — Phase 8.3 Sustained V2-100M Training (Colab)\n"
+            "# LIGHTNING — Phase 8.3 Sustained V2-100M Training (Colab)\n"
             "\n"
-            "Clean, reproducible 15-section workflow for **Brainstine V2 (`99,306,240` parameters, "
-            "12L / 768d / 8Q-4KV GQA / 2368ff SwiGLU / RMSNorm / RoPE / 16,384 vocab / 2,048 ctx)**.\n"
+            "Clean, reproducible workflow for **LIGHTNING V2 (`99,306,240` parameters, "
+            "12L / 768d / 8Q-4KV GQA / 2368ff SwiGLU / RMSNorm / RoPE / 16,384 vocab / 2,048 ctx)** (formerly Brainstine Model Lab).\n"
             "\n"
             "- **Zero external/commercial LLM APIs.**\n"
             "- **Strict GPU preflight** (no silent CPU fallback for 99.31M training).\n"

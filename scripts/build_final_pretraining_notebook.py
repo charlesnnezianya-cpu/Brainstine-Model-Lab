@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build reproducible Google Colab notebook: notebooks/brainstine_final_pretraining.ipynb.
 
-Covers GPU/VRAM/CUDA detection, Google Drive mount (/content/drive/MyDrive/BrainstineLM/),
-GitHub synchronization (charlesnnezianya-cpu/Brainstine-Model-Lab), dependency setup,
+Covers GPU/VRAM/CUDA detection, Google Drive mount (/content/drive/MyDrive/LIGHTNING/ with legacy
+BrainstineLM fallback detection), repository synchronization, dependency setup,
 config/model/tokenizer/dataset verification, exact parameter audit, leakage checks,
 GPU memory preflight, adaptive batch sizing & OOM guard, Stage A & Stage B pretraining,
-checkpoint saving/resume recovery (never silent fresh restart), independent capability
-evaluation, and zero paid APIs or third-party pretrained weights.
+checkpoint saving/resume recovery (never silent fresh restart), capability evaluation,
+and zero paid APIs or third-party pretrained weights.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def _code(text: str, cell_id: str | None = None) -> dict:
 
 
 CELL_0_DIAGNOSTIC = (
-    "# BRAINSTINE MODEL LAB — COLAB ENVIRONMENT & CORPUS DIAGNOSTIC\n"
+    "# LIGHTNING (formerly Brainstine Model Lab) — COLAB ENVIRONMENT & CORPUS DIAGNOSTIC\n"
     "# Read-only: does not modify datasets, shards, checkpoints or Drive files.\n"
     "\n"
     "from pathlib import Path\n"
@@ -46,10 +46,11 @@ CELL_0_DIAGNOSTIC = (
     "import torch\n"
     "\n"
     "ROOT = Path(\"/content\")\n"
-    "DRIVE = Path(\"/content/drive/MyDrive/BrainstineLM\")\n"
+    "DRIVE = Path(\"/content/drive/MyDrive/LIGHTNING\")\n"
+    "LEGACY_DRIVE = Path(\"/content/drive/MyDrive/BrainstineLM\")\n"
     "\n"
     "print(\"=\" * 65)\n"
-    "print(\"BRAINSTINE COLAB DIAGNOSTIC\")\n"
+    "print(\"LIGHTNING — BRAINSTINE COLAB DIAGNOSTIC\")\n"
     "print(\"=\" * 65)\n"
     "\n"
     "# 1. GPU\n"
@@ -66,10 +67,13 @@ CELL_0_DIAGNOSTIC = (
     "# 2. Drive\n"
     "print(\"\\n[2] GOOGLE DRIVE\")\n"
     "print(\"Drive mounted:\", Path(\"/content/drive/MyDrive\").exists())\n"
-    "print(\"Brainstine Drive folder:\", DRIVE.exists())\n"
+    "print(\"LIGHTNING Drive folder:\", DRIVE.exists())\n"
+    "print(\"Legacy BrainstineLM Drive folder:\", LEGACY_DRIVE.exists())\n"
     "\n"
     "if DRIVE.exists():\n"
-    "    print(\"Drive contents:\", sorted(p.name for p in DRIVE.iterdir()))\n"
+    "    print(\"LIGHTNING contents:\", sorted(p.name for p in DRIVE.iterdir()))\n"
+    "if LEGACY_DRIVE.exists():\n"
+    "    print(\"Legacy contents:\", sorted(p.name for p in LEGACY_DRIVE.iterdir()))\n"
     "\n"
     "# 3. Existing source datasets\n"
     "print(\"\\n[3] SOURCE DATASETS\")\n"
@@ -94,6 +98,8 @@ CELL_0_DIAGNOSTIC = (
     "tokenizer_files = [\n"
     "    \"data/phase8_3/tokenizers/tokenizer_v3_15k.json\",\n"
     "    \"data/phase8_3/tokenizers/tokenizer_v2_30k.json\",\n"
+    "    \"data/corpus_phase10/tokenizer_v3.json\",\n"
+    "    \"data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json\",\n"
     "]\n"
     "\n"
     "for name in tokenizer_files:\n"
@@ -155,16 +161,15 @@ CELL_0_DIAGNOSTIC = (
 def build_notebook() -> dict:
     cells = [
         _md(
-            "# Brainstine AI — Final Consolidated Corpus Expansion (120M / 100M) & Pretraining (Google Colab)\n"
+            "# LIGHTNING — Corpus Expansion (120M / 100M) & Neural Pretraining (Google Colab)\n"
             "\n"
-            "Standalone, open-source corpus recovery and pretraining workflow for **Brainstine Model Lab** (`https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab`).\n"
+            "Standalone, open-source corpus recovery and pretraining workflow for **LIGHTNING** (formerly Brainstine Model Lab).\n"
             "\n"
             "- **Zero external/commercial LLM APIs** (no ChatGPT, Gemini, Groq, or third-party `from_pretrained` weights).\n"
             "- **Immediate Unique Training Corpus Targets:** **V3-15K `>= 120,000,000`** tokens | **V2-30K `>= 100,000,000`** tokens (1B and 50B+ remain separate long-term goals).\n"
-            "- **Preserves historical V1 (`5.85M`), V2-Comparable (`5.77M`), and V2-100M (`99.31M`) baselines untouched.**\n"
-            "- **Supports Expanded Models:** `brainstine_v1_20m` (`20,025,376` params, `V3-15K`), "
-            "`brainstine_v2_comparable_20m` (`20,050,240` params, `V2-30K`), and `brainstine_v2_150m` (`150,093,440` params, `V2-30K`).\n"
-            "- **Google Drive Persistence (`/content/drive/MyDrive/BrainstineLM/`)**: Crash-safe batch resume, post-copy SHA-256 verification, and strict optimizer/scheduler/RNG resume guards.\n"
+            "- **Supports All 6 Model Configs:** `lightning_v1_starter` (`5,853,184`), `lightning_v2_comparable_starter` (`5,770,496`), `lightning_v2_100m` (`99,306,240`), "
+            "`brainstine_v1_20m` (`20,025,376`), `brainstine_v2_comparable_20m` (`20,050,240`), and `brainstine_v2_150m` (`150,093,440`).\n"
+            "- **Google Drive Persistence (`/content/drive/MyDrive/LIGHTNING/`, with legacy `BrainstineLM` fallback check)**: Crash-safe batch resume, post-copy SHA-256 verification, and strict optimizer/scheduler/RNG resume guards.\n"
         ),
         _code(CELL_0_DIAGNOSTIC, cell_id="r6y2M_SS6wU_"),
         _code(
@@ -183,13 +188,14 @@ def build_notebook() -> dict:
             "    VRAM_GIB = props.total_memory / (1024 ** 3)\n"
             "    print(f'CUDA GPU detected: {GPU_NAME} | VRAM: {VRAM_GIB:.2f} GiB | BF16 supported: {torch.cuda.is_bf16_supported()}')\n"
             "else:\n"
-            "    print('WARNING: No CUDA GPU detected. Corpus acquisition, shard rebuilding, and CPU smoke checks can run; full 20M/150M pretraining requires a GPU runtime.')\n"
+            "    print('WARNING: No CUDA GPU detected. Corpus acquisition, shard rebuilding, and CPU smoke checks can run; full 20M/100M/150M pretraining requires a GPU runtime.')\n"
         ),
         _code(
-            "# Cell 2: Google Drive Mounting (/content/drive/MyDrive/BrainstineLM/) & Recovery Audit\n"
+            "# Cell 2: Google Drive Mounting (/content/drive/MyDrive/LIGHTNING/) & Legacy Recovery Audit\n"
             "from pathlib import Path\n"
             "\n"
-            "DRIVE_ROOT = Path('/content/drive/MyDrive/BrainstineLM')\n"
+            "DRIVE_ROOT = Path('/content/drive/MyDrive/LIGHTNING')\n"
+            "LEGACY_DRIVE_ROOT = Path('/content/drive/MyDrive/BrainstineLM')\n"
             "if Path('/content').exists():\n"
             "    try:\n"
             "        from google.colab import drive  # type: ignore\n"
@@ -201,42 +207,51 @@ def build_notebook() -> dict:
             "DRIVE_AVAILABLE = Path('/content/drive/MyDrive').is_dir()\n"
             "if DRIVE_AVAILABLE:\n"
             "    DRIVE_ROOT.mkdir(parents=True, exist_ok=True)\n"
-            "    phase1_dir = DRIVE_ROOT / 'Phase1'\n"
-            "    print('Drive root ready:', DRIVE_ROOT)\n"
+            "    phase1_dir = LEGACY_DRIVE_ROOT / 'Phase1'\n"
+            "    print('LIGHTNING Drive root ready:', DRIVE_ROOT)\n"
+            "    print('Legacy BrainstineLM dir present:', LEGACY_DRIVE_ROOT.is_dir())\n"
             "    print('Authentic Phase1 checkpoint dir present:', phase1_dir.is_dir())\n"
             "    if phase1_dir.is_dir():\n"
             "        print('Phase1 files:', [p.name for p in sorted(phase1_dir.iterdir())[:20]])\n"
             "else:\n"
-            "    print('Google Drive not mounted; falling back to local ./drive_backup/BrainstineLM for dry-run safety.')\n"
-            "    DRIVE_ROOT = Path('drive_backup/BrainstineLM')\n"
+            "    print('Google Drive not mounted; falling back to local ./drive_backup/LIGHTNING for dry-run safety.')\n"
+            "    DRIVE_ROOT = Path('drive_backup/LIGHTNING')\n"
             "    DRIVE_ROOT.mkdir(parents=True, exist_ok=True)\n"
         ),
         _code(
-            "# Cell 3: GitHub Synchronization & Open-Source Dependency Setup (Zero Paid APIs)\n"
+            "# Cell 3: Repository Synchronization & Open-Source Dependency Setup (Zero Paid APIs)\n"
             "import subprocess\n"
             "\n"
-            "REPO_URL = 'https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab.git'\n"
+            "REPO_URL = os.environ.get('LIGHTNING_REPO_URL', 'https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab.git')\n"
             "if not Path('brainstine').is_dir():\n"
-            "    if not Path('Brainstine-Model-Lab').is_dir():\n"
-            "        subprocess.check_call(['git', 'clone', REPO_URL, 'Brainstine-Model-Lab'])\n"
+            "    if not Path('LIGHTNING').is_dir() and not Path('Brainstine-Model-Lab').is_dir():\n"
+            "        subprocess.check_call(['git', 'clone', REPO_URL, 'LIGHTNING'])\n"
+            "        os.chdir('LIGHTNING')\n"
+            "    elif Path('LIGHTNING').is_dir():\n"
+            "        subprocess.check_call(['git', '-C', 'LIGHTNING', 'pull', '--ff-only'])\n"
+            "        os.chdir('LIGHTNING')\n"
             "    else:\n"
             "        subprocess.check_call(['git', '-C', 'Brainstine-Model-Lab', 'pull', '--ff-only'])\n"
-            "    os.chdir('Brainstine-Model-Lab')\n"
+            "        os.chdir('Brainstine-Model-Lab')\n"
             "else:\n"
             "    print('Using existing workspace:', os.getcwd())\n"
             "\n"
             "subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'numpy', 'pillow', 'pytest'])\n"
             "if os.getcwd() not in sys.path:\n"
             "    sys.path.insert(0, os.getcwd())\n"
-            "print('Synced repository commit:', subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], text=True).strip())\n"
+            "if Path('.git').exists():\n"
+            "    print('Synced repository commit:', subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], text=True).strip())\n"
         ),
         _code(
             "# Cell 4: Select Target Model Config, Safety Gates & Corpus Expansion Settings\n"
-            "SELECTED_MODEL_CONFIG = os.environ.get('BRAINSTINE_MODEL_CONFIG', 'configs/brainstine_v2_comparable_20m.json')\n"
-            "# Options:\n"
-            "#   'configs/brainstine_v1_20m.json'             (20,025,376 params, V3-15K -> 120M immediate target)\n"
-            "#   'configs/brainstine_v2_comparable_20m.json'  (20,050,240 params, V2-30K -> 100M immediate target)\n"
-            "#   'configs/brainstine_v2_150m.json'            (150,093,440 params, V2-30K -> 100M immediate target)\n"
+            "SELECTED_MODEL_CONFIG = os.environ.get('LIGHTNING_MODEL_CONFIG', os.environ.get('BRAINSTINE_MODEL_CONFIG', 'configs/brainstine_v2_comparable_20m.json'))\n"
+            "# Options (all 6 LIGHTNING architectures):\n"
+            "#   'configs/lightning_v1_starter.json'            (  5,853,184 params, V3-4K)\n"
+            "#   'configs/lightning_v2_comparable_starter.json' (  5,770,496 params, V3-4K)\n"
+            "#   'configs/lightning_v2_100m.json'               ( 99,306,240 params, V2-16K)\n"
+            "#   'configs/brainstine_v1_20m.json'               ( 20,025,376 params, V3-15K -> 120M immediate target)\n"
+            "#   'configs/brainstine_v2_comparable_20m.json'    ( 20,050,240 params, V2-30K -> 100M immediate target)\n"
+            "#   'configs/brainstine_v2_150m.json'              (150,093,440 params, V2-30K -> 100M immediate target)\n"
             "STAGE_A_RUN_MODE = 'auto'  # 'auto' resumes if latest Drive/local checkpoint exists, never silently discards\n"
             "RUN_LONG_TRAINING = False  # Safety Gate: MUST be set True explicitly to authorize Stage A/B training!\n"
             "ALLOW_REDUCED_CORPUS = False  # Safety Gate: MUST be set True explicitly for <120M V3-15K / <100M V2-30K experiments!\n"
@@ -250,12 +265,13 @@ def build_notebook() -> dict:
             "import json\n"
             "model_spec = json.loads(Path(SELECTED_MODEL_CONFIG).read_text(encoding='utf-8'))\n"
             "MODEL_ID = model_spec['model_id']\n"
+            "IMMEDIATE_TARGET = model_spec.get('corpus_targets', {}).get('immediate_train_tokens_target', model_spec.get('immediate_train_tokens_target'))\n"
             "STAGE_A_DIR = DRIVE_ROOT / 'final_checkpoints' / MODEL_ID / 'stage_a'\n"
             "STAGE_B_DIR = DRIVE_ROOT / 'final_checkpoints' / MODEL_ID / 'stage_b'\n"
             "STAGE_A_DIR.mkdir(parents=True, exist_ok=True)\n"
             "STAGE_B_DIR.mkdir(parents=True, exist_ok=True)\n"
-            "print('Selected:', model_spec['display_name'], '| exact_params:', model_spec['exact_parameters'])\n"
-            "print('Tokenizer:', model_spec['tokenizer_path'], '| Immediate Target Tokens:', model_spec.get('immediate_train_tokens_target'))\n"
+            "print('Project:', model_spec.get('project', 'LIGHTNING'), '| Selected:', model_spec['display_name'], '| exact_params:', model_spec['exact_parameters'])\n"
+            "print('Tokenizer:', model_spec['tokenizer_path'], '| Immediate Target Tokens:', IMMEDIATE_TARGET)\n"
         ),
         _code(
             "# Cell 5: Verify Parameter Counts, Tokenizer Hashes, Existing Corpus Accounting & Baseline Integrity\n"

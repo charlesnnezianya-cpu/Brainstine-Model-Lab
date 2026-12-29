@@ -329,7 +329,8 @@ def _audit_tokenizer(name: str, kind: str, tok_path: Path, shards_dir: Path, imm
             "all_shard_token_ids_in_range": False,
             "all_shard_manifests_match": False,
         }
-    if kind == "v4":
+    payload = json.loads(tok_path.read_text(encoding="utf-8"))
+    if kind == "v4" or payload.get("format_version") == 4 or payload.get("tokenizer_class") == "BrainstineTokenizerV4":
         tok = BrainstineTokenizerV4.load(tok_path)
     else:
         tok = BrainstineTokenizer.load(tok_path)

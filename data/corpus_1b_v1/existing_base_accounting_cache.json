@@ -1,0 +1,35 @@
+{
+  "schema_version": "brainstine_existing_base_accounting_v1",
+  "computed_at_utc": "2026-12-29T15:16:47.325452+00:00",
+  "signature_sha256": "f7980715d7b39aefc1a394c2702ef36ca04c2fed32e3a10f06d9116af5b84de3",
+  "excludes_wikimedia_stream": true,
+  "eos_rule": "exactly_one_eos_per_document_no_double_eos",
+  "splits": {
+    "train": {
+      "unique_docs": 5833,
+      "eos_boundary_tokens": 5833,
+      "v3_15k_total_tokens": 23607047,
+      "v3_15k_content_tokens_excl_eos": 23601214,
+      "v2_30k_total_tokens": 14063029,
+      "v2_30k_content_tokens_excl_eos": 14057196
+    },
+    "val": {
+      "unique_docs": 199,
+      "eos_boundary_tokens": 199,
+      "v3_15k_total_tokens": 509554,
+      "v3_15k_content_tokens_excl_eos": 509355,
+      "v2_30k_total_tokens": 293954,
+      "v2_30k_content_tokens_excl_eos": 293755
+    },
+    "test": {
+      "unique_docs": 263,
+      "eos_boundary_tokens": 263,
+      "v3_15k_total_tokens": 738473,
+      "v3_15k_content_tokens_excl_eos": 738210,
+      "v2_30k_total_tokens": 431554,
+      "v2_30k_content_tokens_excl_eos": 431291
+    }
+  },
+  "v3_15k_vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
+  "v2_30k_vocab_sha256": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5"
+}

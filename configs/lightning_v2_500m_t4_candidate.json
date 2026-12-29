@@ -1,0 +1,101 @@
+{
+  "project": "LIGHTNING",
+  "legacy_project": "Brainstine Model Lab",
+  "model_id": "lightning_v2_500m_t4_candidate",
+  "display_name": "LIGHTNING V2-500M T4 Max Candidate (520.16M)",
+  "approval_status": "candidate_architecture_defined",
+  "approved_for_sustained_training": false,
+  "trained": false,
+  "model_family": "v2",
+  "architecture_class": "BrainstineLMv2",
+  "preserves_baseline": "Does not modify any of the 6 preserved approved models or tokenizers; reuses BrainstineLMv2 + V2-30K unchanged.",
+  "target_parameters": 500000000,
+  "exact_parameters": 520162560,
+  "tensor_count": 255,
+  "architecture_config": {
+    "architecture_version": "lightning_v2_500m_t4_candidate",
+    "vocab_size": 30000,
+    "context_length": 2048,
+    "d_model": 1280,
+    "n_layers": 28,
+    "n_heads": 20,
+    "n_kv_heads": 4,
+    "d_ff": 3456,
+    "ffn_type": "swiglu",
+    "dropout": 0.0,
+    "bias": false,
+    "tie_weights": true,
+    "norm_eps": 1e-6,
+    "rope_theta": 10000.0,
+    "pad_token_id": 0,
+    "bos_token_id": 2,
+    "eos_token_id": 3,
+    "init_std": 0.02,
+    "gradient_checkpointing": true,
+    "use_sdpa": true
+  },
+  "component_breakdown": {
+    "token_embeddings": 38400000,
+    "positional_embeddings": 0,
+    "per_block_params": 17205760,
+    "all_transformer_blocks": 481761280,
+    "final_norm": 1280,
+    "lm_head_untied": 0,
+    "non_embedding_params": 481762560
+  },
+  "tokenizer_id": "tokenizer_v2_30k",
+  "tokenizer_config_path": "configs/tokenizer_v2_30k.json",
+  "tokenizer_path": "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
+  "shards_dir": "data/phase8_3/shards_v2_30k",
+  "corpus_targets": {
+    "immediate_train_tokens_target": 100000000,
+    "long_term_scale_tokens_target": 50000000000
+  },
+  "t4_memory_estimate_gib": {
+    "seq_len_1024_bs1_mp_grad_ckpt": {
+      "weights_gib": 0.969,
+      "grads_gib": 0.969,
+      "adamw_optimizer_gib": 5.813,
+      "logits_ce_gib": 0.229,
+      "activations_gib": 0.075,
+      "cuda_overhead_gib": 0.65,
+      "total_estimated_gib": 8.705,
+      "fits_t4_14_56gib": true
+    },
+    "seq_len_2048_bs1_mp_grad_ckpt": {
+      "weights_gib": 0.969,
+      "grads_gib": 0.969,
+      "adamw_optimizer_gib": 5.813,
+      "logits_ce_gib": 0.458,
+      "activations_gib": 0.15,
+      "cuda_overhead_gib": 0.65,
+      "total_estimated_gib": 9.009,
+      "fits_t4_14_56gib": true
+    },
+    "single_fp32_adamw_checkpoint_gib": 5.813
+  },
+  "training_config": {
+    "seq_len": 1024,
+    "batch_size": 1,
+    "grad_accum_steps": 32,
+    "effective_batch_tokens": 32768,
+    "learning_rate": 0.0002,
+    "min_learning_rate": 0.00002,
+    "weight_decay": 0.1,
+    "max_grad_norm": 1.0,
+    "warmup_steps": 300,
+    "max_steps": 8000,
+    "stage_b_additional_steps": 4000,
+    "stage_b_learning_rate": 0.00006,
+    "eval_interval": 100,
+    "checkpoint_interval": 250,
+    "mixed_precision": "auto",
+    "gradient_checkpointing": true
+  },
+  "hardware_profiles": {
+    "colab_t4_15gb": {"seq_len": 1024, "batch_size": 1, "grad_accum_steps": 32, "mixed_precision": "fp16", "gradient_checkpointing": true},
+    "colab_l4_24gb": {"seq_len": 2048, "batch_size": 1, "grad_accum_steps": 32, "mixed_precision": "bf16", "gradient_checkpointing": true},
+    "colab_a100_40gb": {"seq_len": 2048, "batch_size": 2, "grad_accum_steps": 16, "mixed_precision": "bf16", "gradient_checkpointing": true}
+  },
+  "compatibility_notes": "Practical upper bound for single Colab Tesla T4 (14.56 GiB VRAM) with FP16/BF16 mixed precision + FP32 AdamW + gradient checkpointing + micro-batch 1. 700M+ configs (~11.4+ GiB before allocator fragmentation) should use L4 24 GiB / A100 40 GiB or 8-bit AdamW/DeepSpeed CPU offload. Requires >= 10B tokens for Chinchilla-optimal training."
+}

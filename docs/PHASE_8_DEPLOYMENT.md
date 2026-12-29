@@ -1,4 +1,4 @@
-# Brainstine Model Lab — Phase 8: Model Deployment & Inference Runtime
+# LIGHTNING (formerly Brainstine Model Lab) — Phase 8: Model Deployment & Inference Runtime
 
 **Authoritative Model Architecture:** `BrainstineLM` — independent decoder-only causal Transformer (`Pre-Norm LayerNorm + Learned/Sinusoidal Positional Embeddings + Multi-Head Causal Self-Attention + GELU FFN + Weight-Tied LM Head`), trained strictly from randomly initialized weights. Zero external pretrained weights, zero external model APIs, zero paid APIs.
 

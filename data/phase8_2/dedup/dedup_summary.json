@@ -392,11 +392,11 @@
     }
   ],
   "dedup_stats": {
-    "normalized_duplicate": 1213,
-    "exact_duplicate": 3852,
+    "normalized_duplicate": 836,
+    "exact_duplicate": 3051,
     "too_short": 24,
-    "prevented_train_leakage_near": 66,
-    "near_duplicate_simhash": 914
+    "prevented_train_leakage_near": 42,
+    "near_duplicate_simhash": 371
   },
   "license_counts": {
     "Public Domain": 1194,
@@ -414,12 +414,12 @@
     "leakage_detected": false
   },
   "split_doc_counts": {
-    "train": 23799,
+    "train": 5833,
     "val": 199,
     "test": 263
   },
   "split_char_counts": {
-    "train": 187987254,
+    "train": 60592376,
     "val": 1357179,
     "test": 1847828
   },
@@ -530,8 +530,8 @@
       "effective_context_gain_multiplier": 1.867
     }
   },
-  "updated_at_utc": "2026-12-26T23:03:42.754265+00:00",
-  "rebuilt_by": "dedup_step",
-  "prior_recorded_max_train_docs": 7517,
-  "allow_smaller_corpus_used": false
+  "updated_at_utc": "2026-12-29T16:03:52.047543+00:00",
+  "rebuilt_by": "scripts/bootstrap_local_runtime.py",
+  "prior_recorded_max_train_docs": 27915,
+  "allow_smaller_corpus_used": true
 }

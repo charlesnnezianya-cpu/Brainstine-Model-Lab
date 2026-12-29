@@ -46,27 +46,29 @@ interface Provider {
 export default function App() {
   const [activeTab, setActiveTab] = useState<"chat" | "tutor" | "summarizer" | "quiz" | "inspector">("chat");
   const [providers, setProviders] = useState<Provider[]>([]);
-  const [selectedProvider, setSelectedProvider] = useState<string>("brainstine");
+  const [selectedProvider, setSelectedProvider] = useState<string>("lightning");
   const [healthStatus, setHealthStatus] = useState<{ status: string; version: string } | null>(null);
   const [readiness, setReadiness] = useState<any>(null);
   const [modelInfo, setModelInfo] = useState<any>(null);
 
   const [registryInfo, setRegistryInfo] = useState<any>(null);
   const [capabilityMatrix, setCapabilityMatrix] = useState<any>(null);
+  const [systemOverview, setSystemOverview] = useState<any>(null);
+  const [refreshingStatus, setRefreshingStatus] = useState(false);
 
   // Chat state
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Welcome to Brainstine Model Lab. Select an inference mode below: Hybrid Neural + KB (retrieval-assisted generation via local Brainstine checkpoint), Neural Only (V2-Comparable or V1 Starter checkpoint), or KB Extractive Only (local SQLite FTS5/BM25 + TF-IDF). Zero external AI APIs are used by Brainstine.",
-      provider: "brainstine",
+      content: "Welcome to LIGHTNING (formerly Brainstine Model Lab). Select an inference mode below: Hybrid Neural + KB (retrieval-assisted generation via local LIGHTNING checkpoint), Neural Only (V2-Comparable or V1 Starter checkpoint), or KB Extractive Only (local SQLite FTS5/BM25 + TF-IDF). Zero external AI APIs are used by LIGHTNING.",
+      provider: "lightning",
       responseSource: "system_notice",
     },
   ]);
   const [inferenceMode, setInferenceMode] = useState<"kb_extractive" | "hybrid_rag" | "neural_only">("kb_extractive");
   const [modelSlot, setModelSlot] = useState<"v2_comp_step80" | "v1_step80">("v2_comp_step80");
   const [inputPrompt, setInputPrompt] = useState("");
-  const [systemPrompt, setSystemPrompt] = useState("You are Brainstine, an educational and reasoning AI model built from scratch.");
+  const [systemPrompt, setSystemPrompt] = useState("You are LIGHTNING, an independent educational and reasoning AI model built from scratch.");
   const [temperature, setTemperature] = useState(0.8);
   const [topP, setTopP] = useState(0.9);
   const [maxTokens, setMaxTokens] = useState(32);
@@ -110,31 +112,27 @@ export default function App() {
     }
   }
 
-  async function fetchHealth() {
+  async function fetchHealth(force = false) {
+    setRefreshingStatus(true);
     try {
-      const hRes = await fetch("/api/health");
-      const hData = await hRes.json();
-      setHealthStatus(hData);
-
-      const rRes = await fetch("/api/readiness");
-      const rData = await rRes.json();
-      setReadiness(rData);
-
-      const mRes = await fetch("/api/model/info");
-      const mData = await mRes.json();
-      setModelInfo(mData);
-
-      const regRes = await fetch("/api/models/registry");
-      if (regRes.ok) {
-        setRegistryInfo(await regRes.json());
-      }
-
-      const capRes = await fetch("/api/capabilities/matrix");
-      if (capRes.ok) {
-        setCapabilityMatrix(await capRes.json());
-      }
+      const [hRes, rRes, mRes, regRes, capRes, ovRes] = await Promise.all([
+        fetch("/api/health"),
+        fetch("/api/readiness"),
+        fetch("/api/model/info"),
+        fetch("/api/models/registry"),
+        fetch("/api/capabilities/matrix"),
+        fetch(force ? "/api/system/overview?refresh=1" : "/api/system/overview"),
+      ]);
+      if (hRes.ok) setHealthStatus(await hRes.json());
+      if (rRes.ok) setReadiness(await rRes.json());
+      if (mRes.ok) setModelInfo(await mRes.json());
+      if (regRes.ok) setRegistryInfo(await regRes.json());
+      if (capRes.ok) setCapabilityMatrix(await capRes.json());
+      if (ovRes.ok) setSystemOverview(await ovRes.json());
     } catch (err) {
       console.error("Failed to fetch system status:", err);
+    } finally {
+      setRefreshingStatus(false);
     }
   }
 
@@ -200,7 +198,7 @@ export default function App() {
         ...newMessages,
         {
           role: "assistant",
-          content: "Network or server error connecting to Brainstine inference backend.",
+          content: "Network or server error connecting to LIGHTNING inference backend.",
           provider: selectedProvider,
         },
       ]);
@@ -324,10 +322,10 @@ export default function App() {
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h1 className="text-lg font-bold tracking-tight text-white">Brainstine Model Lab</h1>
-              <span className="bg-blue-500/10 text-blue-400 text-xs px-2 py-0.5 rounded-full font-mono border border-blue-500/20">v0.8.2</span>
+              <h1 className="text-lg font-bold tracking-tight text-white">LIGHTNING</h1>
+              <span className="bg-blue-500/10 text-blue-400 text-xs px-2 py-0.5 rounded-full font-mono border border-blue-500/20">v0.8.3</span>
             </div>
-            <p className="text-xs text-slate-400">Independent V1 (5.85M) + V2 (99.31M) Transformer &amp; Multimodal Lab</p>
+            <p className="text-xs text-slate-400">Formerly Brainstine Model Lab · Independent V1 (5.85M–20.03M) + V2 (5.77M–150.09M) Suite</p>
           </div>
         </div>
 
@@ -411,15 +409,15 @@ export default function App() {
             </button>
           </nav>
 
-          <div className="hidden md:block bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs text-slate-400 space-y-2 mt-4">
+          <div className="hidden md:block bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs text-slate-400 space-y-2 mt-4 tabular-nums">
             <div className="flex items-center justify-between gap-2">
-              <span>Runtime Mode</span>
+              <span>Runtime</span>
               <span className={`font-mono ${readiness?.neural_checkpoint_online ? "text-emerald-400" : "text-slate-200"}`}>
                 {readiness?.runtime_mode || (readiness?.model_loaded ? "Neural + KB" : "KB Extractive")}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span>V1 Starter Spec</span>
+              <span>V1 Starter</span>
               <span className="text-slate-200 font-mono">
                 {modelInfo?.architecture_spec?.parameter_count
                   ? `${(modelInfo.architecture_spec.parameter_count / 1e6).toFixed(2)}M`
@@ -427,7 +425,7 @@ export default function App() {
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span>V2 Scale Target</span>
+              <span>V2-100M (exact)</span>
               <span className="text-sky-300 font-mono">
                 {modelInfo?.architecture_spec?.v2_parameter_count
                   ? `${(modelInfo.architecture_spec.v2_parameter_count / 1e6).toFixed(2)}M`
@@ -435,27 +433,32 @@ export default function App() {
               </span>
             </div>
             <div className="flex items-center justify-between">
+              <span>V2-150M (exact)</span>
+              <span className="text-slate-200 font-mono">150.09M</span>
+            </div>
+            <div className="flex items-center justify-between">
               <span>KB Docs</span>
               <span className="text-slate-200 font-mono">
-                {readiness?.knowledge_document_count ?? "—"}
+                {systemOverview?.knowledge_db?.stats?.document_count ?? readiness?.knowledge_document_count ?? "—"}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span>Frontier Models</span>
+              <span>Frontier</span>
               <span className="text-slate-200 font-mono text-right">
-                {registryInfo
-                  ? `${registryInfo.dev_partially_trained_count ?? 0}/8 dev · ${registryInfo.production_completed_count ?? 0}/8 prod`
-                  : readiness
-                    ? `${readiness.frontier_models_dev_trained ?? 0}/8 dev · ${readiness.frontier_models_trained ?? 0}/8 prod`
+                {systemOverview?.model_registry?.frontier_summary
+                  ? `${systemOverview.model_registry.frontier_summary.production_ready}/${systemOverview.model_registry.frontier_summary.total} Prod (${systemOverview.model_registry.frontier_summary.configured}/${systemOverview.model_registry.frontier_summary.total} Cfg)`
+                  : registryInfo
+                    ? `${registryInfo.production_completed_count ?? 0}/8 Prod (${registryInfo.configured_count ?? 8}/8 Cfg)`
                     : "—"}
               </span>
             </div>
             <button
-              onClick={() => fetchHealth()}
-              className="w-full mt-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5"
+              onClick={() => fetchHealth(true)}
+              disabled={refreshingStatus}
+              className="w-full mt-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 hover:text-slate-200 disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
-              <RefreshCw className="w-3 h-3" />
-              <span>Refresh Live Status</span>
+              <RefreshCw className={`w-3 h-3 ${refreshingStatus ? "animate-spin" : ""}`} />
+              <span>{refreshingStatus ? "Refreshing..." : "Refresh Live Status"}</span>
             </button>
           </div>
         </aside>
@@ -479,7 +482,7 @@ export default function App() {
                     </div>
                     {msg.role === "assistant" && (
                       <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-500 px-2 font-mono">
-                        <span>Source: <strong className="text-slate-300">{msg.responseSource || msg.provider || "brainstine"}</strong></span>
+                        <span>Source: <strong className="text-slate-300">{msg.responseSource || msg.provider || "lightning"}</strong></span>
                         {msg.model && <span>Model: <strong className="text-slate-400">{msg.model}</strong></span>}
                         {typeof msg.globalStep === "number" && <span>Step: <strong className="text-slate-400">{msg.globalStep}</strong></span>}
                         {msg.latency && <span>Latency: <strong className="text-slate-400">{msg.latency}ms</strong></span>}
@@ -507,7 +510,7 @@ export default function App() {
                 {loading && (
                   <div className="flex items-center space-x-2 text-slate-400 text-sm py-2">
                     <RefreshCw className="w-4 h-4 animate-spin text-blue-500" />
-                    <span>Brainstine is generating response...</span>
+                    <span>LIGHTNING is generating response...</span>
                   </div>
                 )}
               </div>
@@ -539,7 +542,7 @@ export default function App() {
                     {inferenceMode === "kb_extractive"
                       ? `Extractive lookup over ${readiness?.knowledge_document_count ?? 0} verified KB docs`
                       : inferenceMode === "hybrid_rag"
-                        ? "KB retrieval + real local Brainstine checkpoint"
+                        ? "KB retrieval + real local LIGHTNING checkpoint"
                         : "Raw local checkpoint weights (early-stage CPU run)"}
                   </span>
                 </div>
@@ -548,7 +551,7 @@ export default function App() {
                     type="text"
                     value={inputPrompt}
                     onChange={(e) => setInputPrompt(e.target.value)}
-                    placeholder="Ask Brainstine anything (science, coding, reasoning, explanations)..."
+                    placeholder="Ask LIGHTNING anything (science, coding, reasoning, explanations)..."
                     className="flex-1 bg-slate-950 text-slate-100 placeholder-slate-500 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
@@ -567,7 +570,7 @@ export default function App() {
           {activeTab === "tutor" && (
             <div className="flex-1 p-8 overflow-y-auto max-w-4xl mx-auto w-full">
               <h2 className="text-2xl font-bold text-white mb-2">AI Tutor</h2>
-              <p className="text-slate-400 text-sm mb-6">Interactive educational explanations and step-by-step tutoring powered by Brainstine.</p>
+              <p className="text-slate-400 text-sm mb-6">Interactive educational explanations and step-by-step tutoring powered by LIGHTNING.</p>
               <form onSubmit={handleTutorSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1">Concept or Topic to Learn</label>
@@ -658,161 +661,392 @@ export default function App() {
           )}
 
           {activeTab === "inspector" && (
-            <div className="flex-1 p-8 overflow-y-auto max-w-4xl mx-auto w-full space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold text-white mb-2">Model Inspector & Architecture</h2>
-                <p className="text-slate-400 text-sm">Deep inspection of Brainstine's independent Transformer architecture and training metrics.</p>
+            <div className="flex-1 p-6 md:p-8 overflow-y-auto max-w-6xl mx-auto w-full space-y-6 tabular-nums">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-800 pb-4">
+                <div>
+                  <h2 className="text-xl font-semibold text-white tracking-tight">System &amp; Model Inspector</h2>
+                  <p className="text-slate-400 text-xs mt-1">
+                    Live backend state across model registry, corpus expansion, training audits, knowledge database, and readiness gates. Zero external AI APIs.
+                  </p>
+                </div>
+                <button
+                  onClick={() => fetchHealth(true)}
+                  disabled={refreshingStatus}
+                  className="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${refreshingStatus ? "animate-spin" : ""}`} />
+                  <span>{refreshingStatus ? "Refreshing..." : "Refresh Overview"}</span>
+                </button>
               </div>
 
-              {modelInfo && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-                    <h3 className="text-lg font-semibold text-white flex items-center space-x-2">
-                      <Cpu className="w-5 h-5 text-blue-500" />
-                      <span>Architecture Spec</span>
+              {/* E. System Readiness (Summary Matrix) */}
+              {Array.isArray(systemOverview?.system_readiness) && (
+                <section className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-sky-400" />
+                      <span>E. System Readiness Matrix</span>
                     </h3>
-                    <div className="space-y-2 text-sm text-slate-300">
-                      <div className="flex justify-between border-b border-slate-800 pb-2">
-                        <span className="text-slate-500">Normalization</span>
-                        <span className="font-mono text-white">{modelInfo.architecture_spec.normalization}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-slate-800 pb-2">
-                        <span className="text-slate-500">Attention</span>
-                        <span className="font-mono text-white">{modelInfo.architecture_spec.attention}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-slate-800 pb-2">
-                        <span className="text-slate-500">FFN</span>
-                        <span className="font-mono text-white">{modelInfo.architecture_spec.ffn}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-slate-800 pb-2">
-                        <span className="text-slate-500">Vocabulary Size</span>
-                        <span className="font-mono text-white">{modelInfo.architecture_spec.vocab_size}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Context Length</span>
-                        <span className="font-mono text-white">{modelInfo.architecture_spec.context_length}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-                    <h3 className="text-lg font-semibold text-white flex items-center space-x-2">
-                      <Database className="w-5 h-5 text-emerald-500" />
-                      <span>Training Dataset & Validation</span>
-                    </h3>
-                    <div className="space-y-2 text-sm text-slate-300">
-                      <div className="flex justify-between border-b border-slate-800 pb-2 gap-4">
-                        <span className="text-slate-500">Pretraining Corpus</span>
-                        <span className="text-white text-right">{modelInfo.training_status.pretraining_corpus}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-slate-800 pb-2 gap-4">
-                        <span className="text-slate-500">Runtime / Checkpoint</span>
-                        <span className="text-white text-right">{modelInfo.training_status.instruction_sft}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-slate-800 pb-2 gap-4">
-                        <span className="text-slate-500">Validation Loss</span>
-                        <span className="font-mono text-white text-right">{modelInfo.training_status.best_val_loss}</span>
-                      </div>
-                      <div className="flex justify-between gap-4">
-                        <span className="text-slate-500">Perplexity</span>
-                        <span className="font-mono text-white text-right">{modelInfo.training_status.best_perplexity}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {registryInfo && (
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-lg font-semibold text-white flex items-center space-x-2">
-                      <Layers className="w-5 h-5 text-violet-400" />
-                      <span>All 8 Multimodal &amp; LM Integration Tracks</span>
-                    </h3>
-                    <span className="text-xs font-mono text-slate-400">
-                      {registryInfo.dev_partially_trained_count ?? 0}/8 dev partially trained · {registryInfo.production_completed_count ?? 0}/8 production (2B–10B)
+                    <span className="text-[11px] font-mono text-slate-400">
+                      Target · Configured · Acquired · Materialized · Trained · Evaluated · Deployed
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                    {Object.values(registryInfo.models || {}).map((m: any) => (
-                      <div key={m.model_id} className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="text-slate-100 font-medium">{m.display_name}</div>
-                            <div className="text-slate-500 font-mono">
-                              {m.modality} · {m.operation} · target {(Number(m.total_params || 0) / 1e9 >= 1 ? `${(m.total_params / 1e9).toFixed(2)}B` : `${(m.total_params / 1e6).toFixed(2)}M`)}
-                            </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                        <tr>
+                          <th className="px-4 py-2.5 font-medium">Area</th>
+                          <th className="px-4 py-2.5 font-medium">Lifecycle Stage</th>
+                          <th className="px-4 py-2.5 font-medium">Status</th>
+                          <th className="px-4 py-2.5 font-medium">Live Detail</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/80">
+                        {systemOverview.system_readiness.map((row: any, i: number) => {
+                          const tone =
+                            row.status === "PASS"
+                              ? "text-emerald-400"
+                              : row.status === "FAIL" || row.status === "BLOCKED"
+                                ? "text-amber-300"
+                                : row.status === "READY_GPU_PENDING"
+                                  ? "text-sky-300"
+                                  : "text-slate-300";
+                          return (
+                            <tr key={i} className="hover:bg-slate-800/30">
+                              <td className="px-4 py-2.5 text-slate-100 font-medium whitespace-nowrap">{row.area}</td>
+                              <td className="px-4 py-2.5 font-mono text-slate-300 whitespace-nowrap">{row.stage}</td>
+                              <td className={`px-4 py-2.5 font-mono font-medium whitespace-nowrap ${tone}`}>{row.status}</td>
+                              <td className="px-4 py-2.5 text-slate-400">{row.detail}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              {/* A. Model Registry */}
+              <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-violet-400" />
+                    <span>A. Model Registry</span>
+                  </h3>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    6 preserved LMs · {(systemOverview?.model_registry?.t4_candidates || []).length} T4 candidates ·{" "}
+                    {systemOverview?.model_registry?.frontier_summary?.production_ready ?? registryInfo?.production_completed_count ?? 0}/8 frontier prod (
+                    {systemOverview?.model_registry?.frontier_summary?.configured ?? registryInfo?.configured_count ?? 8}/8 configured)
+                  </span>
+                </div>
+
+                {/* 6 Approved Language Models */}
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-slate-300">Approved Preserved Language Models (Exact Parameter Counts)</div>
+                  <div className="overflow-x-auto border border-slate-800 rounded-lg">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                        <tr>
+                          <th className="px-3 py-2 font-medium">Model</th>
+                          <th className="px-3 py-2 font-medium text-right">Exact Params</th>
+                          <th className="px-3 py-2 font-medium">Tokenizer / Ctx</th>
+                          <th className="px-3 py-2 font-medium">Lifecycle (Cfg/Trn/Evl/Inf/Prod)</th>
+                          <th className="px-3 py-2 font-medium">Blocker</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/80">
+                        {(systemOverview?.model_registry?.approved_language_models || Object.values(registryInfo?.expanded_models || {})).map((em: any) => (
+                          <tr key={em.model_id} className="hover:bg-slate-800/30">
+                            <td className="px-3 py-2">
+                              <div className="text-slate-100 font-medium">{em.display_name}</div>
+                              <div className="text-[11px] font-mono text-slate-500">{em.model_id} · {em.tensor_count} tensors</div>
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono text-slate-200 whitespace-nowrap">
+                              {Number(em.exact_parameters || 0).toLocaleString()}
+                            </td>
+                            <td className="px-3 py-2 font-mono text-slate-400 whitespace-nowrap">
+                              {em.tokenizer_id || `V=${em.vocab_size}`} · ctx {em.context_length}
+                            </td>
+                            <td className="px-3 py-2 font-mono whitespace-nowrap">
+                              <span className={em.configured ? "text-emerald-400" : "text-slate-600"}>{em.configured ? "Y" : "N"}</span>
+                              <span className="text-slate-600"> / </span>
+                              <span className={em.trained ? "text-emerald-400" : "text-slate-400"}>{em.trained ? "Y" : "N"}</span>
+                              <span className="text-slate-600"> / </span>
+                              <span className={em.evaluated ? "text-emerald-400" : "text-slate-400"}>{em.evaluated ? "Y" : "N"}</span>
+                              <span className="text-slate-600"> / </span>
+                              <span className={em.inference_ready ? "text-emerald-400" : "text-slate-400"}>{em.inference_ready ? "Y" : "N"}</span>
+                              <span className="text-slate-600"> / </span>
+                              <span className={em.production_ready ? "text-emerald-400" : "text-amber-300"}>{em.production_ready ? "Y" : "N"}</span>
+                            </td>
+                            <td className="px-3 py-2 text-[11px] text-slate-400 max-w-xs">{em.blocker || "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Larger Colab T4 Candidates */}
+                {Array.isArray(systemOverview?.model_registry?.t4_candidates) && systemOverview.model_registry.t4_candidates.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="text-xs font-medium text-slate-300">Larger Colab Tesla T4 Scaling Candidates (Analytically Verified, Untrained)</div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                      {systemOverview.model_registry.t4_candidates.map((tc: any) => (
+                        <div key={tc.model_id} className="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-slate-100 font-medium">{tc.display_name}</span>
+                            <span className="font-mono text-[11px] text-sky-300 shrink-0">
+                              ~{Number(tc.t4_seq1024_est_gib).toFixed(2)} GiB @ 1024
+                            </span>
                           </div>
-                          <span className={`font-mono px-2 py-0.5 rounded border shrink-0 ${m.trained ? "border-emerald-500/40 text-emerald-400 bg-emerald-500/10" : m.dev_partially_trained ? "border-sky-500/40 text-sky-300 bg-sky-500/10" : "border-amber-500/40 text-amber-300 bg-amber-500/10"}`}>
-                            {m.maturity_stage || (m.trained ? "completed" : "architecture_defined")}
+                          <div className="font-mono text-[11px] text-slate-400">
+                            {Number(tc.exact_parameters || 0).toLocaleString()} params · {tc.tensor_count} tensors · {tc.tokenizer_id} · T4 feasible: {tc.t4_feasible ? "Yes" : "No"}
+                          </div>
+                          <div className="text-[11px] text-amber-300/85">{tc.blocker}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 8 Frontier Multimodal Models */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-300">
+                      8 Frontier Multimodal Models ({Number(systemOverview?.model_registry?.frontier_summary?.total_unique_parameters || 296427883280).toLocaleString()} unique params)
+                    </span>
+                    <span className="text-[11px] font-mono text-amber-300">
+                      {systemOverview?.model_registry?.frontier_summary?.production_ready ?? 0}/8 Production ·{" "}
+                      {systemOverview?.model_registry?.frontier_summary?.trained ?? 0}/8 Trained ·{" "}
+                      {systemOverview?.model_registry?.frontier_summary?.configured ?? 8}/8 Configured
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto border border-slate-800 rounded-lg">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                        <tr>
+                          <th className="px-3 py-2 font-medium">Model</th>
+                          <th className="px-3 py-2 font-medium">Modality / Op</th>
+                          <th className="px-3 py-2 font-medium text-right">Target Params</th>
+                          <th className="px-3 py-2 font-medium">Cfg / Trn / Evl / Inf / Prod</th>
+                          <th className="px-3 py-2 font-medium">Blocker</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/80">
+                        {(systemOverview?.model_registry?.frontier_8_models || registryInfo?.frontier_8_models || []).map((fm: any) => (
+                          <tr key={fm.model_id} className="hover:bg-slate-800/30">
+                            <td className="px-3 py-2">
+                              <div className="text-slate-100 font-medium">{fm.display_name}</div>
+                              <div className="text-[11px] font-mono text-slate-500">{fm.model_id}</div>
+                            </td>
+                            <td className="px-3 py-2 font-mono text-slate-400 whitespace-nowrap">{fm.modality} · {fm.operation}</td>
+                            <td className="px-3 py-2 text-right font-mono text-slate-200 whitespace-nowrap">
+                              {Number(fm.total_params || 0) >= 1e9
+                                ? `${(Number(fm.total_params) / 1e9).toFixed(2)}B`
+                                : `${(Number(fm.total_params) / 1e6).toFixed(2)}M`}
+                            </td>
+                            <td className="px-3 py-2 font-mono whitespace-nowrap">
+                              <span className={fm.configured ? "text-emerald-400" : "text-slate-600"}>{fm.configured ? "Y" : "N"}</span>
+                              <span className="text-slate-600">/</span>
+                              <span className={fm.trained ? "text-emerald-400" : "text-slate-400"}>{fm.trained ? "Y" : "N"}</span>
+                              <span className="text-slate-600">/</span>
+                              <span className={fm.evaluated ? "text-emerald-400" : "text-slate-400"}>{fm.evaluated ? "Y" : "N"}</span>
+                              <span className="text-slate-600">/</span>
+                              <span className={fm.inference_ready ? "text-emerald-400" : "text-slate-400"}>{fm.inference_ready ? "Y" : "N"}</span>
+                              <span className="text-slate-600">/</span>
+                              <span className={fm.production_ready ? "text-emerald-400" : "text-amber-300"}>{fm.production_ready ? "Y" : "N"}</span>
+                            </td>
+                            <td className="px-3 py-2 text-[11px] text-slate-400 max-w-sm">{fm.blocker}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+
+              {/* B. Corpus Expansion */}
+              <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                    <Database className="w-4 h-4 text-emerald-400" />
+                    <span>B. Corpus Expansion &amp; Shard Integrity</span>
+                  </h3>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    Dedup splits: {systemOverview?.corpus_expansion?.split_doc_counts?.train ?? 0} train /{" "}
+                    {systemOverview?.corpus_expansion?.split_doc_counts?.val ?? 0} val /{" "}
+                    {systemOverview?.corpus_expansion?.split_doc_counts?.test ?? 0} test · Leakage:{" "}
+                    <span className={systemOverview?.corpus_expansion?.leakage_detected ? "text-red-400" : "text-emerald-400"}>
+                      {systemOverview?.corpus_expansion?.leakage_detected ? "DETECTED" : "None"}
+                    </span>
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Immediate approved pretraining targets: <span className="font-mono text-slate-200">V3-15K = 120,000,000</span> and{" "}
+                  <span className="font-mono text-slate-200">V2-30K = 100,000,000</span> unique approved training tokens (val/test, KB docs, and media excluded).
+                  Long-term roadmap goals (<span className="font-mono text-slate-300">1B / 50B+</span>) are tracked separately.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  {Object.entries(systemOverview?.corpus_expansion?.variants || {}).map(([key, v]: [string, any]) => {
+                    const pct = Math.min(100, Number(v.pct_complete || 0));
+                    return (
+                      <div key={key} className="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-semibold text-slate-100 uppercase">{key.replace("_", "-")}</span>
+                          <span className="font-mono text-[11px] text-slate-300">
+                            {Number(v.train_tokens || 0).toLocaleString()} / {Number(v.target_train_tokens || 0).toLocaleString()} ({Number(v.pct_complete || 0).toFixed(2)}%)
                           </span>
                         </div>
-                        {(m.loss_start != null || m.real_data_note) && (
-                          <div className="text-[11px] font-mono text-slate-400">
-                            {m.loss_start != null && m.loss_end != null ? `dev loss ${Number(m.loss_start).toFixed(4)} → ${Number(m.loss_end).toFixed(4)} · ` : ""}
-                            {m.real_data_note || ""}
-                          </div>
-                        )}
-                        {m.blocker && (
-                          <div className="text-[11px] text-amber-300/80 leading-snug">
-                            Blocker: {m.blocker}
+                        <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full ${pct >= 100 ? "bg-emerald-500" : "bg-sky-500"}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400">
+                          <span>Shortfall: <strong className="text-slate-200">{Number(v.shortfall_tokens || 0).toLocaleString()}</strong></span>
+                          <span>Shards: <strong className="text-slate-200">{v.shard_bins?.train ?? 0}T / {v.shard_bins?.val ?? 0}V / {v.shard_bins?.test ?? 0}Te</strong></span>
+                          <span>Val tokens: <strong className="text-slate-300">{Number(v.val_tokens || 0).toLocaleString()}</strong></span>
+                          <span>Test tokens: <strong className="text-slate-300">{Number(v.test_tokens || 0).toLocaleString()}</strong></span>
+                          <span>Double-EOS: <strong className={v.double_eos_protected ? "text-emerald-400" : "text-amber-300"}>{v.double_eos_protected ? "Protected" : "Unverified"}</strong></span>
+                          <span>Materialized: <strong className={v.materialized ? "text-emerald-400" : "text-amber-300"}>{v.materialized ? "Yes" : "No"}</strong></span>
+                        </div>
+                        {v.tokenizer_vocab_sha256 && (
+                          <div className="text-[10px] font-mono text-slate-500 truncate">
+                            vocab sha256: {v.tokenizer_vocab_sha256}
                           </div>
                         )}
                       </div>
-                    ))}
-                  </div>
-                  {registryInfo.expanded_models && Object.keys(registryInfo.expanded_models).length > 0 && (
-                    <div className="pt-3 border-t border-slate-800 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-slate-200">Expanded Pretraining Architectures (Colab-Ready)</span>
-                        {registryInfo.corpus_tokenizers && (
-                          <span className="font-mono text-slate-400">
-                            V3-15K: {(Number(registryInfo.corpus_tokenizers.v3_15k_train_tokens || 0) / 1e6).toFixed(2)}M · V2-30K: {(Number(registryInfo.corpus_tokenizers.v2_30k_train_tokens || 0) / 1e6).toFixed(2)}M train tokens
-                          </span>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                        {Object.values(registryInfo.expanded_models).map((em: any) => (
-                          <div key={em.model_id} className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="text-slate-100 font-medium">{em.display_name}</span>
-                              <span className="font-mono px-1.5 py-0.5 rounded border border-amber-500/40 text-amber-300 bg-amber-500/10 shrink-0">
-                                {em.maturity_stage}
-                              </span>
-                            </div>
-                            <div className="font-mono text-slate-400 text-[11px]">
-                              {Number(em.exact_parameters || 0).toLocaleString()} params · {em.tensor_count} tensors · V={em.vocab_size} · ctx={em.context_length}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* C. Training & Architecture */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+                  <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                    <Terminal className="w-4 h-4 text-sky-400" />
+                    <span>C. Training Status &amp; Audits</span>
+                  </h3>
+                  <div className="space-y-2 text-xs text-slate-300">
+                    <div className="flex justify-between border-b border-slate-800 pb-1.5 gap-3">
+                      <span className="text-slate-500">Stage</span>
+                      <span className="font-mono text-slate-100 text-right">{systemOverview?.training?.stage || "—"}</span>
                     </div>
-                  )}
-                  {Array.isArray(registryInfo.global_blockers) && registryInfo.global_blockers.length > 0 && (
-                    <div className="bg-amber-950/20 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200/90 space-y-1">
-                      <div className="font-semibold flex items-center gap-1.5">
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        <span>Active Hardware, Data &amp; Recovery Blockers</span>
+                    <div className="flex justify-between border-b border-slate-800 pb-1.5 gap-3">
+                      <span className="text-slate-500">Checkpoints on Disk</span>
+                      <span className="font-mono text-slate-100">{systemOverview?.training?.checkpoints_on_disk ?? 0}</span>
+                    </div>
+                    <div className="flex justify-between border-b border-slate-800 pb-1.5 gap-3">
+                      <span className="text-slate-500">Host GPU / PyTorch</span>
+                      <span className="font-mono text-amber-300">
+                        {systemOverview?.training?.host_gpu_available ? "GPU Online" : "No GPU"} /{" "}
+                        {systemOverview?.training?.host_torch_available ? "torch OK" : "No torch"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-slate-800 pb-1.5 gap-3">
+                      <span className="text-slate-500">CPU Stage A Parity</span>
+                      <span className={`font-mono ${systemOverview?.training?.audit?.stage_a_parity_passed ? "text-emerald-400" : "text-slate-400"}`}>
+                        {systemOverview?.training?.audit?.stage_a_parity_passed ? "PASS (prior audit)" : "PENDING"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-slate-800 pb-1.5 gap-3">
+                      <span className="text-slate-500">CPU Stage B Resume (V1 / V2-Comp)</span>
+                      <span className="font-mono text-emerald-400">
+                        {systemOverview?.training?.audit?.stage_b_v1_resume_passed ? "PASS" : "—"} /{" "}
+                        {systemOverview?.training?.audit?.stage_b_v2_comp_passed ? "PASS" : "—"}
+                      </span>
+                    </div>
+                    {modelInfo?.training_status && (
+                      <div className="flex justify-between gap-3">
+                        <span className="text-slate-500">Best Val Loss / PPL</span>
+                        <span className="font-mono text-slate-200 text-right">
+                          {modelInfo.training_status.best_val_loss} / {modelInfo.training_status.best_perplexity}
+                        </span>
                       </div>
-                      {registryInfo.global_blockers.map((b: string, i: number) => (
-                        <div key={i} className="text-[11px] text-amber-100/80">• {b}</div>
+                    )}
+                  </div>
+                  {Array.isArray(systemOverview?.training?.blockers) && systemOverview.training.blockers.length > 0 && (
+                    <div className="bg-amber-950/20 border border-amber-500/30 rounded-lg p-3 text-[11px] text-amber-100/85 space-y-1">
+                      <div className="font-semibold flex items-center gap-1.5 text-amber-300">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        <span>Active Blockers</span>
+                      </div>
+                      {systemOverview.training.blockers.map((b: string, i: number) => (
+                        <div key={i}>• {b}</div>
                       ))}
                     </div>
                   )}
-                </div>
-              )}
+                </section>
 
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-white flex items-center space-x-2">
-                    <Database className="w-5 h-5 text-emerald-400" />
-                    <span>Live Knowledge Base Ingestion</span>
+                {/* Architecture Baseline */}
+                {modelInfo && (
+                  <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                      <Cpu className="w-4 h-4 text-blue-400" />
+                      <span>Preserved Architecture Spec (V1 Baseline)</span>
+                    </h3>
+                    <div className="space-y-2 text-xs text-slate-300">
+                      <div className="flex justify-between border-b border-slate-800 pb-1.5">
+                        <span className="text-slate-500">Normalization</span>
+                        <span className="font-mono text-white">{modelInfo.architecture_spec.normalization}</span>
+                      </div>
+                      <div className="flex justify-between border-b border-slate-800 pb-1.5">
+                        <span className="text-slate-500">Attention</span>
+                        <span className="font-mono text-white">{modelInfo.architecture_spec.attention}</span>
+                      </div>
+                      <div className="flex justify-between border-b border-slate-800 pb-1.5">
+                        <span className="text-slate-500">FFN</span>
+                        <span className="font-mono text-white">{modelInfo.architecture_spec.ffn}</span>
+                      </div>
+                      <div className="flex justify-between border-b border-slate-800 pb-1.5">
+                        <span className="text-slate-500">Vocabulary Size</span>
+                        <span className="font-mono text-white">{modelInfo.architecture_spec.vocab_size}</span>
+                      </div>
+                      <div className="flex justify-between border-b border-slate-800 pb-1.5">
+                        <span className="text-slate-500">Context Length</span>
+                        <span className="font-mono text-white">{modelInfo.architecture_spec.context_length}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Runtime / Checkpoint</span>
+                        <span className="text-slate-200 text-right max-w-[60%]">{modelInfo.training_status.instruction_sft}</span>
+                      </div>
+                    </div>
+                  </section>
+                )}
+              </div>
+
+              {/* D. Knowledge Database & Live Ingestion */}
+              <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                    <Database className="w-4 h-4 text-emerald-400" />
+                    <span>D. Knowledge Database &amp; Live Ingestion</span>
                   </h3>
-                  <span className="text-xs font-mono text-slate-400">
-                    Current live docs: {readiness?.knowledge_document_count ?? 0}
+                  <span className="text-[11px] font-mono text-slate-400">
+                    {systemOverview?.knowledge_db?.stats?.document_count ?? readiness?.knowledge_document_count ?? 0} docs ·{" "}
+                    {systemOverview?.knowledge_db?.stats?.chunk_count ?? 0} chunks · FTS5:{" "}
+                    <strong className={systemOverview?.knowledge_db?.fts_available ? "text-emerald-400" : "text-amber-300"}>
+                      {systemOverview?.knowledge_db?.indexing_status || "unknown"}
+                    </strong>
                   </span>
                 </div>
-                <form onSubmit={handleIngestSubmit} className="space-y-3 text-xs">
+
+                {systemOverview?.knowledge_db?.retrieval_test && (
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                    <span className="text-slate-300">
+                      Live retrieval check: &ldquo;{systemOverview.knowledge_db.retrieval_test.query}&rdquo; →{" "}
+                      <strong className="text-white">{systemOverview.knowledge_db.retrieval_test.top_title || "none"}</strong>{" "}
+                      ({systemOverview.knowledge_db.retrieval_test.source_name || "—"}, {systemOverview.knowledge_db.retrieval_test.license || "—"})
+                    </span>
+                    <span className={systemOverview.knowledge_db.retrieval_test.passed ? "text-emerald-400" : "text-amber-300"}>
+                      {systemOverview.knowledge_db.retrieval_test.passed ? "PASS (sufficient)" : systemOverview.knowledge_db.retrieval_test.evidence_status}
+                    </span>
+                  </div>
+                )}
+
+                <form onSubmit={handleIngestSubmit} className="space-y-3 text-xs pt-1">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <input
                       type="text"
@@ -870,7 +1104,7 @@ export default function App() {
                     {ingestStatus && <span className="text-slate-300 font-mono">{ingestStatus}</span>}
                   </div>
                 </form>
-              </div>
+              </section>
 
               {capabilityMatrix && (
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">

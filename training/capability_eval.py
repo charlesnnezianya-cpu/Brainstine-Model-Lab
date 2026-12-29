@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brainstine 3-Condition Expanded Capability Evaluation (Zero External APIs).
+"""LIGHTNING (formerly Brainstine) 3-Condition Expanded Capability Evaluation (Zero External APIs).
 
 Strictly separates:
   - Neural-only answer correctness (Condition A, zero KB)
@@ -416,7 +416,7 @@ def evaluate_condition_b_kb_alone(db_path: str = "data/brainstine_knowledge.db")
 
     return {
         "condition": "B_kb_retrieval_alone",
-        "label": "Brainstine KnowledgeEngine (SQLite FTS5/BM25 + TF-IDF Extractive)",
+        "label": "LIGHTNING KnowledgeEngine (SQLite FTS5/BM25 + TF-IDF Extractive)",
         "status": "EVALUATED",
         "neural_model_used": False,
         "external_ai_apis_used": False,
@@ -572,8 +572,8 @@ def run_capability_eval(
         )
     else:
         for key, lbl, fam, ckpt_p in (
-            ("v1_step80", "Brainstine V1 Starter (5.85M · Step 80)", "v1", "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_latest.pt"),
-            ("v2_comp_step80", "Brainstine V2-Comparable (5.77M · Step 80)", "v2", "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_latest.pt"),
+            ("v1_step80", "LIGHTNING V1 Starter (5.85M · Step 80)", "v1", "checkpoints/phase8_2_v1_fresh_test/brainstine_v1_p8_2_latest.pt"),
+            ("v2_comp_step80", "LIGHTNING V2-Comparable (5.77M · Step 80)", "v2", "checkpoints/phase8_2_v2_comparable/brainstine_v2_comp_p8_2_latest.pt"),
         ):
             evals_a[key] = evaluate_condition_a_neural_only(
                 label=lbl,
@@ -597,7 +597,7 @@ def run_capability_eval(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run expanded 3-condition Brainstine capability eval")
+    parser = argparse.ArgumentParser(description="Run expanded 3-condition LIGHTNING capability eval")
     parser.add_argument("--out", default="docs/FINAL_CAPABILITY_EVAL.json")
     parser.add_argument("--extra-config", default="")
     parser.add_argument("--extra-ckpt", default="")

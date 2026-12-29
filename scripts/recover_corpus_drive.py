@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resumable Drive-Backed Corpus Recovery Pipeline for V3-15K (120M) and V2-30K (100M).
+"""LIGHTNING (formerly Brainstine) Resumable Drive-Backed Corpus Recovery Pipeline for V3-15K (120M) and V2-30K (100M).
 
 Strict Guarantees:
 - NEVER starts model training.
@@ -8,7 +8,8 @@ Strict Guarantees:
 - Verifies exact V3-15K & V2-30K tokenizer vocab sizes, file SHA-256, and vocab SHA-256.
 - Persists recovered datasets, binary shards, manifests, SHA-256 sidecars, and
   independent audit reports atomically to:
-      /content/drive/MyDrive/BrainstineLM/corpus_1b_v1/
+      /content/drive/MyDrive/LIGHTNING/corpus_1b_v1/
+  (and transparently checks legacy /content/drive/MyDrive/BrainstineLM/corpus_1b_v1/ on restore)
   and verifies post-copy SHA-256 checksums for every synced artifact.
 - Resumable across interrupted Colab sessions: syncs fetched stream, SQLite dedup
   ledger, and atomic state after every single batch.
@@ -47,7 +48,8 @@ from brainstine.phase8_2_corpus import (  # noqa: E402
 )
 from training.dataset_integrity_audit import run_dataset_integrity_audit  # noqa: E402
 
-DEFAULT_DRIVE_CORPUS_DIR = Path("/content/drive/MyDrive/BrainstineLM/corpus_1b_v1")
+DEFAULT_DRIVE_CORPUS_DIR = Path("/content/drive/MyDrive/LIGHTNING/corpus_1b_v1")
+LEGACY_DRIVE_CORPUS_DIR = Path("/content/drive/MyDrive/BrainstineLM/corpus_1b_v1")
 
 CORE_STATE_REL_FILES = (
     "fetched/wikimedia_1b_stream.jsonl",
@@ -121,27 +123,45 @@ def _copy_tree_verified(src_dir: Path, dst_dir: Path, *, allow_smaller_overwrite
 
 def restore_from_drive(local_corpus_dir: Path, drive_corpus_dir: Path, repo_root: Path) -> Dict[str, Any]:
     """Restore larger/missing corpus artifacts from Drive into local workspace without downgrading."""
-    restored = {"drive_exists": drive_corpus_dir.is_dir(), "files_restored": 0, "skipped_reason": ""}
-    if not drive_corpus_dir.is_dir():
+    src_drive = drive_corpus_dir
+    used_legacy = False
+    if not src_drive.is_dir() and drive_corpus_dir == DEFAULT_DRIVE_CORPUS_DIR and LEGACY_DRIVE_CORPUS_DIR.is_dir():
+        src_drive = LEGACY_DRIVE_CORPUS_DIR
+        used_legacy = True
+    restored = {
+        "drive_exists": src_drive.is_dir(),
+        "effective_restore_dir": str(src_drive),
+        "used_legacy_brainstine_dir": used_legacy,
+        "files_restored": 0,
+        "skipped_reason": "",
+    }
+    if not src_drive.is_dir():
         restored["skipped_reason"] = f"Drive directory not found: {drive_corpus_dir}"
         return restored
 
     count = 0
     for rel in CORE_STATE_REL_FILES:
-        if _copy_if_larger_or_missing(drive_corpus_dir / rel, local_corpus_dir / rel):
+        if _copy_if_larger_or_missing(src_drive / rel, local_corpus_dir / rel):
             count += 1
 
     # Restore dedup splits if present on Drive and larger/missing locally
-    dedup_drive = drive_corpus_dir / "dedup"
+    dedup_drive = src_drive / "dedup"
     dedup_local = repo_root / "data/phase8_2/dedup"
     if dedup_drive.is_dir():
         for name in ("train_docs.jsonl", "val_docs.jsonl", "test_docs.jsonl", "dedup_summary.json"):
             if _copy_if_larger_or_missing(dedup_drive / name, dedup_local / name):
                 count += 1
 
-    # Restore V3-15K & V2-30K binary shards if present on Drive and missing locally
+    # Restore V3-15K & V2-30K binary shards if present on Drive and verify any .sha256 sidecars
     for sub in ("shards_v3_15k", "shards_v2_30k"):
-        count += _copy_tree_verified(drive_corpus_dir / sub, repo_root / "data/phase8_3" / sub)
+        count += _copy_tree_verified(src_drive / sub, repo_root / "data/phase8_3" / sub)
+        local_sub = repo_root / "data/phase8_3" / sub
+        if local_sub.is_dir():
+            for sc in local_sub.rglob("*.bin.sha256"):
+                expected = sc.read_text(encoding="utf-8", errors="ignore").strip().split()[0]
+                bin_f = sc.with_suffix("")
+                if bin_f.is_file() and _sha256_file(bin_f) != expected:
+                    raise RuntimeError(f"RESTORED_SHARD_SHA256_MISMATCH: {bin_f}")
 
     restored["files_restored"] = count
     return restored

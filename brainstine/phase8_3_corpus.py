@@ -1,4 +1,4 @@
-"""Brainstine Phase 8.3 — Rate-Limit-Aware Open Corpus Acquisition & Separate Token Accounting.
+"""LIGHTNING (formerly Brainstine) Phase 8.3 — Rate-Limit-Aware Open Corpus Acquisition & Separate Token Accounting.
 
 Supports resumable, license-verified acquisition from approved open sources (Wikipedia CC-BY-SA-4.0
 with exponential backoff + arXiv open abstracts CC0/CC-BY-4.0). Preserves all prior corpus data
@@ -56,7 +56,7 @@ def acquire_resumable_open_corpus(
             except json.JSONDecodeError:
                 continue
 
-    headers = {"User-Agent": "BrainstineModelLab/8.3 (open research; resumable acquisition)"}
+    headers = {"User-Agent": "LIGHTNING/8.3 (formerly Brainstine Model Lab; open research; resumable acquisition)"}
     added_docs = 0
     added_chars = 0
     skipped_existing = 0
@@ -200,13 +200,15 @@ def build_separate_token_accounting(
     v3_splits = v3_manifest.get("splits", {})
     v2_splits = v2_manifest.get("splits", {})
     return {
-        "schema_version": "brainstine_phase8_3_accounting_v1",
+        "schema_version": "lightning_phase8_3_accounting_v2",
+        "project_name": "LIGHTNING",
         "1_unique_approved_training_tokens": {
             "v3_4k": int(v3_splits.get("train", {}).get("total_tokens", 0)),
             "v2_16k": int(v2_splits.get("train", {}).get("total_tokens", 0)),
-            "target_main_tokens": 80_000_000,
-            "shortfall_vs_80m_v3": max(0, 80_000_000 - int(v3_splits.get("train", {}).get("total_tokens", 0))),
-            "shortfall_vs_80m_v2": max(0, 80_000_000 - int(v2_splits.get("train", {}).get("total_tokens", 0))),
+            "target_main_tokens": 120_000_000,
+            "target_v2_tokens": 100_000_000,
+            "shortfall_vs_120m_v3": max(0, 120_000_000 - int(v3_splits.get("train", {}).get("total_tokens", 0))),
+            "shortfall_vs_100m_v2": max(0, 100_000_000 - int(v2_splits.get("train", {}).get("total_tokens", 0))),
         },
         "2_validation_tokens": {
             "v3_4k": int(v3_splits.get("val", {}).get("total_tokens", 0)),

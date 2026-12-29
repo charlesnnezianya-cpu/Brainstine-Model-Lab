@@ -1,6 +1,8 @@
 {
-  "schema_version": "brainstine_final_training_manifest_v3",
-  "generated_at_utc": "2026-12-28T06:01:15.940465+00:00",
+  "schema_version": "lightning_final_training_manifest_v4",
+  "project_name": "LIGHTNING",
+  "legacy_project_name": "Brainstine Model Lab",
+  "generated_at_utc": "2026-12-29T16:05:49.615051+00:00",
   "repository": "https://github.com/charlesnnezianya-cpu/Brainstine-Model-Lab",
   "external_ai_apis_used": false,
   "third_party_pretrained_weights_used": false,
@@ -31,15 +33,15 @@
       "requests": false
     },
     "dedup_splits_present": {
-      "train": false,
+      "train": true,
       "val": true,
       "test": true
     },
     "shard_bin_counts_train": {
-      "v3_4k": 0,
-      "v2_16k": 0,
-      "v3_15k": 0,
-      "v2_30k": 0
+      "v3_4k": 8,
+      "v2_16k": 4,
+      "v3_15k": 6,
+      "v2_30k": 4
     },
     "multimodal_file_counts_live": {
       "images": 57,
@@ -48,10 +50,10 @@
     },
     "knowledge_base_live": {
       "exists": true,
-      "bytes": 172032,
-      "documents": 0,
-      "chunks": 0,
-      "chunks_fts": 0
+      "bytes": 8093696,
+      "documents": 523,
+      "chunks": 1569,
+      "chunks_fts": 1569
     },
     "checkpoint_pt_files_live_count": 0,
     "wikimedia_fetched_dir_present": false
@@ -374,12 +376,245 @@
     }
   },
   "configs": {
-    "brainstine_v1_20m": {
-      "model_id": "brainstine_v1_20m",
-      "display_name": "Brainstine V1 Expanded (20.03M)",
+    "lightning_v1_starter": {
+      "project": "LIGHTNING",
+      "legacy_project": "Brainstine Model Lab",
+      "model_id": "lightning_v1_starter",
+      "legacy_model_id": "brainstine_v1_starter",
+      "display_name": "LIGHTNING V1 Starter (5.85M Preserved Baseline)",
       "model_family": "v1",
       "architecture_class": "BrainstineLM",
-      "preserves_baseline": "Brainstine V1 Starter (5,853,184 params, 101 tensors, V3-4K tokenizer) untouched",
+      "target_parameters": 5853184,
+      "exact_parameters": 5853184,
+      "tensor_count": 101,
+      "architecture_config": {
+        "vocab_size": 4096,
+        "context_length": 256,
+        "d_model": 256,
+        "n_layers": 6,
+        "n_heads": 8,
+        "d_ff": 1024,
+        "dropout": 0.1,
+        "bias": true,
+        "tie_weights": true,
+        "norm_eps": 1e-05,
+        "pos_encoding": "learned",
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02
+      },
+      "tokenizer_id": "tokenizer_v3_4k",
+      "tokenizer_config_path": "configs/tokenizer_v3_4k.json",
+      "tokenizer_path": "data/corpus_phase10/tokenizer_v3.json",
+      "shards_dir": "data/phase8_2/shards_v3_4k",
+      "corpus_targets": {
+        "immediate_train_tokens_target": 20000000,
+        "long_term_scale_tokens_target": 120000000
+      },
+      "training_config": {
+        "seq_len": 256,
+        "batch_size": 8,
+        "grad_accum_steps": 4,
+        "effective_batch_tokens": 8192,
+        "learning_rate": 0.0005,
+        "min_learning_rate": 5e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "warmup_steps": 100,
+        "max_steps": 2500,
+        "stage_b_additional_steps": 1000,
+        "stage_b_learning_rate": 0.0002,
+        "eval_interval": 100,
+        "checkpoint_interval": 250,
+        "mixed_precision": "auto",
+        "gradient_checkpointing": false
+      },
+      "hardware_profiles": {
+        "cpu_smoke": {
+          "seq_len": 128,
+          "batch_size": 2,
+          "grad_accum_steps": 1,
+          "mixed_precision": "none",
+          "gradient_checkpointing": false
+        },
+        "colab_t4_15gb": {
+          "seq_len": 256,
+          "batch_size": 8,
+          "grad_accum_steps": 4,
+          "mixed_precision": "fp16",
+          "gradient_checkpointing": false
+        }
+      }
+    },
+    "lightning_v2_comparable_starter": {
+      "project": "LIGHTNING",
+      "legacy_project": "Brainstine Model Lab",
+      "model_id": "lightning_v2_comparable_starter",
+      "legacy_model_id": "brainstine_v2_comparable_starter",
+      "display_name": "LIGHTNING V2-Comparable Starter (5.77M Preserved)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 5770496,
+      "exact_parameters": 5770496,
+      "tensor_count": 57,
+      "architecture_config": {
+        "architecture_version": "brainstine_lm_v2_p8_2_cpu_comparable",
+        "vocab_size": 4096,
+        "context_length": 256,
+        "d_model": 256,
+        "n_layers": 6,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_ff": 768,
+        "ffn_type": "swiglu",
+        "dropout": 0.0,
+        "bias": false,
+        "tie_weights": true,
+        "norm_eps": 1e-06,
+        "rope_theta": 10000.0,
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02,
+        "gradient_checkpointing": false,
+        "use_sdpa": true
+      },
+      "tokenizer_id": "tokenizer_v3_4k",
+      "tokenizer_config_path": "configs/tokenizer_v3_4k.json",
+      "tokenizer_path": "data/corpus_phase10/tokenizer_v3.json",
+      "shards_dir": "data/phase8_2/shards_v3_4k",
+      "corpus_targets": {
+        "immediate_train_tokens_target": 20000000,
+        "long_term_scale_tokens_target": 120000000
+      },
+      "training_config": {
+        "seq_len": 256,
+        "batch_size": 8,
+        "grad_accum_steps": 4,
+        "effective_batch_tokens": 8192,
+        "learning_rate": 0.0005,
+        "min_learning_rate": 5e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "warmup_steps": 100,
+        "max_steps": 2500,
+        "stage_b_additional_steps": 1000,
+        "stage_b_learning_rate": 0.0002,
+        "eval_interval": 100,
+        "checkpoint_interval": 250,
+        "mixed_precision": "auto",
+        "gradient_checkpointing": false
+      },
+      "hardware_profiles": {
+        "cpu_smoke": {
+          "seq_len": 128,
+          "batch_size": 2,
+          "grad_accum_steps": 1,
+          "mixed_precision": "none",
+          "gradient_checkpointing": false
+        },
+        "colab_t4_15gb": {
+          "seq_len": 256,
+          "batch_size": 8,
+          "grad_accum_steps": 4,
+          "mixed_precision": "fp16",
+          "gradient_checkpointing": false
+        }
+      }
+    },
+    "lightning_v2_100m": {
+      "project": "LIGHTNING",
+      "legacy_project": "Brainstine Model Lab",
+      "model_id": "lightning_v2_100m",
+      "legacy_model_id": "brainstine_v2_100m",
+      "display_name": "LIGHTNING V2-100M (99.31M Preserved Phase 8.2)",
+      "model_family": "v2",
+      "architecture_class": "BrainstineLMv2",
+      "target_parameters": 100000000,
+      "exact_parameters": 99306240,
+      "tensor_count": 111,
+      "architecture_config": {
+        "architecture_version": "brainstine_lm_v2_p8_2_100m_gqa4_swiglu",
+        "vocab_size": 16384,
+        "context_length": 2048,
+        "d_model": 768,
+        "n_layers": 12,
+        "n_heads": 8,
+        "n_kv_heads": 4,
+        "d_ff": 2368,
+        "ffn_type": "swiglu",
+        "dropout": 0.0,
+        "bias": false,
+        "tie_weights": true,
+        "norm_eps": 1e-06,
+        "rope_theta": 10000.0,
+        "pad_token_id": 0,
+        "bos_token_id": 2,
+        "eos_token_id": 3,
+        "init_std": 0.02,
+        "gradient_checkpointing": true,
+        "use_sdpa": true
+      },
+      "tokenizer_id": "tokenizer_v2_16k",
+      "tokenizer_config_path": "configs/tokenizer_v2_16k.json",
+      "tokenizer_path": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
+      "shards_dir": "data/phase8_2/shards_v2_16k",
+      "corpus_targets": {
+        "immediate_train_tokens_target": 100000000,
+        "long_term_scale_tokens_target": 1000000000
+      },
+      "training_config": {
+        "seq_len": 1024,
+        "batch_size": 2,
+        "grad_accum_steps": 16,
+        "effective_batch_tokens": 32768,
+        "learning_rate": 0.0003,
+        "min_learning_rate": 3e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "warmup_steps": 150,
+        "max_steps": 4500,
+        "stage_b_additional_steps": 2000,
+        "stage_b_learning_rate": 0.0001,
+        "eval_interval": 100,
+        "checkpoint_interval": 250,
+        "mixed_precision": "auto",
+        "gradient_checkpointing": true
+      },
+      "hardware_profiles": {
+        "colab_t4_15gb": {
+          "seq_len": 512,
+          "batch_size": 1,
+          "grad_accum_steps": 32,
+          "mixed_precision": "fp16",
+          "gradient_checkpointing": true
+        },
+        "colab_l4_24gb": {
+          "seq_len": 1024,
+          "batch_size": 2,
+          "grad_accum_steps": 16,
+          "mixed_precision": "bf16",
+          "gradient_checkpointing": true
+        },
+        "colab_a100_40gb": {
+          "seq_len": 2048,
+          "batch_size": 4,
+          "grad_accum_steps": 8,
+          "mixed_precision": "bf16",
+          "gradient_checkpointing": true
+        }
+      }
+    },
+    "brainstine_v1_20m": {
+      "project": "LIGHTNING",
+      "legacy_project": "Brainstine Model Lab",
+      "model_id": "brainstine_v1_20m",
+      "display_name": "LIGHTNING V1 Expanded (20.03M)",
+      "legacy_display_name": "Brainstine V1 Expanded (20.03M)",
+      "model_family": "v1",
+      "architecture_class": "BrainstineLM",
+      "preserves_baseline": "LIGHTNING / Brainstine V1 Starter (5,853,184 params, 101 tensors, V3-4K tokenizer) untouched",
       "target_parameters": 20000000,
       "exact_parameters": 20025376,
       "tensor_count": 197,
@@ -408,14 +643,58 @@
       "corpus_targets": {
         "immediate_train_tokens_target": 120000000,
         "long_term_scale_tokens_target": 1000000000
+      },
+      "training_config": {
+        "seq_len": 1024,
+        "batch_size": 4,
+        "grad_accum_steps": 8,
+        "effective_batch_tokens": 32768,
+        "learning_rate": 0.0004,
+        "min_learning_rate": 4e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "warmup_steps": 100,
+        "max_steps": 4000,
+        "stage_b_additional_steps": 2000,
+        "stage_b_learning_rate": 0.00015,
+        "eval_interval": 100,
+        "checkpoint_interval": 250,
+        "mixed_precision": "auto",
+        "gradient_checkpointing": false
+      },
+      "hardware_profiles": {
+        "colab_t4_15gb": {
+          "seq_len": 512,
+          "batch_size": 2,
+          "grad_accum_steps": 16,
+          "mixed_precision": "fp16",
+          "gradient_checkpointing": false
+        },
+        "colab_l4_24gb": {
+          "seq_len": 1024,
+          "batch_size": 4,
+          "grad_accum_steps": 8,
+          "mixed_precision": "bf16",
+          "gradient_checkpointing": false
+        },
+        "colab_a100_40gb": {
+          "seq_len": 2048,
+          "batch_size": 4,
+          "grad_accum_steps": 8,
+          "mixed_precision": "bf16",
+          "gradient_checkpointing": false
+        }
       }
     },
     "brainstine_v2_comparable_20m": {
+      "project": "LIGHTNING",
+      "legacy_project": "Brainstine Model Lab",
       "model_id": "brainstine_v2_comparable_20m",
-      "display_name": "Brainstine V2-Comparable Expanded (20.05M)",
+      "display_name": "LIGHTNING V2-Comparable Expanded (20.05M)",
+      "legacy_display_name": "Brainstine V2-Comparable Expanded (20.05M)",
       "model_family": "v2",
       "architecture_class": "BrainstineLMv2",
-      "preserves_baseline": "Brainstine V2-Comparable Starter (5,770,496 params, 59 tensors) untouched",
+      "preserves_baseline": "LIGHTNING / Brainstine V2-Comparable Starter (5,770,496 params, 57 tensors) untouched",
       "target_parameters": 20000000,
       "exact_parameters": 20050240,
       "tensor_count": 75,
@@ -449,14 +728,58 @@
       "corpus_targets": {
         "immediate_train_tokens_target": 100000000,
         "long_term_scale_tokens_target": 1000000000
+      },
+      "training_config": {
+        "seq_len": 1024,
+        "batch_size": 4,
+        "grad_accum_steps": 8,
+        "effective_batch_tokens": 32768,
+        "learning_rate": 0.0004,
+        "min_learning_rate": 4e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "warmup_steps": 100,
+        "max_steps": 4000,
+        "stage_b_additional_steps": 2000,
+        "stage_b_learning_rate": 0.00015,
+        "eval_interval": 100,
+        "checkpoint_interval": 250,
+        "mixed_precision": "auto",
+        "gradient_checkpointing": false
+      },
+      "hardware_profiles": {
+        "colab_t4_15gb": {
+          "seq_len": 512,
+          "batch_size": 2,
+          "grad_accum_steps": 16,
+          "mixed_precision": "fp16",
+          "gradient_checkpointing": false
+        },
+        "colab_l4_24gb": {
+          "seq_len": 1024,
+          "batch_size": 4,
+          "grad_accum_steps": 8,
+          "mixed_precision": "bf16",
+          "gradient_checkpointing": false
+        },
+        "colab_a100_40gb": {
+          "seq_len": 2048,
+          "batch_size": 4,
+          "grad_accum_steps": 8,
+          "mixed_precision": "bf16",
+          "gradient_checkpointing": false
+        }
       }
     },
     "brainstine_v2_150m": {
+      "project": "LIGHTNING",
+      "legacy_project": "Brainstine Model Lab",
       "model_id": "brainstine_v2_150m",
-      "display_name": "Brainstine V2 Expanded (150.09M)",
+      "display_name": "LIGHTNING V2 Expanded (150.09M)",
+      "legacy_display_name": "Brainstine V2 Expanded (150.09M)",
       "model_family": "v2",
       "architecture_class": "BrainstineLMv2",
-      "preserves_baseline": "Brainstine V2-100M (99,306,240 params, 111 tensors, V2-16K tokenizer) untouched",
+      "preserves_baseline": "LIGHTNING / Brainstine V2-100M (99,306,240 params, 111 tensors, V2-16K tokenizer) untouched",
       "target_parameters": 150000000,
       "exact_parameters": 150093440,
       "tensor_count": 183,
@@ -490,11 +813,84 @@
       "corpus_targets": {
         "immediate_train_tokens_target": 100000000,
         "long_term_scale_tokens_target": 50000000000
+      },
+      "training_config": {
+        "seq_len": 1024,
+        "batch_size": 1,
+        "grad_accum_steps": 32,
+        "effective_batch_tokens": 32768,
+        "learning_rate": 0.0003,
+        "min_learning_rate": 3e-05,
+        "weight_decay": 0.1,
+        "max_grad_norm": 1.0,
+        "warmup_steps": 200,
+        "max_steps": 5000,
+        "stage_b_additional_steps": 2500,
+        "stage_b_learning_rate": 0.0001,
+        "eval_interval": 100,
+        "checkpoint_interval": 250,
+        "mixed_precision": "auto",
+        "gradient_checkpointing": true
+      },
+      "hardware_profiles": {
+        "colab_t4_15gb": {
+          "seq_len": 512,
+          "batch_size": 1,
+          "grad_accum_steps": 32,
+          "mixed_precision": "fp16",
+          "gradient_checkpointing": true
+        },
+        "colab_l4_24gb": {
+          "seq_len": 1024,
+          "batch_size": 1,
+          "grad_accum_steps": 32,
+          "mixed_precision": "bf16",
+          "gradient_checkpointing": true
+        },
+        "colab_a100_40gb": {
+          "seq_len": 2048,
+          "batch_size": 2,
+          "grad_accum_steps": 16,
+          "mixed_precision": "bf16",
+          "gradient_checkpointing": true
+        }
       }
     },
+    "tokenizer_v3_4k": {
+      "project": "LIGHTNING",
+      "tokenizer_id": "tokenizer_v3_4k",
+      "display_name": "LIGHTNING Tokenizer V3-4K (Preserved Starter)",
+      "tokenizer_class": "BrainstineTokenizer",
+      "format_version": 3,
+      "vocab_size": 4096,
+      "vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
+      "file_sha256": "bc1b6d05ea11f2f90e5ebc7fcffd2294221d61e3162eb4c30416cae8067f78d4",
+      "compatible_models": [
+        "lightning_v1_starter",
+        "lightning_v2_comparable_starter"
+      ],
+      "output_path": "data/corpus_phase10/tokenizer_v3.json",
+      "shards_dir": "data/phase8_2/shards_v3_4k"
+    },
+    "tokenizer_v2_16k": {
+      "project": "LIGHTNING",
+      "tokenizer_id": "tokenizer_v2_16k",
+      "display_name": "LIGHTNING Tokenizer V2-16K (Leading-Space V4 Format)",
+      "tokenizer_class": "BrainstineTokenizerV4",
+      "format_version": 4,
+      "vocab_size": 16384,
+      "vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
+      "file_sha256": "60062bb9552e606ad013d8c5d85ffe61751302cdbfeeb84ab952105287b0856a",
+      "compatible_models": [
+        "lightning_v2_100m"
+      ],
+      "output_path": "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
+      "shards_dir": "data/phase8_2/shards_v2_16k"
+    },
     "tokenizer_v3_15k": {
+      "project": "LIGHTNING",
       "tokenizer_id": "tokenizer_v3_15k",
-      "display_name": "Brainstine Tokenizer V3-15K",
+      "display_name": "LIGHTNING Tokenizer V3-15K",
       "tokenizer_class": "BrainstineTokenizer",
       "format_version": 3,
       "vocab_size": 15000,
@@ -526,8 +922,9 @@
       "preserves_legacy_tokenizer": "data/tokenizer_v3.json (vocab_size=4096) untouched"
     },
     "tokenizer_v2_30k": {
+      "project": "LIGHTNING",
       "tokenizer_id": "tokenizer_v2_30k",
-      "display_name": "Brainstine Tokenizer V2-30K (Leading-Space V4 Format)",
+      "display_name": "LIGHTNING Tokenizer V2-30K (Leading-Space V4 Format)",
       "tokenizer_class": "BrainstineTokenizerV4",
       "format_version": 4,
       "vocab_size": 30000,
@@ -570,13 +967,13 @@
       "roundtrip_ok": true,
       "all_shard_token_ids_in_range": true,
       "all_shard_manifests_match": true,
-      "actual_train_tokens": 34371921,
+      "actual_train_tokens": 28512667,
       "actual_val_tokens": 583735,
       "actual_test_tokens": 845890,
-      "immediate_train_target": 80000000,
-      "shortfall_vs_immediate_target": 45628079,
-      "shortfall_vs_1b_target": 965628079,
-      "shortfall_vs_50b_target": 49965628079
+      "immediate_train_target": 120000000,
+      "shortfall_vs_immediate_target": 91487333,
+      "shortfall_vs_1b_target": 971487333,
+      "shortfall_vs_50b_target": 49971487333
     },
     "v2_16k": {
       "tokenizer_id": "v2_16k",
@@ -587,13 +984,13 @@
       "roundtrip_ok": true,
       "all_shard_token_ids_in_range": true,
       "all_shard_manifests_match": true,
-      "actual_train_tokens": 18740488,
+      "actual_train_tokens": 15579171,
       "actual_val_tokens": 310411,
       "actual_test_tokens": 463669,
-      "immediate_train_target": 80000000,
-      "shortfall_vs_immediate_target": 61259512,
-      "shortfall_vs_1b_target": 981259512,
-      "shortfall_vs_50b_target": 49981259512
+      "immediate_train_target": 100000000,
+      "shortfall_vs_immediate_target": 84420829,
+      "shortfall_vs_1b_target": 984420829,
+      "shortfall_vs_50b_target": 49984420829
     },
     "v3_15k": {
       "tokenizer_id": "v3_15k",
@@ -604,13 +1001,13 @@
       "roundtrip_ok": true,
       "all_shard_token_ids_in_range": true,
       "all_shard_manifests_match": true,
-      "actual_train_tokens": 28738626,
+      "actual_train_tokens": 23607047,
       "actual_val_tokens": 509554,
       "actual_test_tokens": 738473,
-      "immediate_train_target": 60000000,
-      "shortfall_vs_immediate_target": 31261374,
-      "shortfall_vs_1b_target": 971261374,
-      "shortfall_vs_50b_target": 49971261374
+      "immediate_train_target": 120000000,
+      "shortfall_vs_immediate_target": 96392953,
+      "shortfall_vs_1b_target": 976392953,
+      "shortfall_vs_50b_target": 49976392953
     },
     "v2_30k": {
       "tokenizer_id": "v2_30k",
@@ -621,43 +1018,43 @@
       "roundtrip_ok": true,
       "all_shard_token_ids_in_range": true,
       "all_shard_manifests_match": true,
-      "actual_train_tokens": 17042912,
+      "actual_train_tokens": 14063029,
       "actual_val_tokens": 293954,
       "actual_test_tokens": 431554,
-      "immediate_train_target": 40000000,
-      "shortfall_vs_immediate_target": 22957088,
-      "shortfall_vs_1b_target": 982957088,
-      "shortfall_vs_50b_target": 49982957088
+      "immediate_train_target": 100000000,
+      "shortfall_vs_immediate_target": 85936971,
+      "shortfall_vs_1b_target": 985936971,
+      "shortfall_vs_50b_target": 49985936971
     }
   },
   "unique_corpus_splits": {
     "train": {
       "exists": true,
       "path": "data/phase8_2/dedup/train_docs.jsonl",
-      "sha256": "38fb6a29546c97d5e90bf52046d032d84bfbf2cee177b57499aa92155ef0f96c",
-      "bytes": 79558919,
-      "docs": 7518,
-      "chars": 73927877,
+      "sha256": "524eb5b469069ce4a76f74bff26e187a497b0d14137070cb113f5f5574998951",
+      "bytes": 65553564,
+      "docs": 5833,
+      "chars": 60592376,
       "licenses": {
-        "CC-BY-SA-4.0": 4185,
+        "CC-BY-SA-4.0": 2499,
         "Public Domain": 1088,
         "CC0-1.0": 621,
-        "Public-Domain": 1624
+        "Public-Domain": 1625
       },
       "domains": {
-        "general": 3311,
-        "science": 3062,
-        "stem": 4131,
-        "mathematics": 1083,
-        "programming": 709,
+        "general": 2443,
+        "science": 2521,
+        "stem": 3314,
+        "mathematics": 797,
+        "programming": 473,
         "instruction": 113
       }
     },
     "val": {
       "exists": true,
       "path": "data/phase8_2/dedup/val_docs.jsonl",
-      "sha256": "bb729aa21972b32fec5b7ca6d16bb51268ff4209390574cccac3728dcdb9feff",
-      "bytes": 1481462,
+      "sha256": "c5e254476b2536b185549a0cec569d7d85728a629101a16178debf211f4a54e1",
+      "bytes": 1494708,
       "docs": 199,
       "chars": 1357179,
       "licenses": {
@@ -677,8 +1074,8 @@
     "test": {
       "exists": true,
       "path": "data/phase8_2/dedup/test_docs.jsonl",
-      "sha256": "4ab33fdba0c9f01f7d30b958a59265f5694e106110afce7bfde12c830ccfc7a5",
-      "bytes": 2032593,
+      "sha256": "d316c9b4c5995c0e2ded31c1bf5cfc1078d55d3449e9b8a5c46e646803d46692",
+      "bytes": 2048075,
       "docs": 263,
       "chars": 1847828,
       "licenses": {
@@ -695,49 +1092,34 @@
         "instruction": 6
       }
     },
-    "total_unique_docs": 7980,
-    "total_unique_chars": 77132884,
+    "all_splits_present": true,
+    "total_unique_docs": 6295,
+    "total_unique_chars": 63797383,
     "leakage_checks": {
+      "all_splits_present": true,
       "train_val_id_overlap": 0,
       "train_test_id_overlap": 0,
       "val_test_id_overlap": 0,
       "train_val_exact_text_hash_overlap": 0,
       "train_test_exact_text_hash_overlap": 0,
       "val_test_exact_text_hash_overlap": 0,
+      "train_val_simhash_near_overlap": 0,
+      "train_test_simhash_near_overlap": 0,
+      "val_test_simhash_near_overlap": 0,
       "leakage_free": true
     }
   },
   "multimodal_dataset_summary": {
-    "images": 50,
-    "audio": 50,
-    "videos": 50,
-    "total_unique_media_samples": 150,
-    "decode_failures": 0,
-    "split_isolation": {
-      "train_unique_hashes": 105,
-      "val_unique_hashes": 29,
-      "test_unique_hashes": 16,
-      "cross_split_hash_overlap": 0,
-      "leakage_free": true
-    },
-    "targets_phase_consolidation": {
-      "images": 50,
-      "audio": 50,
-      "videos": 50
-    },
-    "shortfalls_vs_50_50_50": {
-      "images": 0,
-      "audio": 0,
-      "videos": 0
-    },
+    "status": "NOT_AUDITED_MISSING_DEPENDENCY",
+    "reason": "No module named 'numpy'",
     "counted_as_text_tokens": false
   },
   "knowledge_base": {
     "exists": true,
-    "bytes": 6660096,
-    "documents": 255,
-    "chunks": 1521,
-    "chunks_fts": 1521,
+    "bytes": 8093696,
+    "documents": 523,
+    "chunks": 1569,
+    "chunks_fts": 1569,
     "fts_in_sync": true,
     "counted_as_neural_training_tokens": false
   },

@@ -30,12 +30,6 @@ from brainstine.phase8_2_corpus import (  # noqa: E402
     materialize_binary_shards,
     write_dedup_split_jsonl,
 )
-from brainstine.phase8_2_model import (  # noqa: E402
-    get_v1_authoritative_config,
-    get_v2_comparable_cpu_config,
-)
-from brainstine.phase8_2_tokenizer import TOKENIZER_V3_PATH  # noqa: E402
-from brainstine.phase8_2_trainer import Phase82TrainConfig, run_training  # noqa: E402
 from brainstine.tokenizer import BrainstineTokenizer  # noqa: E402
 from brainstine.tokenizer_v4 import BrainstineTokenizerV4  # noqa: E402
 from scripts.populate_phase8_2_kb import populate  # noqa: E402
@@ -79,7 +73,7 @@ def _expected_min_train_docs() -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Restore Brainstine local runtime artifacts safely")
+    parser = argparse.ArgumentParser(description="Restore LIGHTNING (formerly Brainstine) local runtime artifacts safely")
     parser.add_argument("--skip-checkpoints", action="store_true")
     parser.add_argument("--allow-smaller-corpus", action="store_true", help="Explicitly permit rebuilding fewer train docs than previously recorded")
     parser.add_argument("--force-rebuild-dedup", action="store_true", help="Rebuild dedup splits from all available local sources (still refuses downgrade without --allow-smaller-corpus)")
@@ -176,8 +170,9 @@ def main() -> None:
 
     if not args.skip_shards:
         docs = {s: _load_split_jsonl(dedup_dir / f"{s}_docs.jsonl") for s in ("train", "val", "test")}
+        tok_v3_path = REPO_ROOT / "data/corpus_phase10/tokenizer_v3.json"
         shard_specs = [
-            ("v3_4k", "v3", REPO_ROOT / TOKENIZER_V3_PATH, REPO_ROOT / "data/phase8_2/shards_v3_4k"),
+            ("v3_4k", "v3", tok_v3_path, REPO_ROOT / "data/phase8_2/shards_v3_4k"),
             ("v2_16k", "v4", REPO_ROOT / "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json", REPO_ROOT / "data/phase8_2/shards_v2_16k"),
             ("v3_15k", "v3", REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v3_15k.json", REPO_ROOT / "data/phase8_3/shards_v3_15k"),
             ("v2_30k", "v4", REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v2_30k.json", REPO_ROOT / "data/phase8_3/shards_v2_30k"),
@@ -193,6 +188,13 @@ def main() -> None:
                 print(f"Shards for {label} already present.")
 
     if not args.skip_checkpoints:
+        from brainstine.phase8_2_model import (
+            get_v1_authoritative_config,
+            get_v2_comparable_cpu_config,
+        )
+        from brainstine.phase8_2_tokenizer import TOKENIZER_V3_PATH
+        from brainstine.phase8_2_trainer import Phase82TrainConfig, run_training
+
         tok_v3 = BrainstineTokenizer.load(REPO_ROOT / TOKENIZER_V3_PATH)
         tr = str(REPO_ROOT / "data/phase8_2/shards_v3_4k/train/manifest.json")
         va = str(REPO_ROOT / "data/phase8_2/shards_v3_4k/val/manifest.json")

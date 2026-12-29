@@ -1,6 +1,7 @@
 {
+  "project": "LIGHTNING",
   "tokenizer_id": "tokenizer_v3_15k",
-  "display_name": "Brainstine Tokenizer V3-15K",
+  "display_name": "LIGHTNING Tokenizer V3-15K",
   "tokenizer_class": "BrainstineTokenizer",
   "format_version": 3,
   "vocab_size": 15000,

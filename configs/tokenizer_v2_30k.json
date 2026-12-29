@@ -1,6 +1,7 @@
 {
+  "project": "LIGHTNING",
   "tokenizer_id": "tokenizer_v2_30k",
-  "display_name": "Brainstine Tokenizer V2-30K (Leading-Space V4 Format)",
+  "display_name": "LIGHTNING Tokenizer V2-30K (Leading-Space V4 Format)",
   "tokenizer_class": "BrainstineTokenizerV4",
   "format_version": 4,
   "vocab_size": 30000,

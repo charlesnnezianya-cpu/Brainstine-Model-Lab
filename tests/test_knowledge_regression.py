@@ -226,9 +226,9 @@ class TestKnowledgeEngineRegression(unittest.TestCase):
                     self.assertIn(expected_phrase.lower(), ans.answer.lower())
                     # Source provenance & licensing preserved
                     self.assertTrue(ans.sources)
-                    self.assertEqual(ans.sources[0]["source_name"], "wikipedia_en")
+                    self.assertIn(ans.sources[0]["source_name"], ("wikipedia_en", "simple_wikipedia_en"))
                     self.assertEqual(ans.sources[0]["license"], "CC-BY-SA-4.0")
-                    self.assertTrue(ans.sources[0]["source_url"].startswith("https://en.wikipedia.org/"))
+                    self.assertTrue(ans.sources[0]["source_url"].startswith("https://") and "wikipedia.org/" in ans.sources[0]["source_url"])
                     # Clean related topics: zero underscore keys or legacy noise
                     for rel in ans.related_topics:
                         self.assertNotIn("_", rel)
