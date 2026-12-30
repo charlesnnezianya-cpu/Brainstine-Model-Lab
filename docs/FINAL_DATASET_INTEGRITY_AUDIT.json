@@ -1,6 +1,6 @@
 {
   "schema_version": "brainstine_dataset_integrity_audit_v2",
-  "generated_at_utc": "2026-12-29T16:05:49.518344+00:00",
+  "generated_at_utc": "2026-12-30T01:22:41.391259+00:00",
   "checkpoint_recovery": {
     "historical_recovery_candidates": {
       "/content/drive/MyDrive/BrainstineLM/Phase1": {
@@ -33,48 +33,37 @@
     "actual_checkpoints_on_disk": []
   },
   "corpus_recovery_gate": {
+    "dedup_dir": "/app/applet/data/phase8_2/dedup",
+    "shards_v3_15k_dir": "/app/applet/data/phase8_3/shards_v3_15k",
+    "shards_v2_30k_dir": "/app/applet/data/phase8_3/shards_v2_30k",
     "v3_15k_target_tokens": 120000000,
-    "v3_15k_verified_train_tokens": 23607047,
-    "v3_15k_val_tokens": 509554,
-    "v3_15k_test_tokens": 738473,
-    "v3_15k_shortfall": 96392953,
+    "v3_15k_verified_train_tokens": 0,
+    "v3_15k_val_tokens": 0,
+    "v3_15k_test_tokens": 0,
+    "v3_15k_shortfall": 120000000,
     "v3_15k_target_met": false,
     "v2_30k_target_tokens": 100000000,
-    "v2_30k_verified_train_tokens": 14063029,
-    "v2_30k_val_tokens": 293954,
-    "v2_30k_test_tokens": 431554,
-    "v2_30k_shortfall": 85936971,
+    "v2_30k_verified_train_tokens": 0,
+    "v2_30k_val_tokens": 0,
+    "v2_30k_test_tokens": 0,
+    "v2_30k_shortfall": 100000000,
     "v2_30k_target_met": false,
     "both_targets_met": false,
-    "all_splits_present": true,
-    "leakage_free": true,
+    "all_splits_present": false,
+    "leakage_free": false,
     "both_tokenizer_hashes_verified": true,
-    "both_shard_sets_verified": true,
+    "both_shard_sets_verified": false,
     "double_eos_detected": false,
     "recovery_complete": false
   },
   "text_corpus_splits": {
     "train": {
-      "exists": true,
-      "path": "data/phase8_2/dedup/train_docs.jsonl",
-      "sha256": "524eb5b469069ce4a76f74bff26e187a497b0d14137070cb113f5f5574998951",
-      "bytes": 65553564,
-      "docs": 5833,
-      "chars": 60592376,
-      "licenses": {
-        "CC-BY-SA-4.0": 2499,
-        "Public Domain": 1088,
-        "CC0-1.0": 621,
-        "Public-Domain": 1625
-      },
-      "domains": {
-        "general": 2443,
-        "science": 2521,
-        "stem": 3314,
-        "mathematics": 797,
-        "programming": 473,
-        "instruction": 113
-      }
+      "exists": false,
+      "path": "/app/applet/data/phase8_2/dedup/train_docs.jsonl",
+      "docs": 0,
+      "chars": 0,
+      "licenses": {},
+      "domains": {}
     },
     "val": {
       "exists": true,
@@ -118,11 +107,11 @@
         "instruction": 6
       }
     },
-    "all_splits_present": true,
-    "total_unique_docs": 6295,
-    "total_unique_chars": 63797383,
+    "all_splits_present": false,
+    "total_unique_docs": 462,
+    "total_unique_chars": 3205007,
     "leakage_checks": {
-      "all_splits_present": true,
+      "all_splits_present": false,
       "train_val_id_overlap": 0,
       "train_test_id_overlap": 0,
       "val_test_id_overlap": 0,
@@ -132,7 +121,7 @@
       "train_val_simhash_near_overlap": 0,
       "train_test_simhash_near_overlap": 0,
       "val_test_simhash_near_overlap": 0,
-      "leakage_free": true
+      "leakage_free": false
     }
   },
   "tokenizers_and_shards": {
@@ -161,140 +150,102 @@
         "path": "data/phase8_2/shards_v3_4k",
         "splits": {
           "train": {
-            "num_shards": 8,
-            "missing_shards": 0,
-            "total_tokens": 28512667,
-            "total_bytes": 57025334,
-            "eos_tokens_counted": 5833,
+            "num_shards": 0,
+            "missing_shards": 8,
+            "orphaned_sidecars": 8,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256",
+              "shard_0001.bin.sha256",
+              "shard_0002.bin.sha256",
+              "shard_0003.bin.sha256",
+              "shard_0004.bin.sha256",
+              "shard_0005.bin.sha256",
+              "shard_0006.bin.sha256",
+              "shard_0007.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 5833,
             "manifest_eos_boundary_tokens": 5833,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 4095,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_2/shards_v3_4k/train/shard_0000.bin",
-                "bytes": 8004606,
-                "tokens": 4002303,
-                "sha256": "485e47087d61dcdec39bedd30d081a9db2b255f844b6143519cb3007a9935be4"
-              },
-              {
-                "file": "data/phase8_2/shards_v3_4k/train/shard_0001.bin",
-                "bytes": 8002110,
-                "tokens": 4001055,
-                "sha256": "352c8ff5b6d5915ee5c1a11aa16e214cbae21cbf00e6a84544d2c555b3ee3903"
-              },
-              {
-                "file": "data/phase8_2/shards_v3_4k/train/shard_0002.bin",
-                "bytes": 8005940,
-                "tokens": 4002970,
-                "sha256": "c818235a2224d899e9c1734c1ac723de997f39046547514d300b3ad155ff92ad"
-              },
-              {
-                "file": "data/phase8_2/shards_v3_4k/train/shard_0003.bin",
-                "bytes": 8011656,
-                "tokens": 4005828,
-                "sha256": "f6fe6d66ac9e0806a2fc552bfce86eeadb350ae78206bdf88767d324a9f646ad"
-              },
-              {
-                "file": "data/phase8_2/shards_v3_4k/train/shard_0004.bin",
-                "bytes": 8005160,
-                "tokens": 4002580,
-                "sha256": "5e84f37a1fca785c30c0b54186595f3fb46b031be994af1a7a10b9a39977ab47"
-              },
-              {
-                "file": "data/phase8_2/shards_v3_4k/train/shard_0005.bin",
-                "bytes": 8025308,
-                "tokens": 4012654,
-                "sha256": "cedc01a1e588a927a1cd028b3766f049d00e83b3ff890b4587e4c8db41773fd4"
-              },
-              {
-                "file": "data/phase8_2/shards_v3_4k/train/shard_0006.bin",
-                "bytes": 8011940,
-                "tokens": 4005970,
-                "sha256": "dea898d14fd5be1a30b012389dc1ee887555bd0c934d669ab8d6aafc27440fd2"
-              },
-              {
-                "file": "data/phase8_2/shards_v3_4k/train/shard_0007.bin",
-                "bytes": 958614,
-                "tokens": 479307,
-                "sha256": "c50e918b604efdda213e7ea585dbfda81f25111243728992cea944da419b1012"
-              }
-            ]
+            "shards": []
           },
           "val": {
-            "num_shards": 1,
-            "missing_shards": 0,
-            "total_tokens": 583735,
-            "total_bytes": 1167470,
-            "eos_tokens_counted": 199,
+            "num_shards": 0,
+            "missing_shards": 1,
+            "orphaned_sidecars": 1,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 199,
             "manifest_eos_boundary_tokens": 199,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 4095,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_2/shards_v3_4k/val/shard_0000.bin",
-                "bytes": 1167470,
-                "tokens": 583735,
-                "sha256": "1ad3fe09da1db222ae446525dd788ff2cabd026db782ebfc66377eba534de4d3"
-              }
-            ]
+            "shards": []
           },
           "test": {
-            "num_shards": 1,
-            "missing_shards": 0,
-            "total_tokens": 845890,
-            "total_bytes": 1691780,
-            "eos_tokens_counted": 263,
+            "num_shards": 0,
+            "missing_shards": 1,
+            "orphaned_sidecars": 1,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 263,
             "manifest_eos_boundary_tokens": 263,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "4db0749dce0becfd4a8a5c122d4f132d42f37db89eb6d19e99e17ebd148bb2a7",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 4095,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_2/shards_v3_4k/test/shard_0000.bin",
-                "bytes": 1691780,
-                "tokens": 845890,
-                "sha256": "79b252730d01fa1419c180a01619eb26c19b803c8c34f48a437fb62a9a3da024"
-              }
-            ]
+            "shards": []
           }
         }
       },
-      "actual_train_tokens": 28512667,
-      "actual_val_tokens": 583735,
-      "actual_test_tokens": 845890,
+      "actual_train_tokens": 0,
+      "actual_val_tokens": 0,
+      "actual_test_tokens": 0,
       "immediate_train_target": 120000000,
       "target_met": false,
-      "shortfall_vs_immediate_target": 91487333,
-      "shortfall_vs_1b_target": 971487333,
-      "shortfall_vs_50b_target": 49971487333,
-      "all_shard_token_ids_in_range": true,
-      "all_shard_manifests_match": true
+      "shortfall_vs_immediate_target": 120000000,
+      "shortfall_vs_1b_target": 1000000000,
+      "shortfall_vs_50b_target": 50000000000,
+      "all_shard_token_ids_in_range": false,
+      "all_shard_manifests_match": false
     },
     "v2_16k": {
       "tokenizer_id": "v2_16k",
@@ -321,116 +272,98 @@
         "path": "data/phase8_2/shards_v2_16k",
         "splits": {
           "train": {
-            "num_shards": 4,
-            "missing_shards": 0,
-            "total_tokens": 15579171,
-            "total_bytes": 31158342,
-            "eos_tokens_counted": 5833,
+            "num_shards": 0,
+            "missing_shards": 4,
+            "orphaned_sidecars": 4,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256",
+              "shard_0001.bin.sha256",
+              "shard_0002.bin.sha256",
+              "shard_0003.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 5833,
             "manifest_eos_boundary_tokens": 5833,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 16383,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_2/shards_v2_16k/train/shard_0000.bin",
-                "bytes": 8002974,
-                "tokens": 4001487,
-                "sha256": "ebeb2dfa8b181b1be9fd59b8a483accc90768eda1657336c663ef37848661e7b"
-              },
-              {
-                "file": "data/phase8_2/shards_v2_16k/train/shard_0001.bin",
-                "bytes": 8006396,
-                "tokens": 4003198,
-                "sha256": "e2281527d01f6c412b276ebdff794fbb1d631a311ea9b936d2f33e51f5166e66"
-              },
-              {
-                "file": "data/phase8_2/shards_v2_16k/train/shard_0002.bin",
-                "bytes": 8002460,
-                "tokens": 4001230,
-                "sha256": "c9647238199576527a49f6ac02231d62e301776c3e030d3cc6eb29957aa1ee5f"
-              },
-              {
-                "file": "data/phase8_2/shards_v2_16k/train/shard_0003.bin",
-                "bytes": 7146512,
-                "tokens": 3573256,
-                "sha256": "56393539e22000e5c66d977e7a5f11ea542a5c5d5ed7024983060916f049980e"
-              }
-            ]
+            "shards": []
           },
           "val": {
-            "num_shards": 1,
-            "missing_shards": 0,
-            "total_tokens": 310411,
-            "total_bytes": 620822,
-            "eos_tokens_counted": 199,
+            "num_shards": 0,
+            "missing_shards": 1,
+            "orphaned_sidecars": 1,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 199,
             "manifest_eos_boundary_tokens": 199,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 16383,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_2/shards_v2_16k/val/shard_0000.bin",
-                "bytes": 620822,
-                "tokens": 310411,
-                "sha256": "34236b0cbca045b9bdfd6d661e62630f2b7fd3690aa033ba295a6cfb02d9d043"
-              }
-            ]
+            "shards": []
           },
           "test": {
-            "num_shards": 1,
-            "missing_shards": 0,
-            "total_tokens": 463669,
-            "total_bytes": 927338,
-            "eos_tokens_counted": 263,
+            "num_shards": 0,
+            "missing_shards": 1,
+            "orphaned_sidecars": 1,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 263,
             "manifest_eos_boundary_tokens": 263,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "528ff429c8ff4a1d496c8395d367b44bf00f15745aaaf586dc840d25410f3000",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 16383,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_2/shards_v2_16k/test/shard_0000.bin",
-                "bytes": 927338,
-                "tokens": 463669,
-                "sha256": "40e687bc2e62f5c6ac45c5d7eec03a8167167524e4230b975f9cbfc856554cb0"
-              }
-            ]
+            "shards": []
           }
         }
       },
-      "actual_train_tokens": 15579171,
-      "actual_val_tokens": 310411,
-      "actual_test_tokens": 463669,
+      "actual_train_tokens": 0,
+      "actual_val_tokens": 0,
+      "actual_test_tokens": 0,
       "immediate_train_target": 100000000,
       "target_met": false,
-      "shortfall_vs_immediate_target": 84420829,
-      "shortfall_vs_1b_target": 984420829,
-      "shortfall_vs_50b_target": 49984420829,
-      "all_shard_token_ids_in_range": true,
-      "all_shard_manifests_match": true
+      "shortfall_vs_immediate_target": 100000000,
+      "shortfall_vs_1b_target": 1000000000,
+      "shortfall_vs_50b_target": 50000000000,
+      "all_shard_token_ids_in_range": false,
+      "all_shard_manifests_match": false
     },
     "v3_15k": {
       "tokenizer_id": "v3_15k",
@@ -457,128 +390,130 @@
         "path": "data/phase8_3/shards_v3_15k",
         "splits": {
           "train": {
-            "num_shards": 6,
-            "missing_shards": 0,
-            "total_tokens": 23607047,
-            "total_bytes": 47214094,
-            "eos_tokens_counted": 5833,
+            "num_shards": 0,
+            "missing_shards": 6,
+            "orphaned_sidecars": 36,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256",
+              "shard_0001.bin.sha256",
+              "shard_0002.bin.sha256",
+              "shard_0003.bin.sha256",
+              "shard_0004.bin.sha256",
+              "shard_0005.bin.sha256",
+              "shard_0012.bin.sha256",
+              "shard_0013.bin.sha256",
+              "shard_0014.bin.sha256",
+              "shard_0015.bin.sha256",
+              "shard_0016.bin.sha256",
+              "shard_0017.bin.sha256",
+              "shard_0018.bin.sha256",
+              "shard_0019.bin.sha256",
+              "shard_0020.bin.sha256",
+              "shard_0021.bin.sha256",
+              "shard_0022.bin.sha256",
+              "shard_0023.bin.sha256",
+              "shard_0024.bin.sha256",
+              "shard_0025.bin.sha256",
+              "shard_0026.bin.sha256",
+              "shard_0027.bin.sha256",
+              "shard_0028.bin.sha256",
+              "shard_0029.bin.sha256",
+              "shard_0030.bin.sha256",
+              "shard_0031.bin.sha256",
+              "shard_0032.bin.sha256",
+              "shard_0033.bin.sha256",
+              "shard_0034.bin.sha256",
+              "shard_0035.bin.sha256",
+              "shard_0036.bin.sha256",
+              "shard_0037.bin.sha256",
+              "shard_0038.bin.sha256",
+              "shard_0039.bin.sha256",
+              "shard_0040.bin.sha256",
+              "shard_0041.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 5833,
             "manifest_eos_boundary_tokens": 5833,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 14999,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_3/shards_v3_15k/train/shard_0000.bin",
-                "bytes": 8002070,
-                "tokens": 4001035,
-                "sha256": "a6faac57ba6654274d2b85c6120372d7e405b72efbba874cdaaaa85a194e8eea"
-              },
-              {
-                "file": "data/phase8_3/shards_v3_15k/train/shard_0001.bin",
-                "bytes": 8011356,
-                "tokens": 4005678,
-                "sha256": "e3e47ff07c026880d97b240c025172f77b975069495ded1d4509f9642f51209e"
-              },
-              {
-                "file": "data/phase8_3/shards_v3_15k/train/shard_0002.bin",
-                "bytes": 8005734,
-                "tokens": 4002867,
-                "sha256": "c8027ec098268c64a36f130f04859b7da31d3873b571f58511e8f11ed7a31596"
-              },
-              {
-                "file": "data/phase8_3/shards_v3_15k/train/shard_0003.bin",
-                "bytes": 8003940,
-                "tokens": 4001970,
-                "sha256": "ed2a9e9657c00a9eec65e0a914d04820b40d94e29656a20ca38cb10751913e26"
-              },
-              {
-                "file": "data/phase8_3/shards_v3_15k/train/shard_0004.bin",
-                "bytes": 8020596,
-                "tokens": 4010298,
-                "sha256": "592606efbd21f405d74f5f9e8ec59cb3628733e4ec2f4a443d3eacfb4d268369"
-              },
-              {
-                "file": "data/phase8_3/shards_v3_15k/train/shard_0005.bin",
-                "bytes": 7170398,
-                "tokens": 3585199,
-                "sha256": "ba4609cbcec0eb941ab440267915dcff4bad94b45dc6af6b1e8c8071020ee519"
-              }
-            ]
+            "shards": []
           },
           "val": {
-            "num_shards": 1,
-            "missing_shards": 0,
-            "total_tokens": 509554,
-            "total_bytes": 1019108,
-            "eos_tokens_counted": 199,
+            "num_shards": 0,
+            "missing_shards": 1,
+            "orphaned_sidecars": 1,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 199,
             "manifest_eos_boundary_tokens": 199,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 14998,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_3/shards_v3_15k/val/shard_0000.bin",
-                "bytes": 1019108,
-                "tokens": 509554,
-                "sha256": "03fb79aba0cc54fc172492c8a36eaae299ae6949260e9342ff7e41f470089f48"
-              }
-            ]
+            "shards": []
           },
           "test": {
-            "num_shards": 1,
-            "missing_shards": 0,
-            "total_tokens": 738473,
-            "total_bytes": 1476946,
-            "eos_tokens_counted": 263,
+            "num_shards": 0,
+            "missing_shards": 1,
+            "orphaned_sidecars": 1,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 263,
             "manifest_eos_boundary_tokens": 263,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "ccf40812f2a2292f3a4004f4f644d937ce72f624c33251d4494011ff737f0553",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 14999,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_3/shards_v3_15k/test/shard_0000.bin",
-                "bytes": 1476946,
-                "tokens": 738473,
-                "sha256": "0aed1d3c323642623ae68070db675778664e516ee62ce2d2d77fcaf655d581ce"
-              }
-            ]
+            "shards": []
           }
         }
       },
-      "actual_train_tokens": 23607047,
-      "actual_val_tokens": 509554,
-      "actual_test_tokens": 738473,
+      "actual_train_tokens": 0,
+      "actual_val_tokens": 0,
+      "actual_test_tokens": 0,
       "immediate_train_target": 120000000,
       "target_met": false,
-      "shortfall_vs_immediate_target": 96392953,
-      "shortfall_vs_1b_target": 976392953,
-      "shortfall_vs_50b_target": 49976392953,
-      "all_shard_token_ids_in_range": true,
-      "all_shard_manifests_match": true
+      "shortfall_vs_immediate_target": 120000000,
+      "shortfall_vs_1b_target": 1000000000,
+      "shortfall_vs_50b_target": 50000000000,
+      "all_shard_token_ids_in_range": false,
+      "all_shard_manifests_match": false
     },
     "v2_30k": {
       "tokenizer_id": "v2_30k",
@@ -605,116 +540,115 @@
         "path": "data/phase8_3/shards_v2_30k",
         "splits": {
           "train": {
-            "num_shards": 4,
-            "missing_shards": 0,
-            "total_tokens": 14063029,
-            "total_bytes": 28126058,
-            "eos_tokens_counted": 5833,
+            "num_shards": 0,
+            "missing_shards": 4,
+            "orphaned_sidecars": 21,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256",
+              "shard_0001.bin.sha256",
+              "shard_0002.bin.sha256",
+              "shard_0003.bin.sha256",
+              "shard_0008.bin.sha256",
+              "shard_0009.bin.sha256",
+              "shard_0010.bin.sha256",
+              "shard_0011.bin.sha256",
+              "shard_0012.bin.sha256",
+              "shard_0013.bin.sha256",
+              "shard_0014.bin.sha256",
+              "shard_0015.bin.sha256",
+              "shard_0016.bin.sha256",
+              "shard_0017.bin.sha256",
+              "shard_0018.bin.sha256",
+              "shard_0019.bin.sha256",
+              "shard_0020.bin.sha256",
+              "shard_0021.bin.sha256",
+              "shard_0022.bin.sha256",
+              "shard_0023.bin.sha256",
+              "shard_0024.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 5833,
             "manifest_eos_boundary_tokens": 5833,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 29999,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_3/shards_v2_30k/train/shard_0000.bin",
-                "bytes": 8024386,
-                "tokens": 4012193,
-                "sha256": "97604c318d85c445ecd23ead48ba7cfbaa825b131ec2b0ca2a5574bfd9c40a20"
-              },
-              {
-                "file": "data/phase8_3/shards_v2_30k/train/shard_0001.bin",
-                "bytes": 8005058,
-                "tokens": 4002529,
-                "sha256": "c87bccb3ecff22c74bb94f16a513afed6cdf1337af71d74b073ed3b68559deb6"
-              },
-              {
-                "file": "data/phase8_3/shards_v2_30k/train/shard_0002.bin",
-                "bytes": 8001552,
-                "tokens": 4000776,
-                "sha256": "ea1720ba636d8c875b0d1889c765c9553ef7d0ba10fcc9964890bfc26ad8b453"
-              },
-              {
-                "file": "data/phase8_3/shards_v2_30k/train/shard_0003.bin",
-                "bytes": 4095062,
-                "tokens": 2047531,
-                "sha256": "5099435e4a47a7ff71780f3cc0a3e1afa355393c298761cf41b95f4691cffef4"
-              }
-            ]
+            "shards": []
           },
           "val": {
-            "num_shards": 1,
-            "missing_shards": 0,
-            "total_tokens": 293954,
-            "total_bytes": 587908,
-            "eos_tokens_counted": 199,
+            "num_shards": 0,
+            "missing_shards": 1,
+            "orphaned_sidecars": 1,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 199,
             "manifest_eos_boundary_tokens": 199,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 29998,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_3/shards_v2_30k/val/shard_0000.bin",
-                "bytes": 587908,
-                "tokens": 293954,
-                "sha256": "922bb3a310221ac1e67d450ca7b2e97c2a2e80f1ac545e29e7bd640c89cd5167"
-              }
-            ]
+            "shards": []
           },
           "test": {
-            "num_shards": 1,
-            "missing_shards": 0,
-            "total_tokens": 431554,
-            "total_bytes": 863108,
-            "eos_tokens_counted": 263,
+            "num_shards": 0,
+            "missing_shards": 1,
+            "orphaned_sidecars": 1,
+            "orphaned_sidecar_names": [
+              "shard_0000.bin.sha256"
+            ],
+            "total_tokens": 0,
+            "total_bytes": 0,
+            "odd_byte_files": 0,
+            "eos_tokens_counted": 0,
             "double_eos_count": 0,
             "manifest_docs": 263,
             "manifest_eos_boundary_tokens": 263,
-            "eos_matches_one_per_doc": true,
+            "eos_matches_one_per_doc": null,
             "manifest_present": true,
-            "manifest_tokens_match": true,
+            "manifest_tokens_match": false,
             "manifest_tokenizer_vocab_sha256": "ba8c9425647e3e464ea0be1e23741444cb28963749793bc327e1b1842209ccf5",
             "manifest_tokenizer_hash_match": true,
             "hash_mismatches": 0,
             "sidecar_mismatches": 0,
-            "max_token_id": 29993,
+            "missing_sidecars": 0,
+            "max_token_id": null,
             "out_of_range_token_ids": 0,
-            "shards": [
-              {
-                "file": "data/phase8_3/shards_v2_30k/test/shard_0000.bin",
-                "bytes": 863108,
-                "tokens": 431554,
-                "sha256": "277b3e288c752660e0bb4f7e3d1e64eabcf938edc3e6db36694c457bc1bd8673"
-              }
-            ]
+            "shards": []
           }
         }
       },
-      "actual_train_tokens": 14063029,
-      "actual_val_tokens": 293954,
-      "actual_test_tokens": 431554,
+      "actual_train_tokens": 0,
+      "actual_val_tokens": 0,
+      "actual_test_tokens": 0,
       "immediate_train_target": 100000000,
       "target_met": false,
-      "shortfall_vs_immediate_target": 85936971,
-      "shortfall_vs_1b_target": 985936971,
-      "shortfall_vs_50b_target": 49985936971,
-      "all_shard_token_ids_in_range": true,
-      "all_shard_manifests_match": true
+      "shortfall_vs_immediate_target": 100000000,
+      "shortfall_vs_1b_target": 1000000000,
+      "shortfall_vs_50b_target": 50000000000,
+      "all_shard_token_ids_in_range": false,
+      "all_shard_manifests_match": false
     }
   },
   "knowledge_base": {

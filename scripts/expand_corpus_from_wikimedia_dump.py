@@ -358,6 +358,7 @@ def expand_from_dump(
     checkpoint_every: int = 1000,
     max_new_docs: int = 0,
     subject_label: str = "encyclopedic_general",
+    dedup_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     if not dump_path.is_file():
         raise FileNotFoundError(f"DUMP_NOT_FOUND: {dump_path}")
@@ -446,6 +447,44 @@ def expand_from_dump(
     simhash_buckets: Dict[int, List[int]] = {}
     skip_pageids: Set[str] = set()
     loaded_local = _preload_local_split_hashes(ROOT, seen_hashes, seen_norm_hashes, simhash_buckets)
+    loaded_drive_dedup = 0
+    if dedup_dir is not None and dedup_dir.is_dir():
+        from brainstine.phase8_2_corpus import _extract_doc_text
+        for sp_name in ("test", "val", "train"):
+            sp_fp = dedup_dir / f"{sp_name}_docs.jsonl"
+            if not sp_fp.is_file():
+                continue
+            with sp_fp.open("r", encoding="utf-8", errors="replace") as dfh:
+                for line in dfh:
+                    if not line.strip():
+                        continue
+                    try:
+                        rec = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    txt = _extract_doc_text(rec)
+                    if not txt:
+                        continue
+                    seen_hashes.add(_ledger_hash_bytes(txt))
+                    seen_norm_hashes.add(_norm_lower_sha256_bytes(txt))
+                    sh_raw = rec.get("simhash64")
+                    sh = 0
+                    if isinstance(sh_raw, int) and sh_raw != 0:
+                        sh = sh_raw
+                    elif isinstance(sh_raw, str) and len(sh_raw) <= 16:
+                        try:
+                            sh = int(sh_raw, 16)
+                        except ValueError:
+                            sh = _simhash64(txt)
+                    else:
+                        sh = _simhash64(txt)
+                    if sh != 0:
+                        for b in range(4):
+                            bucket = simhash_buckets.setdefault((b << 16) | ((sh >> (b * 16)) & 0xFFFF), [])
+                            if len(bucket) < 128:
+                                bucket.append(sh)
+                    loaded_drive_dedup += 1
+        print(f"[LIGHTNING] Preloaded {loaded_drive_dedup:,} persistent dedup split docs from {dedup_dir}", flush=True)
     if jsonl_path.is_file():
         with jsonl_path.open("r", encoding="utf-8") as efh:
             for line in efh:
@@ -724,6 +763,7 @@ def main() -> None:
     parser.add_argument("--checkpoint-every", type=int, default=1000)
     parser.add_argument("--max-new-docs", type=int, default=0)
     parser.add_argument("--subject-label", type=str, default="encyclopedic_general")
+    parser.add_argument("--dedup-dir", type=Path, default=None, help="Optional persistent dedup split directory to preload val/test/train hashes")
     args = parser.parse_args()
     expand_from_dump(
         dump_path=args.dump_path,
@@ -738,6 +778,7 @@ def main() -> None:
         checkpoint_every=args.checkpoint_every,
         max_new_docs=args.max_new_docs,
         subject_label=args.subject_label,
+        dedup_dir=args.dedup_dir,
     )
 
 

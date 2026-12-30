@@ -243,6 +243,8 @@ def collect_and_deduplicate_local_corpus(
     *,
     near_dup_hamming: int = 3,
     min_chars: int = 40,
+    stream_jsonl_override: Union[str, Path, None] = None,
+    locked_split_dir: Union[str, Path, None] = None,
 ) -> Dict[str, Any]:
     exact_seen: Dict[str, str] = {}
     norm_seen: Dict[str, str] = {}
@@ -252,10 +254,77 @@ def collect_and_deduplicate_local_corpus(
     dedup_stats = Counter()
     license_counts = Counter()
 
+    # Load existing locked held-out splits FIRST (anti-leakage & split stability across runs)
+    if locked_split_dir is not None:
+        ld = Path(locked_split_dir)
+        for held_split in ("test", "val"):
+            lfp = ld / f"{held_split}_docs.jsonl"
+            if not lfp.is_file():
+                continue
+            raw_rows = kept = skipped_exact = skipped_norm = skipped_near = 0
+            with lfp.open("r", encoding="utf-8", errors="replace") as lf:
+                for line in lf:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    raw_rows += 1
+                    try:
+                        rec = json.loads(line)
+                    except json.JSONDecodeError:
+                        dedup_stats["malformed_json"] += 1
+                        continue
+                    text = _extract_doc_text(rec)
+                    if len(text) < min_chars:
+                        dedup_stats["too_short"] += 1
+                        continue
+                    exact_h = sha256_text(text)
+                    if exact_h in exact_seen:
+                        skipped_exact += 1
+                        dedup_stats["exact_duplicate"] += 1
+                        continue
+                    norm_h = sha256_text(normalize_text(text))
+                    if norm_h in norm_seen:
+                        skipped_norm += 1
+                        dedup_stats["normalized_duplicate"] += 1
+                        continue
+                    sh = compute_simhash64(text)
+                    near_hit = any(lsh_by_split[cs].has_near_duplicate(sh) for cs in ("test", "val"))
+                    if near_hit:
+                        skipped_near += 1
+                        dedup_stats["near_duplicate_simhash"] += 1
+                        continue
+                    exact_seen[exact_h] = held_split
+                    norm_seen[norm_h] = held_split
+                    lsh_by_split[held_split].add(sh)
+                    lic = str(rec.get("license") or "CC-BY-SA-4.0 / Public-Domain")
+                    license_counts[lic] += 1
+                    doc_entry = dict(rec)
+                    doc_entry["split"] = held_split
+                    doc_entry["content_sha256"] = exact_h
+                    doc_entry["normalized_sha256"] = norm_h
+                    doc_entry["simhash64"] = f"{sh:016x}"
+                    doc_entry["char_count"] = len(text)
+                    doc_entry["text"] = text
+                    docs_by_split[held_split].append(doc_entry)
+                    kept += 1
+            source_stats.append({
+                "path": str(lfp), "exists": True, "split_hint": held_split, "role": "locked_held_out",
+                "file_bytes": int(lfp.stat().st_size), "raw_rows": raw_rows, "kept_unique": kept,
+                "skipped_short": 0, "skipped_exact_dup": skipped_exact,
+                "skipped_norm_dup": skipped_norm, "skipped_near_dup": skipped_near,
+            })
+
+    stream_override_path = Path(stream_jsonl_override) if stream_jsonl_override is not None else None
+
     for spec in LOCAL_APPROVED_SOURCES:
-        fp = repo_root / spec["path"]
+        if spec["path"].endswith("wikimedia_1b_stream.jsonl") and stream_override_path is not None:
+            fp = stream_override_path
+            display_path = str(stream_override_path)
+        else:
+            fp = repo_root / spec["path"]
+            display_path = spec["path"]
         if not fp.is_file():
-            source_stats.append({"path": spec["path"], "exists": False, "raw_rows": 0, "kept_unique": 0})
+            source_stats.append({"path": display_path, "exists": False, "raw_rows": 0, "kept_unique": 0})
             continue
         raw_rows = kept = skipped_short = skipped_exact = skipped_norm = skipped_near = 0
         split_hint = spec["split_hint"]

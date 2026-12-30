@@ -141,24 +141,32 @@ def _count_simhash_near_overlap(src: List[int], ref: List[int], max_hamming: int
     return hits
 
 
-def _check_u16_bounds(bp: Path, vocab_size: int, eos_token_id: int = 3) -> Tuple[int, int, int, int]:
-    """Return (max_token_id, out_of_range_count, eos_count, double_eos_count) in one pass."""
+def _check_u16_bounds(
+    bp: Path,
+    vocab_size: int,
+    eos_token_id: int = 3,
+    *,
+    prev_last_was_eos: bool = False,
+) -> Tuple[int, int, int, int, bool]:
+    """Return (max_token_id, out_of_range_count, eos_count, double_eos_count, end_was_eos) in one pass."""
     try:
         import numpy as np  # type: ignore
         arr = np.memmap(bp, dtype=np.uint16, mode="r")
         if arr.size == 0:
-            return -1, 0, 0, 0
+            return -1, 0, 0, 0, prev_last_was_eos
         eos_mask = (arr == eos_token_id)
         eos_count = int(eos_mask.sum())
         double_eos = int((eos_mask[:-1] & eos_mask[1:]).sum()) if arr.size >= 2 else 0
-        return int(arr.max()), int((arr >= vocab_size).sum()), eos_count, double_eos
+        if prev_last_was_eos and bool(eos_mask[0]):
+            double_eos += 1
+        return int(arr.max()), int((arr >= vocab_size).sum()), eos_count, double_eos, bool(eos_mask[-1])
     except ImportError:
         from array import array
         max_id = -1
         oor = 0
         eos_count = 0
         double_eos = 0
-        prev_was_eos = False
+        prev_was_eos = prev_last_was_eos
         with bp.open("rb") as fh:
             while True:
                 chunk = fh.read(1 << 20)
@@ -169,6 +177,8 @@ def _check_u16_bounds(bp: Path, vocab_size: int, eos_token_id: int = 3) -> Tuple
                     continue
                 vals = array("H")
                 vals.frombytes(chunk[:even])
+                if sys.byteorder != "little":
+                    vals.byteswap()
                 cmax = max(vals)
                 if cmax > max_id:
                     max_id = cmax
@@ -184,7 +194,7 @@ def _check_u16_bounds(bp: Path, vocab_size: int, eos_token_id: int = 3) -> Tuple
                         prev_was_eos = cur
                 else:
                     prev_was_eos = False
-        return max_id, oor, eos_count, double_eos
+        return max_id, oor, eos_count, double_eos, prev_was_eos
 
 
 def _audit_shards_dir(
@@ -231,15 +241,23 @@ def _audit_shards_dir(
                 pass
         present_names = {bp.name for bp in bins}
         missing_shards = sum(1 for fn in manifest_expected_files if fn not in present_names)
+        orphaned_sidecars = (
+            [sc.name for sc in sorted(split_dir.glob("*.bin.sha256")) if sc.name[:-len(".sha256")] not in present_names]
+            if split_dir.is_dir()
+            else []
+        )
 
         total_tokens = 0
         total_bytes = 0
         out_of_range = 0
         eos_tokens_counted = 0
         double_eos_count = 0
+        prev_last_was_eos = False
         max_token_id = -1
         hash_mismatches = 0
         sidecar_mismatches = 0
+        missing_sidecars = 0
+        odd_byte_files = 0
         files_info = []
         for bp in bins:
             bsize = int(bp.stat().st_size)
@@ -248,9 +266,13 @@ def _audit_shards_dir(
             if head[:4] == b"BSTK" and len(head) >= 16:
                 header_tokens = int(struct.unpack("<Q", head[8:16])[0])
             else:
+                if (bsize % 2) != 0:
+                    odd_byte_files += 1
                 header_tokens = bsize // 2
                 if vocab_size is not None and bsize >= 2:
-                    local_max, local_oor, local_eos, local_double_eos = _check_u16_bounds(bp, vocab_size)
+                    local_max, local_oor, local_eos, local_double_eos, prev_last_was_eos = _check_u16_bounds(
+                        bp, vocab_size, prev_last_was_eos=prev_last_was_eos
+                    )
                     if local_max > max_token_id:
                         max_token_id = local_max
                     out_of_range += local_oor
@@ -265,6 +287,8 @@ def _audit_shards_dir(
                 sc_token = sidecar_p.read_text(encoding="utf-8", errors="replace").strip().split()
                 if not sc_token or sc_token[0] != f_sha:
                     sidecar_mismatches += 1
+            else:
+                missing_sidecars += 1
             total_tokens += header_tokens
             total_bytes += bsize
             files_info.append({
@@ -287,19 +311,23 @@ def _audit_shards_dir(
         splits[split_name] = {
             "num_shards": len(bins),
             "missing_shards": missing_shards,
+            "orphaned_sidecars": len(orphaned_sidecars),
+            "orphaned_sidecar_names": orphaned_sidecars,
             "total_tokens": total_tokens,
             "total_bytes": total_bytes,
+            "odd_byte_files": odd_byte_files,
             "eos_tokens_counted": eos_tokens_counted,
             "double_eos_count": double_eos_count,
             "manifest_docs": manifest_docs,
             "manifest_eos_boundary_tokens": manifest_eos,
             "eos_matches_one_per_doc": eos_matches_docs,
             "manifest_present": manifest_path.is_file(),
-            "manifest_tokens_match": (manifest_tokens == total_tokens and missing_shards == 0 and len(bins) > 0) if manifest_tokens is not None else (len(bins) > 0),
+            "manifest_tokens_match": (manifest_tokens == total_tokens and missing_shards == 0 and len(bins) > 0 and odd_byte_files == 0) if manifest_tokens is not None else (len(bins) > 0 and odd_byte_files == 0),
             "manifest_tokenizer_vocab_sha256": manifest_tok_sha,
             "manifest_tokenizer_hash_match": tok_hash_match,
             "hash_mismatches": hash_mismatches,
             "sidecar_mismatches": sidecar_mismatches,
+            "missing_sidecars": missing_sidecars,
             "max_token_id": max_token_id if max_token_id >= 0 else None,
             "out_of_range_token_ids": out_of_range,
             "shards": files_info,
@@ -380,6 +408,8 @@ def _audit_tokenizer(name: str, kind: str, tok_path: Path, shards_dir: Path, imm
                 s.get("manifest_tokens_match") is True
                 and s.get("hash_mismatches", 0) == 0
                 and s.get("sidecar_mismatches", 0) == 0
+                and s.get("missing_sidecars", 0) == 0
+                and s.get("odd_byte_files", 0) == 0
                 and (s.get("manifest_tokenizer_hash_match") is not False)
                 for s in split_map.values()
             )
@@ -629,10 +659,20 @@ def audit_multimodal_corpus(write_manifest: bool = False) -> Dict[str, Any]:
     return summary
 
 
-def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str, Any]:
-    train_info = _read_jsonl_docs(REPO_ROOT / "data/phase8_2/dedup/train_docs.jsonl")
-    val_info = _read_jsonl_docs(REPO_ROOT / "data/phase8_2/dedup/val_docs.jsonl")
-    test_info = _read_jsonl_docs(REPO_ROOT / "data/phase8_2/dedup/test_docs.jsonl")
+def run_dataset_integrity_audit(
+    *,
+    write_mm_manifest: bool = False,
+    dedup_dir: Optional[Path] = None,
+    shards_v3_15k: Optional[Path] = None,
+    shards_v2_30k: Optional[Path] = None,
+    shards_v3_4k: Optional[Path] = None,
+    shards_v2_16k: Optional[Path] = None,
+    kb_db: Optional[Path] = None,
+) -> Dict[str, Any]:
+    dedup_root = dedup_dir if dedup_dir is not None else (REPO_ROOT / "data/phase8_2/dedup")
+    train_info = _read_jsonl_docs(dedup_root / "train_docs.jsonl")
+    val_info = _read_jsonl_docs(dedup_root / "val_docs.jsonl")
+    test_info = _read_jsonl_docs(dedup_root / "test_docs.jsonl")
 
     tv_id_overlap = len(train_info["ids"] & val_info["ids"])
     tt_id_overlap = len(train_info["ids"] & test_info["ids"])
@@ -663,34 +703,34 @@ def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str,
         "v3_4k": _audit_tokenizer(
             "v3_4k", "v3",
             REPO_ROOT / "data/corpus_phase10/tokenizer_v3.json",
-            REPO_ROOT / "data/phase8_2/shards_v3_4k",
+            shards_v3_4k if shards_v3_4k is not None else (REPO_ROOT / "data/phase8_2/shards_v3_4k"),
             120_000_000,
         ),
         "v2_16k": _audit_tokenizer(
             "v2_16k", "v4",
             REPO_ROOT / "data/phase8_2/tokenizer_v2_16k/tokenizer_v2_16k.json",
-            REPO_ROOT / "data/phase8_2/shards_v2_16k",
+            shards_v2_16k if shards_v2_16k is not None else (REPO_ROOT / "data/phase8_2/shards_v2_16k"),
             100_000_000,
         ),
         "v3_15k": _audit_tokenizer(
             "v3_15k", "v3",
             REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v3_15k.json",
-            REPO_ROOT / "data/phase8_3/shards_v3_15k",
+            shards_v3_15k if shards_v3_15k is not None else (REPO_ROOT / "data/phase8_3/shards_v3_15k"),
             120_000_000,
         ),
         "v2_30k": _audit_tokenizer(
             "v2_30k", "v4",
             REPO_ROOT / "data/phase8_3/tokenizers/tokenizer_v2_30k.json",
-            REPO_ROOT / "data/phase8_3/shards_v2_30k",
+            shards_v2_30k if shards_v2_30k is not None else (REPO_ROOT / "data/phase8_3/shards_v2_30k"),
             100_000_000,
         ),
     }
 
-    kb_db = REPO_ROOT / "data/brainstine_knowledge.db"
-    kb_stats = {"exists": kb_db.is_file(), "bytes": int(kb_db.stat().st_size) if kb_db.is_file() else 0}
-    if kb_db.is_file():
+    kb_path = kb_db if kb_db is not None else (REPO_ROOT / "data/brainstine_knowledge.db")
+    kb_stats = {"exists": kb_path.is_file(), "bytes": int(kb_path.stat().st_size) if kb_path.is_file() else 0}
+    if kb_path.is_file():
         import sqlite3
-        conn = sqlite3.connect(kb_db)
+        conn = sqlite3.connect(kb_path)
         try:
             kb_stats["documents"] = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
             kb_stats["chunks"] = int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
@@ -707,9 +747,17 @@ def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str,
         t15.get("all_shard_manifests_match") and t15.get("all_shard_token_ids_in_range")
         and t30.get("all_shard_manifests_match") and t30.get("all_shard_token_ids_in_range")
     )
+    double_eos_detected = any(
+        int(s.get("double_eos_count", 0)) > 0
+        for tok_d in (t15, t30)
+        for s in tok_d.get("shards", {}).get("splits", {}).values()
+    )
     v3_15k_met = bool(t15.get("target_met"))
     v2_30k_met = bool(t30.get("target_met"))
     corpus_recovery_gate = {
+        "dedup_dir": str(dedup_root),
+        "shards_v3_15k_dir": str(shards_v3_15k if shards_v3_15k is not None else (REPO_ROOT / "data/phase8_3/shards_v3_15k")),
+        "shards_v2_30k_dir": str(shards_v2_30k if shards_v2_30k is not None else (REPO_ROOT / "data/phase8_3/shards_v2_30k")),
         "v3_15k_target_tokens": 120_000_000,
         "v3_15k_verified_train_tokens": int(t15.get("actual_train_tokens", 0)),
         "v3_15k_val_tokens": int(t15.get("actual_val_tokens", 0)),
@@ -727,14 +775,10 @@ def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str,
         "leakage_free": leakage_free,
         "both_tokenizer_hashes_verified": both_tok_hashes_ok,
         "both_shard_sets_verified": both_shards_ok,
-        "double_eos_detected": any(
-            int(s.get("double_eos_count", 0)) > 0
-            for tok_d in (t15, t30)
-            for s in tok_d.get("shards", {}).get("splits", {}).values()
-        ),
+        "double_eos_detected": double_eos_detected,
         "recovery_complete": bool(
             v3_15k_met and v2_30k_met and all_splits_present and leakage_free
-            and both_tok_hashes_ok and both_shards_ok
+            and both_tok_hashes_ok and both_shards_ok and (not double_eos_detected)
         ),
     }
 
@@ -771,12 +815,26 @@ def run_dataset_integrity_audit(*, write_mm_manifest: bool = False) -> Dict[str,
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Brainstine Dataset, Tokenizer & Checkpoint Integrity Audit")
+    parser = argparse.ArgumentParser(description="LIGHTNING Dataset, Tokenizer & Checkpoint Integrity Audit")
     parser.add_argument("--out", default="", help="Optional JSON output path")
     parser.add_argument("--write-mm-manifest", action="store_true", help="Refresh multimodal_dataset_manifest.json from actual disk media")
+    parser.add_argument("--dedup-dir", type=Path, default=None, help="Override dedup split directory (e.g. Drive path)")
+    parser.add_argument("--shards-v3-15k", type=Path, default=None, help="Override V3-15K shard directory")
+    parser.add_argument("--shards-v2-30k", type=Path, default=None, help="Override V2-30K shard directory")
+    parser.add_argument("--shards-v3-4k", type=Path, default=None, help="Override V3-4K shard directory")
+    parser.add_argument("--shards-v2-16k", type=Path, default=None, help="Override V2-16K shard directory")
+    parser.add_argument("--kb-db", type=Path, default=None, help="Override knowledge base SQLite path")
     args = parser.parse_args()
 
-    res = run_dataset_integrity_audit(write_mm_manifest=args.write_mm_manifest)
+    res = run_dataset_integrity_audit(
+        write_mm_manifest=args.write_mm_manifest,
+        dedup_dir=args.dedup_dir,
+        shards_v3_15k=args.shards_v3_15k,
+        shards_v2_30k=args.shards_v2_30k,
+        shards_v3_4k=args.shards_v3_4k,
+        shards_v2_16k=args.shards_v2_16k,
+        kb_db=args.kb_db,
+    )
     if args.out:
         out_p = Path(args.out)
         if not out_p.is_absolute():
